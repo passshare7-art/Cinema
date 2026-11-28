@@ -173,6 +173,89 @@ h3{font-size:11px;letter-spacing:1.15px;color:#aeb8d2;margin:20px 2px 10px}
  button:active{transform:scale(.975)}
 }
 
+
+/* Refined iOS-inspired home composition — lightweight rendering */
+:root{--bg:#050813;--s1:#151c31;--s2:#202b49;--bd:rgba(185,202,255,.2);--tx:#f7f7ff;--mu:#adb7d1;--ac:#c68aff}
+body{
+ max-width:560px;padding:20px 17px calc(116px + env(safe-area-inset-bottom,0px));
+ background:radial-gradient(ellipse at 0 8%,#29105a 0,transparent 31%),radial-gradient(ellipse at 100% 48%,#0b3265 0,transparent 35%),linear-gradient(180deg,#070a17,#050813 70%,#080d1d);
+ background-attachment:fixed;
+}
+.top{min-height:62px;margin-bottom:15px}
+.brand{font-size:18px;letter-spacing:1.5px}
+.brand b{color:#d5a0ff}
+.brand:after{content:"Your Cinema Journey  ◉";display:block;font-size:11px;letter-spacing:.15px;font-weight:500;color:#aeb8d3;margin-top:2px}
+#st{font-size:0;width:42px;height:42px;padding:0;border-radius:50%;position:relative}
+#st:after{content:"⚙";font-size:19px}
+.top input,.top select{max-width:155px;padding:10px;border-radius:15px;background:#171e35;border:1px solid #64749c66}
+.cinema-hero{
+ position:relative;isolation:isolate;overflow:hidden;min-height:218px;margin:4px 0 15px;
+ border:1px solid #8caeff55;border-radius:25px;
+ background:linear-gradient(105deg,rgba(7,10,23,.98) 0%,rgba(12,19,40,.91) 48%,rgba(22,42,78,.75) 100%);
+ box-shadow:inset 0 1px 0 #ffffff2b,0 12px 30px #0006;
+}
+.cinema-hero:before{
+ content:"";position:absolute;z-index:-1;width:235px;height:235px;right:-18px;top:-24px;border-radius:50%;
+ background:radial-gradient(circle at 35% 32%,#f2e7ff 0,#a9baff 18%,#586db5 42%,#26386c 61%,transparent 72%);
+ box-shadow:0 0 45px #7b8eff70;
+}
+.cinema-hero:after{
+ content:"";position:absolute;z-index:-1;left:30%;right:-10%;bottom:-42px;height:110px;
+ background:linear-gradient(155deg,transparent 10%,#10182c 11% 35%,#080e20 36% 100%);
+ clip-path:polygon(0 72%,18% 44%,31% 60%,48% 22%,66% 50%,82% 13%,100% 45%,100% 100%,0 100%);
+}
+.hero-copy{padding:29px 20px 40px;max-width:78%}
+.hero-copy strong{display:block;font-size:29px;line-height:1.12;letter-spacing:-.8px}
+.hero-copy em{font-style:normal;color:#d2a0ff}
+.hero-copy span{display:block;color:#c0c8dc;font-size:14px;line-height:1.35;margin-top:14px}
+.hero-dots{position:absolute;left:20px;bottom:15px;display:flex;gap:7px}
+.hero-dots i{width:8px;height:8px;border-radius:50%;background:#64708d66}
+.hero-dots i:first-child{width:34px;border-radius:8px;background:linear-gradient(90deg,#d69aff,#8b79ff)}
+.hero{grid-template-columns:1fr 1fr;gap:12px;margin-bottom:13px}
+.big,.big.b{
+ min-height:104px;padding:16px;border-radius:22px;
+ background:linear-gradient(135deg,#352052,#171d35 65%,#1b2949);
+ border:1px solid #9d9ccf55;box-shadow:inset 0 1px 0 #ffffff26,0 9px 22px #0005;
+}
+.big.b{background:linear-gradient(135deg,#173d5b,#172039 65%,#252d5a);border-color:#74bfff55}
+.big b{font-size:36px;color:#fff}
+.big span{font-size:12px;color:#c0c9df}
+.card{border-radius:20px;background:linear-gradient(135deg,#1c2440,#10172b);border-color:#8798c344;box-shadow:inset 0 1px 0 #ffffff18}
+h3{font-size:13px;color:#c2c9df;margin:19px 2px 10px}
+.v{
+ min-height:122px;align-items:center;padding:10px;gap:13px;border-radius:21px;margin-bottom:11px;
+ background:linear-gradient(110deg,#1b2440 0%,#11192e 64%,#1b2b50 100%);
+ border:1px solid #8295c344;box-shadow:inset 0 1px 0 #ffffff18,0 8px 18px #0004;
+}
+.pz{width:82px;border-radius:13px;box-shadow:0 5px 14px #0007}
+.vi{padding:2px 0}
+.t{font-size:15px;line-height:1.28}
+.m{font-size:12px;color:#b9c3db}
+.acts{gap:6px}
+.btn{background:linear-gradient(135deg,#d6a0ff,#8c7aff);box-shadow:0 5px 14px #9d6aff2b}
+.btn.g{background:#ffffff0d;border-color:#aebde333;box-shadow:none}
+.btn.s{padding:7px 10px}
+.chip{background:#b77dff20;color:#e3caff;border-color:#c18aff38}
+.nav{
+ background:#11182beF;border:1px solid #9eafe044;
+ box-shadow:0 8px 28px #0009,inset 0 1px 0 #ffffff1c;
+}
+.nav .fab{background:linear-gradient(140deg,#d6a0ff,#8c7aff);box-shadow:0 5px 15px #9e6cff55}
+.sheet{background:#11182a;border-color:#8e9ec744}
+.toast{background:#19233a;border-color:#8396bb55}
+.res:active{background:#ffffff0d}
+/* Keep compositing cheap on mid-range phones: no live backdrop filters */
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.v,.card,.big,.btn,.nav,.sheet,.toast{transition:transform .12s ease,border-color .12s ease}
+@media(max-width:380px){
+ .cinema-hero{min-height:200px}
+ .hero-copy{padding:25px 16px 38px}
+ .hero-copy strong{font-size:25px}
+ .cinema-hero:before{width:205px;height:205px;right:-35px}
+ .pz{width:72px}
+ .v{min-height:108px}
+}
+
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
@@ -210,7 +293,7 @@ function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompa
 function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+(m.monthOnly?MF[+m.date.slice(5,7)-1]+' '+m.date.slice(0,4):fd(m.date))+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
 function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</h2><p>Tap ＋ to log a movie. Poster and genre are added automatically.</p></div>'}
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
-return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
+return'<section class="cinema-hero"><div class="hero-copy"><strong>Every film.<br><em>Every memory.</em></strong><span>Your personal theatrical<br>movie journal.</span></div><div class="hero-moon"></div><div class="hero-dots"><i></i><i></i><i></i></div></section>'+'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
 '<div class="card"><div class="tri"><div><b>'+inr(o)+'</b><span>Original</span></div><div class="s"><b>'+inr(sum(mo,'disc'))+'</b><span>Saved</span></div><div class="p"><b>'+inr(sum(mo,'price'))+'</b><span>Paid</span></div></div><div class="yl"><span>'+y+' paid: <b style="color:var(--tx)">'+inr(sum(yr,'price'))+'</b></span><span>saved: <b style="color:var(--ok)">'+inr(sum(yr,'disc'))+'</b></span></div></div>'+
 '<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))}
 
