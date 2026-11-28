@@ -72,7 +72,7 @@ function fd(d){var p=d.split('-');return +p[2]+' '+MN[+p[1]-1]+' '+p[0]}
 function sum(a,k){return a.reduce(function(t,v){return t+(+v[k]||0)},0)}
 function hs(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
 function toast(t,bad){var d=document.createElement('div');d.className='toast'+(bad?' bad':'');d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},3200)}
-function ld(){try{movies=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){movies=[]}}
+function ld(){try{movies=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){movies=[]}seedWatchVisits()}
 function sv(){try{localStorage.setItem(KEY,JSON.stringify(movies))}catch(e){toast('Device storage full',1)}}
 function setSync(t){$('#sync').textContent=t}
 var sb=null,uid=null,mail='',sbUrl='';
@@ -85,7 +85,7 @@ function sbInit(){var c=cfgGet();if(!c||!c.url||!c.key){setSync('Saved on this d
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
 function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.id-x.id})}
-function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+'</div><div class="m">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</div><div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div><div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
+function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
 function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</h2><p>Tap ＋ to log a movie. Poster and genre are added automatically.</p></div>'}
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
 return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
@@ -106,6 +106,42 @@ var WATCH_TITLES=[
 'The Raja Saab','Rahu Ketu','Mardaani 3','Send Help','Tere Ishk Mein','Hail Mary','Dhurandhar 2','Mario Galaxy','Vadh 2','Dhurandhar 2','Dhurandhar 2','Hasee Toh Phasee','Border 2',"O'Romeo",'Avatar','F1','The Kerala Story 2','Hoppers','Hasee Toh Phasee','Dacoit','Bhooth Bangla','The Mummy','Michael','Mortal Kombat 2','Raja Shivaji','Star Wars','Chand Mera Dil','Obsession','Bandar','Peddi','Disclosure Day','Hai Jawani Toh Ishq Hona Hai','Cocktail 2','Welcome to the Jungle','Alpha','Dhamaal 4','Dhamaal 4','Jana Nayagan','Hanuman Ansh','Toxic','Mirzapur: The Movie','Mirzapur: The Movie','Haiwaan','The Paradise','Daayra','Awarapan 2','DC','Doraemon','Evil Dead Burn','The Odyssey','The Odyssey','Spider-Man: Brand New Day','Drishyam 3','Avengers: Endgame',"I'm Game"
 ].map(function(title,i){return{id:i+1,title:title,release_date:null,year:null,poster:null,loading:false}});
 var watchResolved=false,watchLoading=false;
+/* One-time import: these entries use theatrical release dates as the user requested.
+   Existing manually logged visits are preserved; repeat titles remain separate entries. */
+function seedWatchVisits(){
+ var dates={
+ 'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
+ 'Tere Ishk Mein':'2025-11-28','Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Mario Galaxy':'2026-04-03',
+ 'Vadh 2':'2026-02-06','Hasee Toh Phasee':'2026-03-06','Border 2':'2026-01-23',"O'Romeo":'2026-02-13',
+ 'Avatar':'2025-12-19','F1':'2025-06-27','The Kerala Story 2':'2026-02-27','Hoppers':'2026-03-06',
+ 'Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17','The Mummy':'2026-04-17','Michael':'2026-04-24',
+ 'Mortal Kombat 2':'2026-05-08','Raja Shivaji':'2026-05-01','Star Wars':'2026-05-22',
+ 'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29','Peddi':'2026-03-27',
+ 'Disclosure Day':'2026-06-12','Hai Jawani Toh Ishq Hona Hai':'2026-06-05','Cocktail 2':'2026-06-19',
+ 'Welcome to the Jungle':'2026-06-26','Alpha':'2026-07-03','Dhamaal 4':'2026-07-10',
+ 'Jana Nayagan':'2026-07-23','Hanuman Ansh':'2026-08-07','Toxic':'2026-08-26',
+ 'Mirzapur: The Movie':'2026-09-04','Haiwaan':'2026-09-11','The Paradise':'2026-09-24',
+ 'Daayra':'2026-09-18','Awarapan 2':'2026-08-14','DC':'2026-08-07','Doraemon':'2026-10-02',
+ 'Evil Dead Burn':'2026-07-17','The Odyssey':'2026-07-17','Spider-Man: Brand New Day':'2026-07-30',
+ 'Drishyam 3':'2026-10-02','Avengers: Endgame':'2026-09-25',"I'm Game":'2026-09-03'
+ };
+ var names={
+ 'Mario Galaxy':'The Super Mario Galaxy Movie','Hail Mary':'Project Hail Mary',
+ 'Dhurandhar 2':'Dhurandhar: The Revenge','The Mummy':"Lee Cronin's The Mummy",
+ 'Mortal Kombat 2':'Mortal Kombat II','Star Wars':'Star Wars: The Mandalorian and Grogu',
+ 'DC':'DC: The Bloody Valentine','Doraemon':'Doraemon the Movie: New Nobita and the Castle of the Undersea Devil',
+ 'Avatar':'Avatar: Fire and Ash','Drishyam 3':'Drishyam: The Conclusion',
+ 'Avengers: Endgame':'Avengers: Endgame Encore'
+ };
+ var seen={};movies.forEach(function(m){seen[String(m.id)]=1});
+ WATCH_TITLES.forEach(function(w){
+  var d=dates[w.title];if(!d)return;
+  var id=202600000000+w.id;if(seen[String(id)])return;
+  movies.push({id:id,title:names[w.title]||w.title,date:d,fmt:'Standard',cin:'',price:0,disc:0,img:null,g:null,releaseEntry:true});
+  seen[String(id)]=1;
+ });
+ sv();
+}
 /* Explicit identities prevent same-title remakes, sequels and popular search results from being mixed up. */
 var WATCH_YEARS={
  'The Raja Saab':2026,'Rahu Ketu':2026,'Mardaani 3':2026,'Send Help':2026,
