@@ -90,7 +90,20 @@ function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
 return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
 '<div class="card"><div class="tri"><div><b>'+inr(o)+'</b><span>Original</span></div><div class="s"><b>'+inr(sum(mo,'disc'))+'</b><span>Saved</span></div><div class="p"><b>'+inr(sum(mo,'price'))+'</b><span>Paid</span></div></div><div class="yl"><span>'+y+' paid: <b style="color:var(--tx)">'+inr(sum(yr,'price'))+'</b></span><span>saved: <b style="color:var(--ok)">'+inr(sum(yr,'disc'))+'</b></span></div></div>'+
-'<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))}
+'<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))+homeWatchPanel()}
+
+function homeWatchPanel(){
+ var items=WATCH_TITLES.slice(),groups={},keys=[];
+ items.forEach(function(m){var k=m.release_date?m.release_date.slice(0,7):'unknown';(groups[k]=groups[k]||[]).push(m)});
+ keys=Object.keys(groups).sort(function(a,b){if(a==='unknown')return 1;if(b==='unknown')return -1;return a.localeCompare(b)});
+ var filtered=homeWatchMonth==='all'?items:items.filter(function(m){return m.release_date&&m.release_date.slice(0,7)===homeWatchMonth});
+ var h='<div class="top" style="margin-top:22px"><div><h3 style="margin:0;color:var(--tx)">2026 movies watched</h3><div class="note">'+filtered.length+' entries · repeat watches kept</div></div><select id="hm" style="max-width:165px"><option value="all"'+(homeWatchMonth==='all'?' selected':'')+'>All months</option>'+keys.filter(function(k){return k!=='unknown'}).map(function(k){return'<option value="'+k+'"'+(homeWatchMonth===k?' selected':'')+'>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</option>'}).join('')+'</select></div>';
+ if(homeWatchMonth==='all'){keys.forEach(function(k){h+='<h3>'+(k==='unknown'?'Release date not verified':new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+' · '+groups[k].length+'</h3>'+groups[k].map(watchCard).join('')})}
+ else{h+='<h3>'+new Date(homeWatchMonth+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</h3>'+(filtered.length?filtered.map(watchCard).join(''):'<p class="note">No entries with a verified release date for this month yet.</p>')}
+ if(watchLoading)h+='<p class="note">Checking movie posters and release dates…</p>';
+ return h
+}
+
 function grp(a,k,f){var o={};a.forEach(function(v){var x=v[k];if(!x)return;o[x]=o[x]||[0,0];o[x][0]++;o[x][1]+=v.price});return Object.keys(o).map(function(x){return[x,o[x][0],o[x][1]]}).sort(function(p,q){return q[1]-p[1]||q[2]-p[2]})}
 function bars(rows,tot){var mx=Math.max.apply(null,rows.map(function(r){return r[1]}).concat([1]));return rows.map(function(r){return'<div class="bar"><u>'+esc(r[0])+'</u><i style="width:'+Math.max(4,r[1]/mx*42)+'%"></i><span>'+r[1]+' <em>'+Math.round(r[1]/tot*100)+'% · '+inr(r[2])+'</em></span></div>'}).join('')}
 function ins(){var y=period.slice(0,4),a=movies.filter(function(v){return v.date.indexOf(y)===0}),ys={};ys[today().slice(0,4)]=1;movies.forEach(function(m){ys[m.date.slice(0,4)]=1});
@@ -104,7 +117,7 @@ return'<div class="top"><h3 style="margin:0">Insights</h3><select id="iy">'+yo.m
 var WATCH_TITLES=[
 'The Raja Saab','Rahu Ketu','Mardaani 3','Send Help','Tere Ishk Mein','Hail Mary','Dhurandhar 2','Mario Galaxy','Vadh 2','Dhurandhar 2','Dhurandhar 2','Hasee Toh Phasee','Border 2',"O'Romeo",'Avatar','F1','The Kerala Story 2','Hoppers','Hasee Toh Phasee','Dacoit','Bhooth Bangla','The Mummy','Michael','Mortal Kombat 2','Raja Shivaji','Star Wars','Chand Mera Dil','Obsession','Bandar','Peddi','Disclosure Day','Hai Jawani Toh Ishq Hona Hai','Cocktail 2','Welcome to the Jungle','Alpha','Dhamaal 4','Dhamaal 4','Jana Nayagan','Hanuman Ansh','Toxic','Mirzapur: The Movie','Mirzapur: The Movie','Haiwaan','The Paradise','Daayra','Awarapan 2','DC','Doraemon','Evil Dead Burn','The Odyssey','The Odyssey','Spider-Man: Brand New Day','Drishyam 3','Avengers: Endgame',"I'm Game"
 ].map(function(title,i){return{id:i+1,title:title,release_date:null,year:null,poster:null,loading:false}});
-var watchResolved=false,watchLoading=false;
+var watchResolved=false,watchLoading=false,homeWatchMonth='all';
 /* Explicit identities prevent same-title remakes, sequels and popular search results from being mixed up. */
 var WATCH_YEARS={
  'The Raja Saab':2026,'Rahu Ketu':2026,'Mardaani 3':2026,'Send Help':2026,
@@ -160,7 +173,7 @@ function resolveWatchDates(){
  if(k.length>40)h.Authorization='Bearer '+k;
  var i=0;
  function next(){
-  if(i>=WATCH_TITLES.length){watchLoading=false;watchResolved=true;if(view==='watch')render();return}
+  if(i>=WATCH_TITLES.length){watchLoading=false;watchResolved=true;if(view==='watch'||view==='home')render();return}
   var batch=WATCH_TITLES.slice(i,i+4);i+=4;
   Promise.all(batch.map(function(m){
    var spec=WATCH_MATCH[m.title]||{q:m.title,match:[m.title]};if(!spec.year&&WATCH_YEARS[m.title])spec.year=WATCH_YEARS[m.title];var u=base+encodeURIComponent(spec.q);
@@ -172,12 +185,13 @@ function resolveWatchDates(){
     if(!hit)return;
     m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null;m.genre_ids=hit.genre_ids||[]
    }).catch(function(){})
-  })).then(function(){if(view==='watch'){$('#main').innerHTML=watch()}setTimeout(next,120)})
+  })).then(function(){if(view==='watch'){$('#main').innerHTML=watch()}else if(view==='home'){render()}setTimeout(next,120)})
  }
  next()
 }
 
-function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='watch'?watch():ins();var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
+function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
+function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='watch'?watch():ins();bindHomeMonth();var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){var b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();scrollTo(0,0)}};
 $('#add').onclick=function(){form()};
