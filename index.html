@@ -51,6 +51,128 @@ h3{margin:18px 0 8px;font-size:12px;letter-spacing:.8px;text-transform:uppercase
 .toast{position:fixed;z-index:99;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom,0px));background:var(--s2);border:1px solid var(--bd);border-left:3px solid var(--ok);padding:11px 16px;border-radius:12px;max-width:90%}.toast.bad{border-left-color:var(--bad)}
 .note{color:var(--mu);font-size:12px}
 .res{display:flex;gap:10px;align-items:center;padding:6px;border-radius:12px;cursor:pointer;margin-top:4px}.res:active{background:var(--s1)}.res img,.nop{width:36px;height:54px;border-radius:6px;object-fit:cover;background:var(--s2);display:flex;align-items:center;justify-content:center;flex:none}
+
+/* DCT CINEMA — Liquid Glass visual skin only */
+:root{
+ --bg:#070912;--s1:rgba(23,29,48,.68);--s2:rgba(40,48,75,.72);
+ --bd:rgba(190,205,255,.18);--tx:#f5f6ff;--mu:#aab3ca;
+ --ac:#c58aff;--ok:#79e4d0;--bad:#ff7d9b;
+ color-scheme:dark;
+}
+html{background:#070912}
+body{
+ max-width:560px;padding:20px 16px calc(118px + env(safe-area-inset-bottom,0px));
+ background:
+ radial-gradient(ellipse at 8% 4%,rgba(135,80,255,.22),transparent 32%),
+ radial-gradient(ellipse at 95% 32%,rgba(44,132,255,.17),transparent 34%),
+ radial-gradient(ellipse at 55% 85%,rgba(130,72,210,.13),transparent 34%),
+ linear-gradient(160deg,#090b17 0%,#070912 55%,#0b1020 100%);
+ background-attachment:fixed;
+ font:15px/1.48 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+}
+.top{gap:10px;margin-bottom:16px}
+.brand{font-size:17px;letter-spacing:1.5px;font-weight:850}
+.brand b{color:#d5a0ff;text-shadow:0 0 20px #b66aff88}
+.top input,.top select{
+ max-width:164px;padding:11px 12px;border-radius:16px;
+ background:rgba(255,255,255,.075);border:1px solid rgba(210,220,255,.2);
+ backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ box-shadow:inset 0 1px 0 #ffffff18,0 8px 24px #0004;
+}
+.sy{font-size:11px;margin:-7px 0 15px;color:#8995b2}
+input,select{
+ background:rgba(24,31,52,.76);border:1px solid rgba(190,205,255,.2);
+ border-radius:15px;box-shadow:inset 0 1px 0 #ffffff0d;
+}
+input:focus,select:focus{border-color:#c58aff;box-shadow:0 0 0 3px #c58aff20}
+label{color:#aab4d0;letter-spacing:.9px}
+.hero{gap:10px}
+.big,.topg,.card,.v,.sheet,.fin{
+ background:linear-gradient(145deg,rgba(47,55,85,.66),rgba(15,20,37,.72));
+ border:1px solid rgba(205,215,255,.2);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 12px 30px rgba(0,0,0,.24);
+ backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%);
+}
+.big{border-radius:22px;padding:16px}
+.big:first-child{background:linear-gradient(140deg,rgba(145,76,220,.3),rgba(19,27,49,.8))}
+.big.b{background:linear-gradient(140deg,rgba(44,139,218,.25),rgba(19,27,49,.82))}
+.big b{font-size:38px;letter-spacing:-1.5px}
+.big span{font-size:12px;color:#b5bfd7}
+.card{border-radius:21px;padding:15px}
+.tri{gap:6px}
+.tri b{font-size:18px}
+h3{font-size:11px;letter-spacing:1.15px;color:#aeb8d2;margin:20px 2px 10px}
+.v{
+ align-items:center;gap:12px;padding:11px;border-radius:21px;margin-bottom:11px;
+ background:linear-gradient(115deg,rgba(40,48,73,.82),rgba(19,25,43,.74) 62%,rgba(44,55,89,.68));
+ transition:transform .18s ease,border-color .18s ease;
+}
+.v:active{transform:scale(.985);border-color:#c58aff88}
+.pz{width:74px;border-radius:13px;box-shadow:0 7px 18px #0007}
+.pz.l{width:108px;border-radius:16px}
+.vi{padding:2px 0}
+.t{font-size:15px;font-weight:750;line-height:1.3;color:#f7f7ff}
+.m{font-size:12px;color:#b1bad0;margin-top:4px}
+.pr{font-size:12px}
+.pr b{color:#d3a0ff}
+.chip{background:rgba(183,126,255,.17);border:1px solid rgba(203,158,255,.22);color:#e0c5ff;padding:4px 9px;border-radius:99px}
+.btn{
+ background:linear-gradient(135deg,#d39aff,#8b79ff);color:#100d20;
+ border:1px solid #ffffff38;border-radius:15px;padding:13px 15px;
+ box-shadow:inset 0 1px 0 #ffffff55,0 8px 20px #9a66ff30;
+}
+.btn.g{
+ background:rgba(255,255,255,.075);color:#eef0ff;border:1px solid rgba(205,215,255,.2);
+ box-shadow:inset 0 1px 0 #ffffff15,0 7px 20px #0003;
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.btn.d{background:rgba(255,90,120,.14);color:#ff9cad;border-color:#ff8aa033}
+.btn.s{border-radius:13px;padding:8px 11px}
+.empty{padding:48px 16px;color:#aab4d0}
+.empty h2{color:#f5f6ff}
+.bar i{background:linear-gradient(90deg,#c58aff,#62bfff)}
+.topg{border-radius:22px}
+.topg b{color:#d3a0ff}
+.nav{
+ width:min(94%,430px);bottom:calc(12px + env(safe-area-inset-bottom,0px));
+ padding:9px 10px;border-radius:27px;
+ background:rgba(18,23,41,.78);border:1px solid rgba(205,215,255,.24);
+ box-shadow:inset 0 1px 0 #ffffff20,0 14px 40px #0008,0 0 28px #8b67ff16;
+ backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);
+}
+.nav button{padding:7px 19px;border-radius:18px;color:#9ba6c2}
+.nav button.on{color:#d4a0ff;background:rgba(183,126,255,.12);text-shadow:0 0 16px #bd83ff77}
+.nav .fab{
+ background:linear-gradient(145deg,#d8a0ff,#8c7aff);color:#171026;
+ border:1px solid #ffffff55;box-shadow:0 8px 24px #a66aff66,inset 0 1px 0 #ffffff77;
+}
+.mod{background:rgba(3,5,12,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.sheet{
+ background:linear-gradient(160deg,rgba(34,42,68,.98),rgba(10,14,27,.98));
+ border:1px solid rgba(205,215,255,.2);border-radius:27px 27px 0 0;
+ box-shadow:0 -18px 60px #0009;
+}
+.fin{border-radius:16px}
+.toast{
+ background:rgba(28,37,60,.94);border:1px solid rgba(205,215,255,.22);
+ border-left:3px solid var(--ok);border-radius:16px;
+ backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.res{border:1px solid transparent}
+.res:active{background:rgba(255,255,255,.08)}
+@media(max-width:380px){
+ body{padding-left:13px;padding-right:13px}
+ .top{align-items:flex-start}.brand{font-size:15px}
+ .top input,.top select{max-width:145px;padding:10px 8px;font-size:13px}
+ .big{padding:13px}.big b{font-size:33px}
+ .v{gap:10px;padding:9px}.pz{width:68px}
+ .nav button{padding-inline:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.v,.card,.big{transition:transform .18s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+ button:active{transform:scale(.975)}
+}
+
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
