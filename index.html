@@ -88,16 +88,16 @@ function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompa
 function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+'</div><div class="m">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</div><div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div><div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
 function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</h2><p>Tap ＋ to log a movie. Poster and genre are added automatically.</p></div>'}
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
-return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
+return homeWatchPanel()+'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
 '<div class="card"><div class="tri"><div><b>'+inr(o)+'</b><span>Original</span></div><div class="s"><b>'+inr(sum(mo,'disc'))+'</b><span>Saved</span></div><div class="p"><b>'+inr(sum(mo,'price'))+'</b><span>Paid</span></div></div><div class="yl"><span>'+y+' paid: <b style="color:var(--tx)">'+inr(sum(yr,'price'))+'</b></span><span>saved: <b style="color:var(--ok)">'+inr(sum(yr,'disc'))+'</b></span></div></div>'+
-'<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))+homeWatchPanel()}
+'<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))}
 
 function homeWatchPanel(){
  var items=WATCH_TITLES.slice(),groups={},keys=[];
  items.forEach(function(m){var k=m.release_date?m.release_date.slice(0,7):'unknown';(groups[k]=groups[k]||[]).push(m)});
  keys=Object.keys(groups).sort(function(a,b){if(a==='unknown')return 1;if(b==='unknown')return -1;return a.localeCompare(b)});
  var filtered=homeWatchMonth==='all'?items:items.filter(function(m){return m.release_date&&m.release_date.slice(0,7)===homeWatchMonth});
- var h='<div class="top" style="margin-top:22px"><div><h3 style="margin:0;color:var(--tx)">2026 movies watched</h3><div class="note">'+filtered.length+' entries · repeat watches kept</div></div><select id="hm" style="max-width:165px"><option value="all"'+(homeWatchMonth==='all'?' selected':'')+'>All months</option>'+keys.filter(function(k){return k!=='unknown'}).map(function(k){return'<option value="'+k+'"'+(homeWatchMonth===k?' selected':'')+'>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</option>'}).join('')+'</select></div>';
+ var h='<div class="top" style="margin-top:22px"><div><h3 style="margin:0;color:var(--tx)">2026 movie list</h3><div class="note">'+filtered.length+' entries · repeat watches kept</div></div><select id="hm" style="max-width:165px"><option value="all"'+(homeWatchMonth==='all'?' selected':'')+'>All months</option>'+keys.filter(function(k){return k!=='unknown'}).map(function(k){return'<option value="'+k+'"'+(homeWatchMonth===k?' selected':'')+'>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</option>'}).join('')+'</select></div>';
  if(homeWatchMonth==='all'){keys.forEach(function(k){h+='<h3>'+(k==='unknown'?'Release date not verified':new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+' · '+groups[k].length+'</h3>'+groups[k].map(watchCard).join('')})}
  else{h+='<h3>'+new Date(homeWatchMonth+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</h3>'+(filtered.length?filtered.map(watchCard).join(''):'<p class="note">No entries with a verified release date for this month yet.</p>')}
  if(watchLoading)h+='<p class="note">Checking movie posters and release dates…</p>';
@@ -159,7 +159,7 @@ function watch(){
  });
  var groups={},unknown=[];
  sortedW.forEach(function(m){if(m.release_date){var k=m.release_date.slice(0,7);(groups[k]=groups[k]||[]).push(m)}else unknown.push(m)});
- var html='<div class="topg"><small>2026 cinema watchlist</small><b>'+WATCH_TITLES.length+' entries</b><span class="note">Poster cards · grouped month-wise by theatrical release date · repeats kept separately</span></div>';
+ var html='<div class="topg"><small>2026 cinema watchlist</small><b>'+WATCH_TITLES.length+' entries</b><span class="note">Poster cards · January to December · repeats kept separately</span></div>';
  Object.keys(groups).sort().forEach(function(k){var d=new Date(k+'-01T00:00:00');html+='<h3>'+d.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' · '+groups[k].length+' entries</h3>'+groups[k].map(watchCard).join('')});
  if(unknown.length){html+='<h3>Release date not verified · '+unknown.length+' entries</h3>'+unknown.map(watchCard).join('')}
  if(watchLoading)html+='<p class="note">Checking exact movie identities and release dates…</p>';
