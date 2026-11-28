@@ -109,6 +109,7 @@ var watchResolved=false,watchLoading=false;
 /* One-time import: these entries use theatrical release dates as the user requested.
    Existing manually logged visits are preserved; repeat titles remain separate entries. */
 function seedWatchVisits(){
+ var removed={};try{removed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
  var dates={
  'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
  'Tere Ishk Mein':'2025-11-28','Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Mario Galaxy':'2026-04-03',
@@ -116,7 +117,7 @@ function seedWatchVisits(){
  'Avatar':'2025-12-19','F1':'2025-06-27','The Kerala Story 2':'2026-02-27','Hoppers':'2026-03-06',
  'Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17','The Mummy':'2026-04-17','Michael':'2026-04-24',
  'Mortal Kombat 2':'2026-05-08','Raja Shivaji':'2026-05-01','Star Wars':'2026-05-22',
- 'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29','Peddi':'2026-03-27',
+ 'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29','Bandar':'2026-06-05','Peddi':'2026-03-27',
  'Disclosure Day':'2026-06-12','Hai Jawani Toh Ishq Hona Hai':'2026-06-05','Cocktail 2':'2026-06-19',
  'Welcome to the Jungle':'2026-06-26','Alpha':'2026-07-03','Dhamaal 4':'2026-07-10',
  'Jana Nayagan':'2026-07-23','Hanuman Ansh':'2026-08-07','Toxic':'2026-08-26',
@@ -136,7 +137,7 @@ function seedWatchVisits(){
  var seen={};movies.forEach(function(m){seen[String(m.id)]=1});
  WATCH_TITLES.forEach(function(w){
   var d=dates[w.title];if(!d)return;
-  var id=202600000000+w.id;if(seen[String(id)])return;
+  var id=202600000000+w.id;if(seen[String(id)]||removed[String(id)])return;
   movies.push({id:id,title:names[w.title]||w.title,date:d,fmt:'Standard',cin:'',price:0,disc:0,img:null,g:null,releaseEntry:true});
   seen[String(id)]=1;
  });
@@ -219,7 +220,7 @@ function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){var b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();scrollTo(0,0)}};
 $('#add').onclick=function(){form()};
-$('#main').onclick=function(e){var b=e.target.closest('[data-e],[data-d]');if(!b)return;var id=b.dataset.e||b.dataset.d,m=movies.filter(function(x){return String(x.id)===id})[0];if(!m)return;if(b.dataset.e)form(m);else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;movies=movies.filter(function(x){return String(x.id)!==id});sv();cdel(id);render()}};
+$('#main').onclick=function(e){var b=e.target.closest('[data-e],[data-d]');if(!b)return;var id=b.dataset.e||b.dataset.d,m=movies.filter(function(x){return String(x.id)===id})[0];if(!m)return;if(b.dataset.e)form(m);else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;if(m.releaseEntry){var rm={};try{rm=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(x){}rm[id]=1;localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(rm))}movies=movies.filter(function(x){return String(x.id)!==id});sv();cdel(id);render()}};
 function form(v){var img=v?v.img||null:null,md=document.createElement('div'),cin=[],s={};movies.forEach(function(m){if(m.cin&&!s[m.cin]){s[m.cin]=1;cin.push(m.cin)}});md.className='mod';
 md.innerHTML='<form class="sheet" novalidate><div class="top" style="margin-bottom:0"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">'+(v?'Edit movie':'Add movie')+'</h3><button type="button" class="btn g s" id="x">Close</button></div><div id="pv" style="margin-top:10px"></div>'+
 '<label>Movie name</label><input id="ti" maxlength="80" placeholder="e.g. Dune: Part Two" value="'+esc(v?v.title:'')+'" autocomplete="off"><div id="rs"></div><div class="row"><div><label>Date watched</label><input type="date" id="dt" value="'+(v?v.date:today())+'"></div><div><label>Format</label><select id="fm">'+['Standard','IMAX','Premium','4DX','Dolby','Recliner'].map(function(f){return'<option'+(v&&v.fmt===f?' selected':'')+'>'+f+'</option>'}).join('')+'</select></div></div>'+
