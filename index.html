@@ -85,7 +85,7 @@ function sbInit(){var c=cfgGet();if(!c||!c.url||!c.key){setSync('Saved on this d
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
 function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.id-x.id})}
-function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
+function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+(m.monthOnly?'February 2026':fd(m.date))+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
 function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</h2><p>Tap ＋ to log a movie. Poster and genre are added automatically.</p></div>'}
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
 return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
@@ -114,7 +114,7 @@ function seedWatchVisits(){
  'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
  'Tere Ishk Mein':'2025-11-28','Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Mario Galaxy':'2026-04-03',
  'Vadh 2':'2026-02-06','Hasee Toh Phasee':'2026-03-06','Border 2':'2026-01-23',"O'Romeo":'2026-02-13',
- 'Avatar':'2025-12-19','F1':'2025-06-27','The Kerala Story 2':'2026-02-27','Hoppers':'2026-03-06',
+ 'Avatar':'2026-02-01','F1':'2025-07-12','The Kerala Story 2':'2026-02-27','Hoppers':'2026-03-06',
  'Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17','The Mummy':'2026-04-17','Michael':'2026-04-24',
  'Mortal Kombat 2':'2026-05-08','Raja Shivaji':'2026-05-01','Star Wars':'2026-05-22',
  'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29','Bandar':'2026-06-05','Peddi':'2026-03-27',
@@ -137,8 +137,12 @@ function seedWatchVisits(){
  var seen={};movies.forEach(function(m){seen[String(m.id)]=1});
  WATCH_TITLES.forEach(function(w){
   var d=dates[w.title];if(!d)return;
-  var id=202600000000+w.id;if(seen[String(id)]||removed[String(id)])return;
-  movies.push({id:id,title:names[w.title]||w.title,date:d,fmt:'Standard',cin:'',price:0,disc:0,img:null,g:null,releaseEntry:true});
+  var id=202600000000+w.id;if(removed[String(id)])return;
+  var existing=movies.find(function(m){return String(m.id)===String(id)});
+  var extra=w.title==='Avatar'?{fmt:'4DX',monthOnly:true}:w.title==='F1'?{fmt:'IMAX'}:{};
+  if(existing&&existing.releaseEntry){existing.date=d;existing.fmt=extra.fmt||existing.fmt; if(extra.monthOnly)existing.monthOnly=true;existing.title=names[w.title]||w.title;return;}
+  if(seen[String(id)])return;
+  movies.push(Object.assign({id:id,title:names[w.title]||w.title,date:d,fmt:'Standard',cin:'',price:0,disc:0,img:null,g:null,releaseEntry:true},extra));
   seen[String(id)]=1;
  });
  sv();
