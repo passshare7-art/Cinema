@@ -106,6 +106,17 @@ var WATCH_TITLES=[
 ].map(function(title,i){return{id:i+1,title:title,release_date:null,year:null,poster:null,loading:false}});
 var watchResolved=false,watchLoading=false;
 /* Explicit identities prevent same-title remakes, sequels and popular search results from being mixed up. */
+var WATCH_YEARS={
+ 'The Raja Saab':2026,'Rahu Ketu':2026,'Mardaani 3':2026,'Send Help':2026,
+ 'Tere Ishk Mein':2025,'Vadh 2':2026,'Border 2':2026,"O'Romeo":2026,
+ 'The Kerala Story 2':2026,'Hoppers':2026,'Bhooth Bangla':2026,'Michael':2026,
+ 'Raja Shivaji':2026,'Chand Mera Dil':2026,'Obsession':2026,'Bandar':2026,
+ 'Peddi':2026,'Disclosure Day':2026,'Hai Jawani Toh Ishq Hona Hai':2026,
+ 'Cocktail 2':2026,'Alpha':2026,'Dhamaal 4':2026,'Jana Nayagan':2026,
+ 'Hanuman Ansh':2026,'Toxic':2026,'Mirzapur: The Movie':2026,'Haiwaan':2026,
+ 'The Paradise':2026,'Daayra':2026,'Awarapan 2':2026,'Evil Dead Burn':2026,
+ 'The Odyssey':2026,'Spider-Man: Brand New Day':2026,'Drishyam 3':2026
+};
 var WATCH_MATCH={
  'The Mummy':{q:"Lee Cronin's The Mummy",year:2026,match:["Lee Cronin's The Mummy"]},
  'Welcome to the Jungle':{q:'Welcome to the Jungle',year:2026,match:['Welcome to the Jungle']},
@@ -148,7 +159,7 @@ function resolveWatchDates(){
   if(i>=WATCH_TITLES.length){watchLoading=false;watchResolved=true;if(view==='watch')render();return}
   var batch=WATCH_TITLES.slice(i,i+4);i+=4;
   Promise.all(batch.map(function(m){
-   var spec=WATCH_MATCH[m.title]||{q:m.title,match:[m.title]},u=base+encodeURIComponent(spec.q);
+   var spec=WATCH_MATCH[m.title]||{q:m.title,match:[m.title]};if(!spec.year&&WATCH_YEARS[m.title])spec.year=WATCH_YEARS[m.title];var u=base+encodeURIComponent(spec.q);
    if(spec.year)u+='&primary_release_year='+spec.year;
    if(k.length<=40)u+='&api_key='+encodeURIComponent(k);
    return fetch(u,{headers:h}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(j){
