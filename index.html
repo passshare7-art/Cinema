@@ -58,7 +58,7 @@ h3{margin:18px 0 8px;font-size:12px;letter-spacing:.8px;text-transform:uppercase
 <div id="main"></div>
 <div class="row" style="margin-top:16px"><button class="btn g s" id="ex" style="width:100%">Export backup</button><button class="btn g s" id="imb" style="width:100%">Import backup</button><input type="file" id="im" accept=".json" hidden></div>
 <p class="note" style="text-align:center;margin-top:14px">Set up cloud sync in ⚙️ Settings to keep your movies on all devices. Backups are still a good idea.<br>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-<div class="nav"><button data-v="home" class="on"><i>🏠</i>Home</button><button class="fab" id="add">＋</button><button data-v="ins"><i>📊</i>Insights</button></div>
+<div class="nav"><button data-v="home" class="on"><i>🏠</i>Home</button><button data-v="watch"><i>🎬</i>Watchlist</button><button class="fab" id="add">＋</button><button data-v="ins"><i>📊</i>Insights</button></div>
 <script>
 var TG={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Other',18:'Drama',10751:'Other',14:'Fantasy',36:'Biopic',27:'Horror',10402:'Other',9648:'Thriller',10749:'Romance',878:'Sci-Fi',10770:'Other',53:'Thriller',10752:'Drama',37:'Action'};
 var KEY='mt_movies_v2',CUR='₹',movies=[],view='home',period=today().slice(0,7),col=null,gone={};
@@ -100,7 +100,47 @@ return'<div class="top"><h3 style="margin:0">Insights</h3><select id="iy">'+yo.m
 (miss?'<button class="btn g" id="dg" style="margin-bottom:12px">✨ Detect genre for '+miss+' movie'+(miss>1?'s':'')+'</button>':'')+
 '<h3>Movies per month</h3><div class="card"><svg viewBox="0 0 300 100" width="100%">'+(function(){var mx=Math.max.apply(null,mc.concat([1]));return mc.map(function(v,i){var h=v/mx*60;return'<rect x="'+(i*25+4)+'" y="'+(75-h)+'" width="17" height="'+Math.max(h,2)+'" rx="4" fill="'+(v?'#d9a441':'#2c2c33')+'"/>'+(v?'<text x="'+(i*25+12.5)+'" y="'+(70-h)+'" font-size="8" text-anchor="middle" fill="#f2efe9">'+v+'</text>':'')+'<text x="'+(i*25+12.5)+'" y="92" font-size="8" text-anchor="middle" fill="#8d8d96">'+MN[i][0]+'</text>'}).join('')})()+'</svg></div>'+
 (grp(a,'cin').length?'<h3>Cinemas</h3><div class="card">'+bars(grp(a,'cin'),a.length)+'</div>':'')+(grp(a,'fmt').length?'<h3>Formats</h3><div class="card">'+bars(grp(a,'fmt'),a.length)+'</div>':''):empty('No movies in '+y))}
-function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():ins();var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
+
+var WATCH_TITLES=[
+'The Raja Saab','Rahu Ketu','Mardaani 3','Send Help','Tere Ishk Mein','Hail Mary','Dhurandhar 2','Mario Galaxy','Vadh 2','Dhurandhar 2','Dhurandhar 2','Hasee Toh Phasee','Border 2',\"O'Romeo\",'Avatar','F1','The Kerala Story 2','Hoppers','Here: Ten Phase','Dacoit','Bhooth Bangla','The Mummy','Michael','Mortal Kombat 2','Raja Shivaji','Star Wars','Chand Mera Dil','Obsession','Bandar','Peddi','Disclosure Day','Hai Jawani Toh Ishq Hona Hai','Cocktail 2','Welcome to the Jungle','Alpha','Dhamaal 4','Dhamaal 4','Jana Nayagan','Hanuman Ansh','Toxic','Mirzapur: The Movie','Mirzapur: The Movie','Haiwaan','The Paradise','Daayra','Awarapan 2','DC','Doraemon','Evil Dead Burn','The Odyssey','The Odyssey','Spider-Man: Brand New Day','Drishyam 3','Avengers: Endgame',"I'm Game"
+].map(function(title,i){return{id:i+1,title:title,release_date:null,year:null,poster:null,loading:false}});
+var watchResolved=false,watchLoading=false;
+function watchDate(m){return m.release_date?new Date(m.release_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Release date not found'}
+function watch(){
+ if(!watchResolved&&!watchLoading)resolveWatchDates();
+ var sortedW=WATCH_TITLES.slice().sort(function(a,b){
+  if(a.release_date&&b.release_date)return a.release_date.localeCompare(b.release_date)||a.id-b.id;
+  if(a.release_date)return -1;if(b.release_date)return 1;return a.id-b.id
+ });
+ var groups={},unknown=[];
+ sortedW.forEach(function(m){if(m.release_date){var k=m.release_date.slice(0,7);(groups[k]=groups[k]||[]).push(m)}else unknown.push(m)});
+ var html='<div class="topg"><small>2026 cinema watchlist</small><b>'+WATCH_TITLES.length+' entries</b><span class="note">Original release-date order · repeats counted separately</span></div>';
+ Object.keys(groups).sort().forEach(function(k){var d=new Date(k+'-01T00:00:00');html+='<h3>'+d.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' · '+groups[k].length+' entries</h3><div class="card">';
+ groups[k].forEach(function(m){html+='<div class="bar"><u style="width:auto;min-width:22px;color:var(--mu)">#'+m.id+'</u><span style="margin:0;flex:1;text-align:left;font-weight:600">'+esc(m.title)+'</span><em>'+watchDate(m)+'</em></div>'});
+ html+='</div>'});
+ if(unknown.length){html+='<h3>Release date unavailable · '+unknown.length+' entries</h3><div class="card">'+unknown.map(function(m){return'<div class="bar"><u style="width:auto;min-width:22px;color:var(--mu)">#'+m.id+'</u><span style="margin:0;flex:1;text-align:left;font-weight:600">'+esc(m.title)+'</span><em>Pending lookup</em></div>'}).join('')+'</div>'}
+ if(watchLoading)html+='<p class="note">Looking up original release dates from TMDB…</p>';
+ return html
+}
+function resolveWatchDates(){
+ var k=localStorage.getItem('tmdb_key');if(!k){watchLoading=false;return}
+ watchLoading=true;
+ var h={},base='https://api.themoviedb.org/3/search/movie?include_adult=false&query=';
+ if(k.length>40)h.Authorization='Bearer '+k;
+ else base+=''; 
+ var i=0;
+ function next(){
+  if(i>=WATCH_TITLES.length){watchLoading=false;watchResolved=true;if(view==='watch')render();return}
+  var batch=WATCH_TITLES.slice(i,i+4);i+=4;
+  Promise.all(batch.map(function(m){var q=m.title==='Mario Galaxy'?'The Super Mario Galaxy Movie':m.title==='Hail Mary'?'Project Hail Mary':m.title==='The Mummy'?'The Mummy':m.title==='DC'?'DC movie':m.title==='Doraemon'?'Doraemon movie':m.title==='Star Wars'?'Star Wars movie':m.title==='Avatar'?'Avatar':m.title==='F1'?'F1':m.title;
+   var u=base+encodeURIComponent(q)+(k.length>40?'':'&api_key='+encodeURIComponent(k));
+   return fetch(u,{headers:h}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(j){var a=j.results||[];if(!a.length)return;var hit=a.find(function(x){return x.release_date})||a[0];m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null}).catch(function(){})
+  })).then(function(){if(view==='watch'){$('#main').innerHTML=watch()}setTimeout(next,120)})
+ }
+ next()
+}
+
+function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='watch'?watch():ins();var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){var b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();scrollTo(0,0)}};
 $('#add').onclick=function(){form()};
