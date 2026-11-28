@@ -132,6 +132,12 @@ var WATCH_MATCH={
  'Avengers: Endgame':{q:'Avengers: Endgame',year:2019,match:['Avengers: Endgame']}
 };
 function watchDate(m){return m.release_date?new Date(m.release_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Release date not verified'}
+function watchCard(m){
+ var img=m.poster?'https://image.tmdb.org/t/p/w342'+m.poster:null;
+ var genre=m.genre_ids&&m.genre_ids.length?TG[m.genre_ids[0]]:'';
+ var poster=img?'<div class="pz" style="background-image:url('+esc(img)+');background-size:cover;background-position:center"></div>':pz({title:m.title},false);
+ return '<div class="v">'+poster+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:3px 0">'+(genre?'<span class="chip">'+esc(genre.toUpperCase())+'</span>':'<span class="chip">2026 FILM</span>')+'</div><div class="m">'+esc(watchDate(m))+'</div><div class="m" style="margin-top:5px">Theatrical release</div></div></div>';
+}
 function watch(){
  if(!watchResolved&&!watchLoading)resolveWatchDates();
  var sortedW=WATCH_TITLES.slice().sort(function(a,b){
@@ -140,11 +146,9 @@ function watch(){
  });
  var groups={},unknown=[];
  sortedW.forEach(function(m){if(m.release_date){var k=m.release_date.slice(0,7);(groups[k]=groups[k]||[]).push(m)}else unknown.push(m)});
- var html='<div class="topg"><small>2026 cinema watchlist</small><b>'+WATCH_TITLES.length+' entries</b><span class="note">Original theatrical release-date order · repeats counted separately</span></div>';
- Object.keys(groups).sort().forEach(function(k){var d=new Date(k+'-01T00:00:00');html+='<h3>'+d.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' · '+groups[k].length+' entries</h3><div class="card">';
- groups[k].forEach(function(m){html+='<div class="bar"><u style="width:auto;min-width:22px;color:var(--mu)">#'+m.id+'</u><span style="margin:0;flex:1;text-align:left;font-weight:600">'+esc(m.title)+'</span><em>'+watchDate(m)+'</em></div>'});
- html+='</div>'});
- if(unknown.length){html+='<h3>Needs identity check · '+unknown.length+' entries</h3><div class="card">'+unknown.map(function(m){return'<div class="bar"><u style="width:auto;min-width:22px;color:var(--mu)">#'+m.id+'</u><span style="margin:0;flex:1;text-align:left;font-weight:600">'+esc(m.title)+'</span><em>Not guessed</em></div>'}).join('')+'</div>'}
+ var html='<div class="topg"><small>2026 cinema watchlist</small><b>'+WATCH_TITLES.length+' entries</b><span class="note">Poster cards · grouped month-wise by theatrical release date · repeats kept separately</span></div>';
+ Object.keys(groups).sort().forEach(function(k){var d=new Date(k+'-01T00:00:00');html+='<h3>'+d.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+' · '+groups[k].length+' entries</h3>'+groups[k].map(watchCard).join('')});
+ if(unknown.length){html+='<h3>Release date not verified · '+unknown.length+' entries</h3>'+unknown.map(watchCard).join('')}
  if(watchLoading)html+='<p class="note">Checking exact movie identities and release dates…</p>';
  return html
 }
@@ -166,7 +170,7 @@ function resolveWatchDates(){
     var a=j.results||[],wanted=(spec.match||[m.title]).map(watchNorm);
     var hit=a.find(function(x){var names=[x.title,x.original_title].map(watchNorm);return names.some(function(n){return wanted.indexOf(n)>-1})&&(!spec.year||!x.release_date||x.release_date.slice(0,4)===String(spec.year))});
     if(!hit)return;
-    m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null
+    m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null;m.genre_ids=hit.genre_ids||[]
    }).catch(function(){})
   })).then(function(){if(view==='watch'){$('#main').innerHTML=watch()}setTimeout(next,120)})
  }
