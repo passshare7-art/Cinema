@@ -93,16 +93,22 @@ return homeWatchPanel()+'<div class="hero"><div class="big"><b>'+mo.length+'</b>
 '<h3>'+MF[+period.slice(5)-1]+' visits</h3>'+(mo.length?mo.map(card).join(''):empty(movies.length?'No movies this month':'Log your first movie'))}
 
 function homeWatchPanel(){
- var items=WATCH_TITLES.slice(),groups={},keys=[];
- items.forEach(function(m){var k=m.release_date?m.release_date.slice(0,7):'unknown';(groups[k]=groups[k]||[]).push(m)});
- keys=Object.keys(groups).sort(function(a,b){if(a==='unknown')return 1;if(b==='unknown')return -1;return a.localeCompare(b)});
- var filtered=homeWatchMonth==='all'?items:items.filter(function(m){return m.release_date&&m.release_date.slice(0,7)===homeWatchMonth});
- var h='<div class="top" style="margin-top:22px"><div><h3 style="margin:0;color:var(--tx)">2026 movie list</h3><div class="note">'+filtered.length+' entries · repeat watches kept</div></div><select id="hm" style="max-width:165px"><option value="all"'+(homeWatchMonth==='all'?' selected':'')+'>All months</option>'+keys.filter(function(k){return k!=='unknown'}).map(function(k){return'<option value="'+k+'"'+(homeWatchMonth===k?' selected':'')+'>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</option>'}).join('')+'</select></div>';
- if(homeWatchMonth==='all'){keys.forEach(function(k){h+='<h3>'+(k==='unknown'?'Release date not verified':new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+' · '+groups[k].length+'</h3>'+groups[k].map(watchCard).join('')})}
- else{h+='<h3>'+new Date(homeWatchMonth+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</h3>'+(filtered.length?filtered.map(watchCard).join(''):'<p class="note">No entries with a verified release date for this month yet.</p>')}
- if(watchLoading)h+='<p class="note">Checking movie posters and release dates…</p>';
+ var y=period.slice(0,4),items=movies.filter(function(m){return m.date&&m.date.slice(0,4)===y}),groups={},keys=[];
+ for(var n=1;n<=12;n++){var k=y+'-'+String(n).padStart(2,'0');groups[k]=[];keys.push(k)}
+ items.forEach(function(m){var k=m.date.slice(0,7);if(groups[k])groups[k].push(m)});
+ keys.forEach(function(k){groups[k]=sorted(groups[k])});
+ var filtered=homeWatchMonth==='all'?items:items.filter(function(m){return m.date.slice(0,7)===homeWatchMonth});
+ var count=filtered.length;
+ var h='<div class="top" style="margin-top:8px"><div><h3 style="margin:0;color:var(--tx)">'+y+' cinema diary</h3><div class="note">'+count+' visits · grouped by actual date watched</div></div><select id="hm" style="max-width:165px"><option value="all"'+(homeWatchMonth==='all'?' selected':'')+'>All months</option>'+keys.map(function(k){return'<option value="'+k+'"'+(homeWatchMonth===k?' selected':'')+'>'+new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</option>'}).join('')+'</select></div>';
+ if(homeWatchMonth==='all'){
+  keys.forEach(function(k){var label=new Date(k+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});h+='<h3>'+label+' · '+groups[k].length+' visits</h3>'+(groups[k].length?groups[k].map(card).join(''):empty('No movies recorded this month'))})
+ }else{
+  var label=new Date(homeWatchMonth+'-01T00:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  h+='<h3>'+label+' · '+filtered.length+' visits</h3>'+(filtered.length?sorted(filtered).map(card).join(''):empty('No movies recorded this month'))
+ }
  return h
 }
+function home(){return homeWatchPanel()}
 
 function grp(a,k,f){var o={};a.forEach(function(v){var x=v[k];if(!x)return;o[x]=o[x]||[0,0];o[x][0]++;o[x][1]+=v.price});return Object.keys(o).map(function(x){return[x,o[x][0],o[x][1]]}).sort(function(p,q){return q[1]-p[1]||q[2]-p[2]})}
 function bars(rows,tot){var mx=Math.max.apply(null,rows.map(function(r){return r[1]}).concat([1]));return rows.map(function(r){return'<div class="bar"><u>'+esc(r[0])+'</u><i style="width:'+Math.max(4,r[1]/mx*42)+'%"></i><span>'+r[1]+' <em>'+Math.round(r[1]/tot*100)+'% · '+inr(r[2])+'</em></span></div>'}).join('')}
