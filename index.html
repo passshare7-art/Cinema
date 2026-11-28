@@ -85,7 +85,7 @@ function sbInit(){var c=cfgGet();if(!c||!c.url||!c.key){setSync('Saved on this d
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
 function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.id-x.id})}
-function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+(m.monthOnly?'February 2026':fd(m.date))+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
+function card(m){var o=m.price+m.disc;return'<div class="v">'+pz(m)+'<div class="vi"><div class="t">'+esc(m.title)+'</div><div style="margin:2px 0">'+(m.g?'<span class="chip">'+esc(m.g.toUpperCase())+'</span>':'')+(m.fmt&&m.fmt!=='Standard'?'<span class="chip" style="color:var(--ac)">'+esc(m.fmt.toUpperCase())+'</span>':'')+(m.releaseEntry?'<span class="chip" style="color:var(--ac)">RELEASE-DATE ENTRY</span>':'')+'</div><div class="m">'+(m.monthOnly?MF[+m.date.slice(5,7)-1]+' '+m.date.slice(0,4):fd(m.date))+(m.cin?' · '+esc(m.cin):'')+'</div>'+(m.releaseEntry?'<div class="m" style="margin-top:4px">Date filled from theatrical release · add your ticket/cinema details with Edit</div>':'<div class="pr">'+(m.disc>0?'<s>'+inr(o)+'</s> → ':'')+'<b>'+inr(m.price)+'</b>'+(m.disc>0?' <span class="sv">saved '+inr(m.disc)+'</span>':'')+'</div>')+'<div class="acts"><button class="btn g s" data-e="'+m.id+'">Edit</button><button class="btn d s" data-d="'+m.id+'">Delete</button></div></div></div>'}
 function empty(t){return'<div class="empty"><div class="e">🎬</div><h2>'+t+'</h2><p>Tap ＋ to log a movie. Poster and genre are added automatically.</p></div>'}
 function home(){var y=period.slice(0,4),mo=sorted(movies.filter(function(v){return v.date.indexOf(period)===0})),yr=movies.filter(function(v){return v.date.indexOf(y)===0}),o=sum(mo,'price')+sum(mo,'disc');
 return'<div class="hero"><div class="big"><b>'+mo.length+'</b><span>Movies in '+MF[+period.slice(5)-1]+' '+y+'</span></div><div class="big b"><b>'+yr.length+'</b><span>Movies in '+y+'</span></div></div>'+
@@ -111,20 +111,37 @@ var watchResolved=false,watchLoading=false;
 function seedWatchVisits(){
  var removed={};try{removed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
  var dates={
- 'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
- 'Tere Ishk Mein':'2025-11-28','Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Mario Galaxy':'2026-04-03',
- 'Vadh 2':'2026-02-06','Hasee Toh Phasee':'2026-03-06','Border 2':'2026-01-23',"O'Romeo":'2026-02-13',
- 'Avatar':'2026-02-01','F1':'2025-07-12','The Kerala Story 2':'2026-02-27','Hoppers':'2026-03-06',
- 'Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17','The Mummy':'2026-04-17','Michael':'2026-04-24',
- 'Mortal Kombat 2':'2026-05-08','Raja Shivaji':'2026-05-01','Star Wars':'2026-05-22',
- 'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29','Bandar':'2026-06-05','Peddi':'2026-03-27',
- 'Disclosure Day':'2026-06-12','Hai Jawani Toh Ishq Hona Hai':'2026-06-05','Cocktail 2':'2026-06-19',
- 'Welcome to the Jungle':'2026-06-26','Alpha':'2026-07-03','Dhamaal 4':'2026-07-10',
- 'Jana Nayagan':'2026-07-23','Hanuman Ansh':'2026-08-07','Toxic':'2026-08-26',
- 'Mirzapur: The Movie':'2026-09-04','Haiwaan':'2026-09-11','The Paradise':'2026-09-24',
- 'Daayra':'2026-09-18','Awarapan 2':'2026-08-14','DC':'2026-08-07','Doraemon':'2026-10-02',
- 'Evil Dead Burn':'2026-07-17','The Odyssey':'2026-07-17','Spider-Man: Brand New Day':'2026-07-30',
- 'Drishyam 3':'2026-10-02','Avengers: Endgame':'2026-09-25',"I'm Game":'2026-09-03'
+ /* January */
+ 'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Border 2':'2026-01-23',
+ 'Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
+ /* February */
+ 'Vadh 2':'2026-02-06',"O'Romeo":'2026-02-13','Avatar':'2026-02-01',
+ 'The Kerala Story 2':'2026-02-27',
+ /* March */
+ 'Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Hoppers':'2026-03-06',
+ 'Hasee Toh Phasee':'2026-03-06',
+ /* April */
+ 'Mario Galaxy':'2026-04-03','Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17',
+ 'The Mummy':'2026-04-17','Michael':'2026-04-24',
+ /* May */
+ 'Raja Shivaji':'2026-05-01','Mortal Kombat 2':'2026-05-08','Star Wars':'2026-05-22',
+ 'Chand Mera Dil':'2026-05-22','Bandar':'2026-05-22','Obsession':'2026-05-29',
+ /* June */
+ 'Peddi':'2026-06-04','Hai Jawani Toh Ishq Hona Hai':'2026-06-05',
+ 'Disclosure Day':'2026-06-12','Cocktail 2':'2026-06-19','Welcome to the Jungle':'2026-06-26',
+ /* July */
+ 'Alpha':'2026-07-03','Dhamaal 4':'2026-07-10','Evil Dead Burn':'2026-07-10',
+ 'The Odyssey':'2026-07-17','Jana Nayagan':'2026-07-23','Spider-Man: Brand New Day':'2026-07-30',
+ /* August */
+ 'DC':'2026-08-07','Hanuman Ansh':'2026-08-07','Awarapan 2':'2026-08-14',
+ 'Toxic':'2026-08-26',
+ /* September */
+ 'Mirzapur: The Movie':'2026-09-04',"I'm Game":'2026-09-03','Haiwaan':'2026-09-11',
+ 'Daayra':'2026-09-18','The Paradise':'2026-09-24','Avengers: Endgame':'2026-09-25',
+ /* October */
+ 'Doraemon':'2026-10-02','Drishyam 3':'2026-10-02',
+ /* 2025 releases/re-releases retained in their actual release month */
+ 'Tere Ishk Mein':'2025-11-28','F1':'2025-07-12'
  };
  var names={
  'Mario Galaxy':'The Super Mario Galaxy Movie','Hail Mary':'Project Hail Mary',
