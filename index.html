@@ -426,6 +426,68 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
+
+/* DCT CINEMA — Emerald & Champagne luxury palette (CSS only) */
+:root{
+ --bg:#070d0a;--s1:rgba(18,39,29,.78);--s2:rgba(24,52,38,.84);
+ --bd:rgba(169,224,190,.16);--tx:#f4fff7;--mu:#a8c2b0;
+ --ac:#48d597;--ok:#8be0ad;--bad:#ff8198;
+}
+html{background:#050a07}
+body{
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(16,185,129,.22),transparent 36%),
+  radial-gradient(ellipse at 100% 30%,rgba(201,164,91,.10),transparent 32%),
+  linear-gradient(180deg,#09150f 0%,#070d0a 58%,#09130d 100%) !important;
+}
+.brand b{color:#6ee7a8;text-shadow:0 0 18px rgba(52,211,153,.32)}
+#st{color:#e4f7e9;background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(15,48,32,.78));border-color:rgba(169,224,190,.18)}
+#pm{color:#f4fff7;background:rgba(17,43,30,.82);border-color:rgba(169,224,190,.17)}
+.sy{color:#b9d8c3;background:rgba(16,185,129,.07);border-color:rgba(110,231,168,.13)}
+.sy:before{background:#6ee7a8;box-shadow:0 0 8px #6ee7a8}
+.cinema-hero{
+ border-color:rgba(191,220,157,.24);
+ background:linear-gradient(115deg,rgba(8,48,33,.98),rgba(13,67,46,.94) 62%,rgba(76,91,48,.88));
+}
+.cinema-hero:before{box-shadow:0 0 30px rgba(52,211,153,.27)}
+.hero-copy em{color:#f0d69a}
+.hero-dots i:first-child{background:linear-gradient(90deg,#f0d69a,#6ee7a8)}
+.big,.big.b{border-color:rgba(169,224,190,.17)}
+.big{background:linear-gradient(145deg,rgba(15,105,68,.72),rgba(15,38,28,.94))}
+.big.b{background:linear-gradient(145deg,rgba(106,85,43,.58),rgba(24,42,31,.94))}
+.card,.topg,.v,.fin{
+ background:linear-gradient(145deg,rgba(23,53,38,.9),rgba(12,27,20,.96));
+ border-color:rgba(169,224,190,.13);
+}
+.tri .s b{color:#8be0ad}
+.tri .p b,.pr b,.topg b{color:#e6c77f}
+h3{color:#c7dfce}
+.v{background:linear-gradient(115deg,rgba(23,57,40,.94),rgba(12,29,21,.96) 68%,rgba(39,65,43,.86))}
+.v:active{border-color:rgba(110,231,168,.52)}
+.chip{background:rgba(16,185,129,.13);border:1px solid rgba(110,231,168,.22);color:#baf4d0}
+.btn{
+ border:1px solid rgba(180,245,203,.38);
+ background:linear-gradient(135deg,#a7efbd,#27b879 58%,#08784e);
+ color:#062316;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 6px 15px rgba(16,185,129,.22);
+}
+.btn.g{background:rgba(255,255,255,.065);color:#e7f6eb;border:1px solid rgba(169,224,190,.16)}
+.btn.d{background:rgba(255,95,125,.12);color:#ff9cac;border-color:rgba(255,130,155,.2)}
+.nav{background:linear-gradient(155deg,rgba(30,65,46,.92),rgba(8,21,15,.97));border-color:rgba(190,225,195,.2)}
+.nav button{color:#a9c4b1}
+.nav button.on{color:#e9fff0;background:rgba(52,211,153,.16);text-shadow:0 0 12px rgba(110,231,168,.25)}
+.nav .fab{
+ background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.62),transparent 42%),linear-gradient(145deg,#f0d69a,#70dfa0 52%,#159b68);
+ color:#07301d;border-color:rgba(255,255,255,.42);
+ box-shadow:inset 0 1px 3px rgba(255,255,255,.48),0 9px 22px rgba(16,185,129,.34),0 0 0 4px #09130d;
+}
+.mod{background:rgba(2,10,6,.78)}
+.sheet{background:linear-gradient(165deg,rgba(25,55,39,.99),rgba(8,19,13,.99));border-color:rgba(169,224,190,.17)}
+input,select{background:rgba(255,255,255,.055);border-color:rgba(169,224,190,.15)}
+input:focus,select:focus{border-color:#6ee7a8;box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+.toast{background:rgba(18,43,30,.97);border-color:rgba(169,224,190,.16);border-left-color:#8be0ad}
+@media(hover:hover) and (pointer:fine){.v:hover{border-color:rgba(110,231,168,.48)}}
+
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
