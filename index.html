@@ -2207,4 +2207,20 @@ body.dct-home-view #main{padding-bottom:4px!important}
 }
 #star-container .g-rating-star{border-radius:12px!important;}
 </style>
+
+<style id="dct-movie-card-star-glow">
+/* Movie tab: make earned rating stars glow on diary cards and movie details */
+#main article .rating-star-filled,
+#main article .rating-star-half,
+.movie-detail-rating .rating-star-filled,
+.movie-detail-rating .rating-star-half{
+ color:#ffd166!important;-webkit-text-fill-color:#ffd166!important;
+ font-variation-settings:'FILL' 1,'wght' 700,'GRAD' 80,'opsz' 24!important;
+ text-shadow:0 0 3px rgba(255,239,190,.95),0 0 8px rgba(255,194,82,.9),0 0 16px rgba(255,157,45,.65)!important;
+ filter:drop-shadow(0 0 4px rgba(255,190,70,.9)) drop-shadow(0 0 8px rgba(255,150,35,.5))!important;
+}
+#main article .rating-star-empty,.movie-detail-rating .rating-star-empty{
+ color:rgba(255,255,255,.25)!important;-webkit-text-fill-color:rgba(255,255,255,.25)!important;text-shadow:none!important;filter:none!important;
+}
+</style>
 </body></html>
