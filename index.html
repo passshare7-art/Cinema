@@ -1126,20 +1126,24 @@ const nav=document.getElementById('nav'),row=document.getElementById('row'),
 bubble=document.getElementById('bubble');
 const tabs=[...row.querySelectorAll('.tab:not(.plus)')];
 const centers=()=>tabs.map(t=>t.offsetLeft+t.offsetWidth/2);
-let cur=0,tgt=0,running=false,pressed=false,active=tabs.find(t=>t.classList.contains('active'))||tabs[0];
+let cur=0,tgt=0,velocity=0,running=false,pressed=false,active=tabs.find(t=>t.classList.contains('active'))||tabs[0];
 const PAD=4;
 function render(){
   const H=nav.offsetHeight;
   const BW=Math.max(48,tabs[0].offsetWidth-8);
+  const stretch=Math.min(.16,Math.abs(velocity)*.0018);
   const L=cur-BW/2,T=PAD;
   bubble.style.width=BW+'px';
   bubble.style.height=(H-PAD*2)+'px';
-  bubble.style.transform='translate('+L+'px,'+T+'px)';
+  bubble.style.transform='translate3d('+L+'px,'+T+'px,0) scaleX('+(1+stretch)+') scaleY('+(pressed?.94:1)+')';
 }
 function loop(){
-  cur+=(tgt-cur)*.24;render();
-  if(Math.abs(tgt-cur)>.25){requestAnimationFrame(loop)}
-  else{cur=tgt;render();running=false}
+  const force=(tgt-cur)*.22;
+  velocity=(velocity+force)*.72;
+  cur+=velocity;
+  render();
+  if(Math.abs(tgt-cur)>.18||Math.abs(velocity)>.18){requestAnimationFrame(loop)}
+  else{cur=tgt;velocity=0;render();running=false}
 }
 function go(){if(!running){running=true;requestAnimationFrame(loop)}}
 function nearest(x){const c=centers();let b=0;c.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(c[b]-x))b=i});return b}
@@ -1169,7 +1173,7 @@ nav.addEventListener('pointercancel',release);
 row.querySelector('.plus').addEventListener('click',()=>{
   document.dispatchEvent(new CustomEvent('tabchange',{detail:'add'}));
 });
-function init(){const i=tabs.indexOf(active);cur=tgt=centers()[i];render()}
+function init(){const i=tabs.indexOf(active);cur=tgt=centers()[i];velocity=0;render()}
 window.addEventListener('load',init);window.addEventListener('resize',init);init();
 })();
 </script></body></html>
