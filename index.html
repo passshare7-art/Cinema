@@ -784,6 +784,15 @@ select,.g-input{
 /* Keep the selected tab label visible even when the glass lens moves */
 #nav.glass-nav .row>.tab.active{opacity:1!important;visibility:visible!important}
 #nav.glass-nav .lens .tab.active{opacity:1!important;visibility:visible!important}
+/* Slide feedback belongs to tab content, not the glass pill */
+#nav.glass-nav .row>.tab{transition:color .18s ease,opacity .18s ease!important}
+#nav.glass-nav .row>.tab .ico{display:inline-flex;transform-origin:50% 75%;transition:transform .22s cubic-bezier(.2,.9,.25,1.35),filter .22s ease}
+#nav.glass-nav .row>.tab.slide-focus .ico{transform:translateY(-4px) scale(1.24) rotate(-5deg);filter:drop-shadow(0 3px 8px rgba(190,165,255,.42))}
+#nav.glass-nav .row>.tab.slide-focus{color:#fff!important}
+#nav.glass-nav .row>.tab.slide-focus:not(.active){opacity:1!important}
+#nav.glass-nav .row>.tab.slide-focus{animation:tabSlidePop .24s cubic-bezier(.2,.9,.25,1.35)}
+@keyframes tabSlidePop{0%{filter:brightness(1)}55%{filter:brightness(1.22)}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#nav.glass-nav .row>.tab .ico{transition:none!important}#nav.glass-nav .row>.tab.slide-focus{animation:none!important}}
 /* Stable moving glass: keep it inside one tab and behind the labels */
 #nav.glass-nav{overflow:hidden!important}
 #nav.glass-nav>.row{position:relative!important;z-index:2!important}
@@ -1145,17 +1154,19 @@ function animate(){
 function moveTo(t){target=t;if(!raf)raf=requestAnimationFrame(animate)}
 function nearest(px){const c=centers();let best=0;for(let i=1;i<c.length;i++)if(Math.abs(c[i]-px)<Math.abs(c[best]-px))best=i;return best}
 function localX(e){return e.clientX-nav.getBoundingClientRect().left}
+function focusTab(px){const i=nearest(px);tabs.forEach((t,n)=>t.classList.toggle('slide-focus',n===i))}
+function clearFocus(){tabs.forEach(t=>t.classList.remove('slide-focus'))}
 function clamp(px){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],px))}
 nav.addEventListener('pointerdown',e=>{
  if(e.target.closest('.plus'))return;
  dragging=true;nav.setPointerCapture(e.pointerId);
- moveTo(clamp(localX(e)));
+ focusTab(clamp(localX(e)));moveTo(clamp(localX(e)));
 });
-nav.addEventListener('pointermove',e=>{if(dragging)moveTo(clamp(localX(e)))});
+nav.addEventListener('pointermove',e=>{if(dragging){focusTab(clamp(localX(e)));moveTo(clamp(localX(e)))}});
 function release(e){
  if(!dragging)return;
  dragging=false;
- const i=nearest(localX(e));
+ const i=nearest(localX(e));clearFocus();
  tabs.forEach(t=>t.classList.remove('active'));
  tabs[i].classList.add('active');
  const changed=active!==tabs[i];active=tabs[i];
