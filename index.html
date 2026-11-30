@@ -486,6 +486,12 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
   .nav .fab{width:35px !important;height:35px !important;font-size:22px !important}
 }
 @media(prefers-reduced-motion:reduce){.nav button,.nav .fab{transition:none !important}}
+
+/* Slightly stronger tab typography for better readability */
+.nav button{font-weight:600 !important}
+.nav button.on{font-weight:750 !important}
+.nav button i{font-weight:700 !important}
+.nav .fab{font-weight:600 !important}
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
