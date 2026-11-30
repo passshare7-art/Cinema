@@ -1542,6 +1542,13 @@ function showMovieDetails(m){
  var overlay=document.createElement('div');overlay.id='movie-detail-overlay';overlay.className='movie-detail-overlay';
  overlay.innerHTML='<div class="movie-detail-backdrop" data-detail-close></div><section class="movie-detail-panel" role="dialog" aria-modal="true" aria-label="'+esc(m.title)+' details"><button type="button" class="movie-detail-close" data-detail-close aria-label="Close"><span class="material-symbols-outlined">close</span></button><div class="movie-detail-top">'+gPoster(m)+'<div class="movie-detail-summary"><h2>'+esc(m.title)+'</h2><p>'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p>'+(m.g?'<span class="movie-detail-genre">'+esc(m.g)+'</span>':'')+(rating?'<div class="movie-detail-rating">'+gStars(rating)+' <b>'+rating.toFixed(1)+'/5</b></div>':'<p class="movie-detail-muted">Not rated</p>')+'</div></div><div class="movie-detail-facts"><div><span>Paid</span><b>'+inr(m.price)+'</b></div><div><span>Original</span><b>'+inr(original)+'</b></div>'+(m.disc>0?'<div><span>You saved</span><b>'+inr(m.disc)+'</b></div>':'')+'</div><div class="movie-detail-actions"><button type="button" data-detail-edit="'+m.id+'"><span class="material-symbols-outlined">edit</span>Edit movie</button><button type="button" data-detail-mp="'+m.id+'" class="'+(m.masterpiece?'is-selected':'')+'"><span class="material-symbols-outlined">'+(m.masterpiece?'star':'hotel_class')+'</span>'+(m.masterpiece?'Remove from Masterpieces':'Mark as Masterpiece')+'</button></div></section>';
  document.body.appendChild(overlay);
+ overlay.addEventListener('click',function(ev){
+  if(ev.target.closest('[data-detail-close]')){overlay.remove();return}
+  var editButton=ev.target.closest('[data-detail-edit]');
+  if(editButton){var editMovie=movies.find(function(x){return String(x.id)===editButton.dataset.detailEdit});overlay.remove();if(editMovie)form(editMovie);return}
+  var mpButton=ev.target.closest('[data-detail-mp]');
+  if(mpButton){var mpMovie=movies.find(function(x){return String(x.id)===mpButton.dataset.detailMp});if(mpMovie){mpMovie.masterpiece=!mpMovie.masterpiece;sv();push(mpMovie);overlay.remove();showMovieDetails(mpMovie);render();toast(mpMovie.masterpiece?'Added to Masterpieces ✦':'Removed from Masterpieces')}return}
+ });
 }
 $('#main').onclick=function(e){
 var detailClose=e.target.closest('[data-detail-close]');if(detailClose){var ov=document.getElementById('movie-detail-overlay');if(ov)ov.remove();return}
