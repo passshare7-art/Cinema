@@ -784,6 +784,13 @@ select,.g-input{
 /* Keep the selected tab label visible even when the glass lens moves */
 #nav.glass-nav .row>.tab.active{opacity:1!important;visibility:visible!important}
 #nav.glass-nav .lens .tab.active{opacity:1!important;visibility:visible!important}
+/* Stable moving glass: keep it inside one tab and behind the labels */
+#nav.glass-nav{overflow:hidden!important}
+#nav.glass-nav>.row{position:relative!important;z-index:2!important}
+#nav.glass-nav>.bubble{z-index:1!important;overflow:hidden!important;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(181,150,255,.12))!important;border:1px solid rgba(255,255,255,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.18)!important}
+#nav.glass-nav .lens{display:none!important}
+#nav.glass-nav .row>.tab{position:relative!important;z-index:2!important;opacity:1!important;visibility:visible!important}
+#nav.glass-nav .row>.tab.active{opacity:1!important;visibility:visible!important;color:#fff!important}
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
@@ -1116,27 +1123,23 @@ ld();render();sbInit().catch(function(){});
 </script><script>
 (function(){
 const nav=document.getElementById('nav'),row=document.getElementById('row'),
-bubble=document.getElementById('bubble'),lens=document.getElementById('lens');
-lens.appendChild(row.cloneNode(true));
+bubble=document.getElementById('bubble');
 const tabs=[...row.querySelectorAll('.tab:not(.plus)')];
-const lensTabs=[...lens.querySelectorAll('.tab:not(.plus)')];
-const setLens=i=>lensTabs.forEach((t,n)=>t.classList.toggle('active',n===i));
 const centers=()=>tabs.map(t=>t.offsetLeft+t.offsetWidth/2);
-let cur=0,tgt=0,mag=1,magT=1,running=false,pressed=false,active=tabs[0];
-const BW=104,PAD=4,MAG=1.12;
+let cur=0,tgt=0,running=false,pressed=false,active=tabs.find(t=>t.classList.contains('active'))||tabs[0];
+const PAD=4;
 function render(){
-  const H=nav.offsetHeight,W=nav.offsetWidth,bh=H-PAD*2,L=cur-BW/2,T=PAD;
-  const bs=1+(mag-1)*0.25;
-  bubble.style.width=BW+'px';bubble.style.height=bh+'px';
-  bubble.style.transform='translate('+L+'px,'+T+'px) scale('+bs+')';
-  lens.style.width=W+'px';lens.style.height=H+'px';
-  lens.style.transformOrigin=cur+'px '+(H/2)+'px';
-  lens.style.transform='translate('+(-L)+'px,'+(-T)+'px) scale('+mag+')';
+  const H=nav.offsetHeight;
+  const BW=Math.max(48,tabs[0].offsetWidth-8);
+  const L=cur-BW/2,T=PAD;
+  bubble.style.width=BW+'px';
+  bubble.style.height=(H-PAD*2)+'px';
+  bubble.style.transform='translate('+L+'px,'+T+'px)';
 }
 function loop(){
-  cur+=(tgt-cur)*.22;mag+=(magT-mag)*.18;render();
-  if(Math.abs(tgt-cur)>.3||Math.abs(magT-mag)>.003){requestAnimationFrame(loop)}
-  else{cur=tgt;mag=magT;render();running=false}
+  cur+=(tgt-cur)*.24;render();
+  if(Math.abs(tgt-cur)>.25){requestAnimationFrame(loop)}
+  else{cur=tgt;render();running=false}
 }
 function go(){if(!running){running=true;requestAnimationFrame(loop)}}
 function nearest(x){const c=centers();let b=0;c.forEach((v,i)=>{if(Math.abs(v-x)<Math.abs(c[b]-x))b=i});return b}
@@ -1145,16 +1148,17 @@ function clamp(x){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],
 nav.addEventListener('pointerdown',e=>{
   if(e.target.closest('.plus'))return;
   pressed=true;nav.setPointerCapture(e.pointerId);
-  tgt=clamp(xin(e));setLens(nearest(tgt));magT=MAG;go();
+  tgt=clamp(xin(e));go();
 });
-nav.addEventListener('pointermove',e=>{if(!pressed)return;tgt=clamp(xin(e));setLens(nearest(tgt));go()});
+nav.addEventListener('pointermove',e=>{if(!pressed)return;tgt=clamp(xin(e));go()});
 function release(e){
-  if(!pressed)return;pressed=false;
+  if(!pressed)return;
+  pressed=false;
   const i=nearest(xin(e));
   tabs.forEach(t=>t.classList.remove('active'));
-  tabs[i].classList.add('active');setLens(i);
+  tabs[i].classList.add('active');
   const changed=active!==tabs[i];active=tabs[i];
-  tgt=centers()[i];magT=1;go();
+  tgt=centers()[i];go();
   if(changed){
     if(navigator.vibrate)navigator.vibrate(8);
     document.dispatchEvent(new CustomEvent('tabchange',{detail:active.dataset.tab}));
@@ -1165,7 +1169,7 @@ nav.addEventListener('pointercancel',release);
 row.querySelector('.plus').addEventListener('click',()=>{
   document.dispatchEvent(new CustomEvent('tabchange',{detail:'add'}));
 });
-function init(){const i=tabs.indexOf(active);cur=tgt=centers()[i];setLens(i);render()}
+function init(){const i=tabs.indexOf(active);cur=tgt=centers()[i];render()}
 window.addEventListener('load',init);window.addEventListener('resize',init);init();
 })();
 </script></body></html>
