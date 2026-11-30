@@ -648,6 +648,31 @@ body{
 @media(prefers-reduced-motion:reduce){
   .nav::before,.nav button,.nav .fab{transition:none !important}
 }
+
+/* Liquid spring slider: travels between the three destination tabs, skipping + */
+.nav::before{
+  width:calc((100% - 16px)/4) !important;
+  height:54px !important;
+  transform:translate(calc(var(--active-index,0) * 100%),-50%) !important;
+  transition:transform 620ms cubic-bezier(.2,1.35,.35,1),background 260ms ease,box-shadow 260ms ease !important;
+  will-change:transform,border-radius;
+}
+.nav.is-sliding::before{
+  animation:nav-liquid-warp 620ms cubic-bezier(.22,1,.36,1);
+}
+@keyframes nav-liquid-warp{
+  0%{border-radius:999px;filter:brightness(1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 12px rgba(181,145,255,.12)}
+  35%{border-radius:48% 52% 52% 48% / 42% 58% 42% 58%;filter:brightness(1.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 0 24px rgba(181,145,255,.28)}
+  68%{border-radius:54% 46% 44% 56% / 56% 42% 58% 44%;filter:brightness(1.12)}
+  100%{border-radius:999px;filter:brightness(1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 18px rgba(181,145,255,.12)}
+}
+.nav button.on{transform:scale(1.035) !important}
+.nav button:not(.on){transform:scale(1) !important}
+.nav button:active{transform:scale(.91) !important}
+@media(prefers-reduced-motion:reduce){
+  .nav::before{transition:none !important}
+  .nav.is-sliding::before{animation:none !important}
+}
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
@@ -840,7 +865,16 @@ function resolveWatchDates(){
 }
 
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
-function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
+function syncNavSlider(animate){
+ var n=document.querySelector('.nav');if(!n)return;
+ var idx=view==='home'?0:view==='masterpiece'?2:3;
+ n.style.setProperty('--active-index',String(idx));
+ if(animate){
+   n.classList.remove('is-sliding');void n.offsetWidth;n.classList.add('is-sliding');
+   clearTimeout(n._slideTimer);n._slideTimer=setTimeout(function(){n.classList.remove('is-sliding')},680);
+ }
+}
+function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();syncNavSlider(true);var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){
  var b=e.target.closest('[data-v]');
