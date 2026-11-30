@@ -474,6 +474,7 @@ body{max-width:560px;margin:0 auto;padding:0 0 calc(7rem + env(safe-area-inset-b
 
 
 /* DCT Cinema — supplied press-and-hold glass tab bar */
+#st img{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important;display:block!important}
 .glass-nav{--bar-bg:rgba(20,20,25,.72);--bar-border:rgba(73,75,88,.95);--label:#a8abb2;--label-active:#ffffff;position:fixed;left:29px;right:29px;bottom:calc(25px + env(safe-area-inset-bottom,0px));height:51px;border-radius:999px;background:var(--bar-bg);backdrop-filter:blur(24px) saturate(100%)!important;-webkit-backdrop-filter:blur(24px) saturate(100%)!important;border:1px solid var(--bar-border);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.5);z-index:999;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
 .glass-nav *{box-sizing:border-box}
 .glass-nav .row{display:flex;align-items:center;width:100%;height:100%;padding:0 6px}
@@ -529,7 +530,7 @@ body{max-width:560px;margin:0 auto;padding:0 0 calc(7rem + env(safe-area-inset-b
 <header class="app-header fixed top-0 z-50 bg-surface-container-lowest/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] pt-[env(safe-area-inset-top,0px)]">
  <div class="h-20 px-5 flex items-center justify-between gap-2">
   <div class="flex items-center gap-2 min-w-0"><div class="dct-logo-mark" aria-label="DCT Cinema"><span class="material-symbols-outlined">movie</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Your Cinema Journey</span></div></div>
-  <div class="flex items-center gap-2 shrink-0"><label class="month-control flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface-container/70 border border-outline-variant/40 text-on-surface"><span class="material-symbols-outlined text-[16px] text-primary">calendar_month</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button id="st" type="button" aria-label="Settings" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary"><span class="material-symbols-outlined text-[18px]">settings</span></button></div>
+  <div class="flex items-center gap-2 shrink-0"><label class="month-control flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface-container/70 border border-outline-variant/40 text-on-surface"><span class="material-symbols-outlined text-[16px] text-primary">calendar_month</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button id="st" type="button" aria-label="Account" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary overflow-hidden"><img src="https://i.pinimg.com/originals/28/e3/bc/28e3bc6b9ed27377b2e9fa3f216da1af.png" alt="Sung Jinwoo from Solo Leveling" class="w-full h-full object-cover rounded-full"></button></div>
  </div>
 </header>
 <main class="app-main flex flex-col relative w-full px-5 pt-24 pb-28"><div id="sync" class="sync-status font-label-sm text-label-sm text-outline mb-3">Saved on this device</div><div id="main" class="flex flex-col w-full gap-space-lg"></div>
