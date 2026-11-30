@@ -1822,4 +1822,116 @@ init();
 }
 </style>
 
+
+<style id="dct-ios-liquid-glass-tabbar">
+/* Light iOS Liquid Glass dock from the supplied reference */
+#nav.glass-nav{
+ --label:rgba(27,27,36,.66)!important;
+ --label-active:#6a46d8!important;
+ --bar-bg:rgba(255,255,255,.22)!important;
+ --bar-border:rgba(255,255,255,.60)!important;
+ --pill-a:rgba(255,255,255,.98)!important;
+ --pill-b:#ece8fa!important;
+ position:fixed!important;
+ left:20px!important;right:20px!important;
+ bottom:calc(25px + env(safe-area-inset-bottom,0px))!important;
+ width:auto!important;max-width:520px!important;
+ height:62px!important;min-height:62px!important;
+ margin:0 auto!important;padding:0!important;
+ border-radius:999px!important;overflow:hidden!important;
+ background:var(--bar-bg)!important;
+ border:1px solid var(--bar-border)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.06)!important;
+ backdrop-filter:blur(22px) saturate(190%) brightness(1.06)!important;
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),
+ inset 0 -1px 0 rgba(255,255,255,.3),
+ inset 0 0 20px rgba(255,255,255,.28),
+ 0 14px 36px rgba(60,40,120,.22),0 2px 6px rgba(0,0,0,.08)!important;
+ touch-action:pan-y!important;
+}
+#nav.glass-nav>.row{
+ position:relative!important;z-index:2!important;
+ display:flex!important;align-items:center!important;
+ width:100%!important;height:100%!important;
+ padding:0 6px!important;gap:0!important;
+}
+#nav.glass-nav .row>.tab{
+ position:relative!important;z-index:2!important;
+ flex:1 1 0!important;min-width:0!important;height:100%!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ gap:2px!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ color:var(--label)!important;
+ font:600 10.5px/1.15 system-ui,-apple-system,sans-serif!important;
+ opacity:1!important;visibility:visible!important;
+ transition:color .14s ease!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+#nav.glass-nav .row>.tab.active{color:var(--label-active)!important}
+#nav.glass-nav .row>.tab .ico{
+ width:24px!important;height:24px!important;
+ display:grid!important;place-items:center!important;
+ font-size:22px!important;line-height:1!important;
+ transform:none!important;filter:none!important;transition:none!important;
+}
+#nav.glass-nav .row>.tab .ico svg{width:22px!important;height:22px!important}
+#nav.glass-nav .row>.tab.plus{
+ flex:0 0 54px!important;width:54px!important;
+}
+#nav.glass-nav .plus-btn{
+ width:42px!important;height:42px!important;min-width:42px!important;
+ display:grid!important;place-items:center!important;border-radius:50%!important;
+ color:#fff!important;
+ background:linear-gradient(180deg,#a888f5,#9271e6)!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(146,113,230,.42)!important;
+}
+#nav.glass-nav .plus-btn svg{
+ width:18px!important;height:18px!important;
+ stroke:#fff!important;fill:none!important;stroke-width:2.4!important;stroke-linecap:round!important;
+}
+#nav.glass-nav>.bubble{
+ position:absolute!important;left:0!important;top:0!important;z-index:1!important;
+ display:block!important;pointer-events:none!important;
+ border-radius:999px!important;overflow:hidden!important;
+ background:linear-gradient(180deg,var(--pill-a),var(--pill-b))!important;
+ border:1px solid rgba(255,255,255,.95)!important;
+ box-shadow:inset 0 1px 1px #fff,
+ inset 0 -8px 14px rgba(105,75,175,.08),
+ 0 5px 16px rgba(75,55,130,.12)!important;
+ will-change:transform!important;transition:none!important;
+}
+#nav.glass-nav>.bubble>.lens{
+ position:absolute!important;left:0!important;top:0!important;
+ display:block!important;transform-origin:top left!important;pointer-events:none!important;
+}
+#nav.glass-nav .lens>.row{
+ position:absolute!important;left:0!important;top:0!important;
+ display:flex!important;align-items:center!important;
+ width:100%!important;height:100%!important;
+ padding:0 6px!important;gap:0!important;
+}
+#nav.glass-nav .lens .row>.tab{
+ color:var(--label-active)!important;opacity:1!important;visibility:visible!important;
+}
+#nav.glass-nav .lens .row>.tab.plus,
+#nav.glass-nav .lens .plus-btn{visibility:hidden!important}
+#nav.glass-nav button:focus,
+#nav.glass-nav button:active,
+#nav.glass-nav button:focus-visible{
+ outline:none!important;background:transparent!important;box-shadow:none!important;
+}
+#nav.glass-nav .row>.tab:active{transform:none!important}
+@media(max-width:380px){
+ #nav.glass-nav{left:14px!important;right:14px!important}
+ #nav.glass-nav .row>.tab{font-size:9.5px!important}
+ #nav.glass-nav .row>.tab.plus{flex-basis:48px!important;width:48px!important}
+ #nav.glass-nav .plus-btn{width:38px!important;height:38px!important;min-width:38px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #nav.glass-nav .row>.tab{transition:none!important}
+}
+</style>
+
 </body></html>
