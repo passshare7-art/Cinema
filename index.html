@@ -761,7 +761,7 @@ body{max-width:560px;margin:0 auto;padding:0 0 calc(7rem + env(safe-area-inset-b
 <main class="app-main flex flex-col relative w-full px-5 pt-24 pb-28"><div id="sync" class="sync-status font-label-sm text-label-sm text-outline mb-3">Saved on this device</div><div id="main" class="flex flex-col w-full gap-space-lg"></div>
 <div class="hidden"><button id="ex" type="button">Export</button><button id="imb" type="button">Import</button><input type="file" id="im" accept=".json" hidden></div>
 <p class="font-label-sm text-label-sm text-outline/70 text-center mt-6 px-2">Your private theatrical diary · This product uses TMDB and is not endorsed or certified by TMDB.</p></main>
-<nav class="app-nav fixed bottom-3 left-1/2 -translate-x-1/2 z-50 pointer-events-auto w-[calc(100%-2rem)] max-w-md h-16 rounded-full bg-surface-container-low/90 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-outline-variant/40 flex items-center justify-around px-2 mb-[env(safe-area-inset-bottom,0px)]">
+<nav class="app-nav nav fixed bottom-3 left-1/2 -translate-x-1/2 z-50 pointer-events-auto w-[calc(100%-2rem)] max-w-md h-16 rounded-full bg-surface-container-low/90 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-outline-variant/40 flex items-center justify-around px-2 mb-[env(safe-area-inset-bottom,0px)]">
 <button type="button" data-v="home" class="nav-item active flex flex-col items-center justify-center min-w-[56px] h-full text-primary"><span class="material-symbols-outlined text-[22px]">home</span><span class="font-label-sm text-label-sm">Home</span></button>
 <div class="relative flex items-center justify-center min-w-[56px]"><button type="button" id="add" class="absolute -top-7 w-13 h-13 p-3.5 rounded-full bg-gradient-to-tr from-primary-container via-primary to-secondary text-on-primary flex items-center justify-center shadow-[0_0_24px_rgba(183,109,255,0.65)]" aria-label="Log screening"><span class="material-symbols-outlined text-[26px]">add</span></button></div>
 <button type="button" data-v="masterpiece" class="nav-item flex flex-col items-center justify-center min-w-[56px] h-full text-on-surface-variant"><span class="material-symbols-outlined text-[22px]">hotel_class</span><span class="font-label-sm text-label-sm">Masterpiece</span></button>
@@ -1008,8 +1008,7 @@ var s=$('#scope-btn-2026');if(s)s.onclick=function(){insightsScope='year';render
 var all=$('#scope-btn-all');if(all)all.onclick=function(){insightsScope='all';render()};
 document.querySelectorAll('#main [data-filter]').forEach(function(b){b.onclick=function(){var f=b.dataset.filter;document.querySelectorAll('#main [data-filter]').forEach(function(x){x.classList.toggle('active',x===b)});document.querySelectorAll('#main [data-mp-card]').forEach(function(c){c.hidden=!(f==='all'||(f==='highest'?Number(c.dataset.rating)>=4:c.dataset.genre===f))})}});
 var browse=$('#main [data-browse-all]');if(browse)browse.onclick=function(){view='home';render();window.scrollTo(0,0)};
-var exp=$('#main [data-backup="export"]');if(exp)exp.onclick=function(){$('#ex').click()};
-var imp=$('#main [data-backup="import"]');if(imp)imp.onclick=function(){$('#imb').click()};
+
 }
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){
