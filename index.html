@@ -520,6 +520,13 @@ body{max-width:560px;margin:0 auto;padding:0 0 calc(7rem + env(safe-area-inset-b
 }
 
 
+/* Equal-width navigation slots: keep Home, Add, Masterpiece and Insights evenly spaced */
+#nav.glass-nav .row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:0!important;padding:0 6px!important}
+#nav.glass-nav .row>.tab{width:100%!important;min-width:0!important;flex:initial!important}
+#nav.glass-nav .row>.tab.plus{width:100%!important;min-width:0!important;flex:initial!important}
+#nav.glass-nav .row>.tab .ico{margin-inline:auto!important}
+#nav.glass-nav .row>.tab:not(.plus){justify-self:stretch!important}
+
 /* Restore a clear warm glow on selected personal rating stars */
 #star-container .g-rating-star{
  color:rgba(255,255,255,.28)!important;
