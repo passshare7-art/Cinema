@@ -1,0 +1,38 @@
+name: Build DCT Cinema APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'dct-android/**'
+      - '.github/workflows/build-dct-cinema.yml'
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dct-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install icon tooling
+        run: pip install pillow
+      - name: Generate launcher icon assets
+        run: python scripts/generate-icons.py
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DCT-Cinema-APK
+          path: dct-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
