@@ -1515,6 +1515,7 @@ function resolveWatchDates(){
 
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
 function render(){
+document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 $('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();
@@ -2184,5 +2185,10 @@ body.dark #nav.glass-nav>.bubble{
 .movie-detail-actions button:last-child{background:rgba(165,137,255,.17);color:#d9cbff}
 .movie-detail-actions button.is-selected{background:rgba(165,137,255,.26);color:#e5d9ff}
 @media(min-width:600px){.movie-detail-overlay{align-items:center}}
+</style>
+<style id="dct-home-bottom-space-fix">
+/* Tighten only the Home/Movie tab's unused bottom scroll space while keeping the floating nav clear */
+body.dct-home-view .app-main{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+body.dct-home-view #main{padding-bottom:4px!important}
 </style>
 </body></html>
