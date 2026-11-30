@@ -488,6 +488,37 @@ body{max-width:560px;margin:0 auto;padding:0 0 calc(7rem + env(safe-area-inset-b
 .glass-nav .bubble{position:absolute;left:0;top:0;border-radius:999px;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,rgba(125,127,140,.55),rgba(90,93,105,.55));border:1px solid rgba(255,255,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(0,0,0,.4)}
 .glass-nav .lens{position:absolute;left:0;top:0}
 .glass-nav .lens .tab{color:#fff}
+
+/* Month selector: render the complete month name independently of native input UI */
+.month-control{
+ position:relative!important;flex:0 1 158px!important;width:158px!important;min-width:0!important;max-width:158px!important;
+ height:39px!important;min-height:39px!important;padding:0 12px!important;margin:0!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+ overflow:hidden!important;white-space:nowrap!important;border-radius:999px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.065))!important;
+ border:1px solid rgba(255,255,255,.22)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 16px rgba(0,0,0,.2)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(155%)!important;backdrop-filter:blur(24px) saturate(155%)!important;
+}
+.month-control .month-label{
+ display:block!important;flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;
+ color:#fff!important;font:650 12px/1 "Plus Jakarta Sans",sans-serif!important;
+ letter-spacing:-.25px!important;text-overflow:ellipsis!important;
+}
+.month-control .month-chevron{
+ flex:0 0 auto!important;font-size:16px!important;line-height:1!important;
+ color:rgba(255,255,255,.78)!important;
+}
+.month-control .month-input{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ max-width:none!important;min-width:0!important;opacity:0!important;cursor:pointer!important;
+ z-index:2!important;padding:0!important;margin:0!important;
+}
+@media(max-width:380px){
+ .month-control{flex-basis:145px!important;width:145px!important;max-width:145px!important;padding:0 9px!important}
+ .month-control .month-label{font-size:11.5px!important}
+}
+
 </style><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -900,7 +931,7 @@ select,.g-input{
 <header class="app-header fixed top-0 z-50 bg-surface-container-lowest/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] pt-[env(safe-area-inset-top,0px)]">
  <div class="h-20 px-5 flex items-center justify-between gap-2">
   <div class="flex items-center gap-2 min-w-0"><div class="dct-logo-mark" aria-label="DCT Cinema"><span class="material-symbols-outlined">movie</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Your Cinema Journey</span></div></div>
-  <div class="flex items-center gap-2 shrink-0"><label class="month-control flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface-container/70 border border-outline-variant/40 text-on-surface"><span class="material-symbols-outlined text-[16px] text-primary">calendar_month</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button id="st" type="button" aria-label="Account" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary overflow-hidden"><img src="https://i.pinimg.com/originals/28/e3/bc/28e3bc6b9ed27377b2e9fa3f216da1af.png" alt="Sung Jinwoo from Solo Leveling" class="w-full h-full object-cover rounded-full"></button></div>
+  <div class="flex items-center gap-2 shrink-0"><label class="month-control" aria-label="Choose viewing month"><span class="month-label" id="month-label">November 2026</span><span class="month-chevron material-symbols-outlined" aria-hidden="true">expand_more</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button id="st" type="button" aria-label="Account" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary overflow-hidden"><img src="https://i.pinimg.com/originals/28/e3/bc/28e3bc6b9ed27377b2e9fa3f216da1af.png" alt="Sung Jinwoo from Solo Leveling" class="w-full h-full object-cover rounded-full"></button></div>
  </div>
 </header>
 <main class="app-main flex flex-col relative w-full px-5 pt-24 pb-28"><div id="sync" class="sync-status font-label-sm text-label-sm text-outline mb-3">Saved on this device</div><div id="main" class="flex flex-col w-full gap-space-lg"></div>
@@ -1139,6 +1170,7 @@ function resolveWatchDates(){
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
 function render(){
 $('#pm').value=period;
+var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 $('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
 var s=$('#scope-btn-2026');if(s)s.onclick=function(){insightsScope='year';render()};
