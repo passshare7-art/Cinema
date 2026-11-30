@@ -2115,4 +2115,29 @@ body.dark #nav.glass-nav>.bubble{
 @media(max-width:350px){#main .mp-poster-grid{gap:5px}#main article[data-mp-card] .mp-card-info{padding:5px 3px 4px}#main article[data-mp-card] .mp-card-info h3{font-size:9px!important}}
 </style>
 
+<style id="dct-nav-equal-slot-final-fix">
+/* Final override: earlier nav rules were restoring a fixed-width Add slot */
+#nav.glass-nav>.row{
+ display:grid!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ align-items:stretch!important;
+ column-gap:0!important;
+ padding-left:7px!important;
+ padding-right:7px!important;
+}
+#nav.glass-nav>.row>.tab,
+#nav.glass-nav>.row>.tab.plus{
+ display:flex!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:none!important;
+ flex:0 0 auto!important;
+ justify-self:stretch!important;
+ margin:0!important;
+ box-sizing:border-box!important;
+}
+#nav.glass-nav>.row>.tab .ico,
+#nav.glass-nav>.row>.tab .plus-btn{margin-left:auto!important;margin-right:auto!important}
+</style>
+
 </body></html>
