@@ -495,6 +495,159 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
 
 /* Hide only the home-page sync status badge; keep cloud sync logic untouched. */
 #sync{display:none !important}
+
+/* DCT CINEMA — iOS 26 Liquid Glass bottom navigation (nav-only update) */
+body{
+  padding-bottom:calc(154px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nav{
+  position:fixed !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important;
+  transform:translateX(-50%) !important;
+  width:calc(100% - 32px) !important;
+  max-width:398px !important;
+  min-height:68px !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:center !important;
+  justify-items:stretch !important;
+  gap:0 !important;
+  padding:7px 8px !important;
+  overflow:visible !important;
+  isolation:isolate !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.08) !important;
+  border:1px solid rgba(255,255,255,.25) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    0 12px 34px rgba(0,0,0,.38),
+    0 3px 12px rgba(0,0,0,.2) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(180%) !important;
+  backdrop-filter:blur(24px) saturate(180%) !important;
+  z-index:40 !important;
+}
+.nav::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  left:8px;
+  top:50%;
+  width:calc((100% - 16px)/4);
+  height:50px;
+  border-radius:999px;
+  pointer-events:none;
+  opacity:1;
+  background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.075));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    0 0 18px rgba(181,145,255,.12);
+  -webkit-backdrop-filter:blur(14px) saturate(180%);
+  backdrop-filter:blur(14px) saturate(180%);
+  transform:translate(0,-50%);
+  transition:transform 520ms cubic-bezier(.22,1,.36,1),opacity 220ms ease;
+}
+.nav:has(button[data-v="home"].on)::before{transform:translate(0,-50%)}
+.nav:has(button[data-v="masterpiece"].on)::before{transform:translate(200%,-50%)}
+.nav:has(button[data-v="ins"].on)::before{transform:translate(300%,-50%)}
+.nav button{
+  position:relative !important;
+  z-index:1 !important;
+  width:100% !important;
+  min-width:0 !important;
+  height:52px !important;
+  margin:0 !important;
+  padding:4px 2px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:rgba(244,246,255,.68) !important;
+  font-size:10px !important;
+  font-weight:600 !important;
+  line-height:1.05 !important;
+  white-space:nowrap !important;
+  text-shadow:none !important;
+  box-shadow:none !important;
+  transform:scale(1);
+  transition:color 220ms ease,transform 420ms cubic-bezier(.34,1.56,.64,1),opacity 180ms ease !important;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.nav button i{
+  display:grid !important;
+  place-items:center !important;
+  width:23px !important;
+  height:23px !important;
+  margin:0 !important;
+  font-size:20px !important;
+  line-height:1 !important;
+  font-style:normal !important;
+  filter:none !important;
+  opacity:.92 !important;
+}
+.nav button.on{
+  color:#fff !important;
+  background:rgba(185,154,255,.10) !important;
+  border-color:transparent !important;
+  font-weight:750 !important;
+  text-shadow:0 0 12px rgba(190,158,255,.42) !important;
+  box-shadow:none !important;
+}
+.nav:has(button.on)::before{background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(184,151,255,.13))}
+.nav button.on i{
+  color:#fff !important;
+  filter:drop-shadow(0 0 6px rgba(190,158,255,.7)) !important;
+  opacity:1 !important;
+}
+.nav button:active{transform:scale(.91) !important}
+.nav .fab{
+  position:relative !important;
+  z-index:2 !important;
+  justify-self:center !important;
+  align-self:center !important;
+  width:46px !important;
+  min-width:46px !important;
+  height:46px !important;
+  margin:0 !important;
+  padding:0 !important;
+  display:grid !important;
+  place-items:center !important;
+  border-radius:50% !important;
+  border:1px solid rgba(255,255,255,.36) !important;
+  background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.48),transparent 45%),linear-gradient(145deg,#d4a8ff 0%,#a17aff 52%,#7953e8 100%) !important;
+  color:#fff !important;
+  font-size:27px !important;
+  font-weight:500 !important;
+  line-height:1 !important;
+  text-shadow:0 1px 5px rgba(70,35,130,.35) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,.52),
+    0 5px 16px rgba(143,99,244,.38),
+    0 0 18px rgba(157,116,255,.16) !important;
+  transition:transform 420ms cubic-bezier(.34,1.56,.64,1),box-shadow 220ms ease !important;
+}
+.nav .fab:active{
+  transform:scale(.9) !important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 2px 8px rgba(143,99,244,.3) !important;
+}
+@media(max-width:380px){
+  .nav{width:calc(100% - 32px) !important;min-height:64px !important;padding:6px 7px !important}
+  .nav::before{left:7px;width:calc((100% - 14px)/4);height:48px}
+  .nav button{height:50px !important;font-size:9px !important}
+  .nav button i{font-size:19px !important}
+  .nav .fab{width:43px !important;min-width:43px !important;height:43px !important;font-size:25px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .nav::before,.nav button,.nav .fab{transition:none !important}
+}
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
