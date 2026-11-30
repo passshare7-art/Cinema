@@ -679,6 +679,23 @@ body{
 .nav::before{pointer-events:none !important;z-index:0 !important}
 .nav .fab{position:relative !important;z-index:5 !important;pointer-events:auto !important;cursor:pointer !important}
 .nav button[data-v]{position:relative !important;z-index:2 !important;pointer-events:auto !important}
+
+/* Keep the floating navigation visible while the Add/Edit Movie sheet is open. */
+.nav{
+  z-index:70 !important;
+}
+.mod{
+  z-index:50 !important;
+  box-sizing:border-box !important;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;
+}
+.mod .sheet{
+  max-height:calc(94vh - 88px - env(safe-area-inset-bottom,0px)) !important;
+  margin:0 auto !important;
+}
+@supports(height:100dvh){
+  .mod .sheet{max-height:calc(94dvh - 88px - env(safe-area-inset-bottom,0px)) !important}
+}
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
