@@ -942,6 +942,30 @@ select,.g-input{
  .month-control .month-input{font-size:10.5px!important}
  #st{flex-basis:33px!important;width:33px!important;height:33px!important}
 }
+
+/* High-visibility rating stars: picker and saved movie ratings */
+#star-container .g-rating-star,
+#star-container .g-rating-star.selected{
+ -webkit-text-fill-color:currentColor!important;
+ font-size:30px!important;line-height:1!important;
+}
+#star-container .g-rating-star{
+ color:rgba(255,255,255,.42)!important;
+ background:transparent!important;
+}
+#star-container .g-rating-star.selected{
+ color:#ffd34e!important;
+ background:radial-gradient(ellipse,rgba(255,190,55,.22) 0%,rgba(255,190,55,.08) 48%,transparent 72%)!important;
+ text-shadow:0 0 3px #fff1b8,0 0 8px #ffc43d,0 0 17px rgba(255,174,35,.95)!important;
+ filter:drop-shadow(0 0 7px rgba(255,185,45,.95))!important;
+}
+#main .text-tertiary .material-symbols-outlined{
+ color:#ffd166!important;
+ font-variation-settings:'FILL' 1,'wght' 650,'GRAD' 0,'opsz' 20!important;
+ text-shadow:0 0 4px rgba(255,209,102,.9),0 0 11px rgba(255,174,45,.65)!important;
+ filter:drop-shadow(0 0 4px rgba(255,190,65,.72))!important;
+}
+#main .personal-rating{color:#ffd166!important;text-shadow:0 0 8px rgba(255,190,65,.45)!important}
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
