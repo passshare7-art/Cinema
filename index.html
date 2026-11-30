@@ -2061,4 +2061,30 @@ body.dark #nav.glass-nav>.bubble{
 @media(prefers-reduced-motion:reduce){#nav.glass-nav .row>.tab{transition:none!important}}
 </style>
 
+<style id="dct-nav-glass-reflection-fix">
+/* Keep the active tab lens compact: no duplicated row of icons inside the glass pill */
+#nav.glass-nav>.bubble>.lens{display:none!important}
+#nav.glass-nav>.bubble{
+ overflow:hidden!important;
+ background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.095) 34%,rgba(255,255,255,.035) 100%)!important;
+ border:1px solid rgba(255,255,255,.30)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.36),
+ inset 0 -8px 14px rgba(10,8,18,.10),
+ 0 3px 13px rgba(0,0,0,.17)!important;
+}
+#nav.glass-nav>.bubble:before{
+ content:"";position:absolute;pointer-events:none;inset:1px 5px auto;
+ height:48%;border-radius:999px 999px 55% 55%;
+ background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.055) 72%,transparent);
+ opacity:.9;
+}
+#nav.glass-nav>.bubble:after{
+ content:"";position:absolute;pointer-events:none;inset:1px;
+ border-radius:inherit;
+ background:linear-gradient(112deg,transparent 8%,rgba(255,255,255,.10) 28%,transparent 48%,rgba(255,255,255,.045) 78%,transparent);
+}
+#nav.glass-nav>.row>.tab.active{color:#f3edff!important;text-shadow:0 0 12px rgba(205,188,255,.22)}
+#nav.glass-nav>.row>.tab.active .ico{filter:drop-shadow(0 1px 5px rgba(205,188,255,.18))!important}
+</style>
+
 </body></html>
