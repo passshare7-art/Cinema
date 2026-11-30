@@ -1237,6 +1237,30 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
  #st{width:30px!important;height:30px!important;flex-basis:30px!important}
 }
 
+
+
+/* Smoothness pass: reduce per-frame layout work and heavy mobile compositing */
+#nav.glass-nav .bubble{will-change:transform;transition:none!important}
+#nav.glass-nav .row>.tab .ico{will-change:transform}
+#main>div:first-child>section:first-child,
+#main>div:first-child>.grid.grid-cols-2>div,
+#main>div:first-child>div:nth-child(3),
+#main>div:first-child>div:nth-child(5)>article{
+ transition:transform .24s cubic-bezier(.2,.75,.25,1),border-color .24s ease,box-shadow .24s ease!important;
+}
+@media(max-width:600px){
+ body:before,body:after{animation:none!important;filter:blur(64px)!important;opacity:.28!important}
+ .app-header{-webkit-backdrop-filter:blur(20px) saturate(150%)!important;backdrop-filter:blur(20px) saturate(150%)!important}
+ #nav.glass-nav{-webkit-backdrop-filter:blur(22px) saturate(155%)!important;backdrop-filter:blur(22px) saturate(155%)!important}
+ #main>div:first-child>section:first-child,
+ #main>div:first-child>.grid.grid-cols-2>div,
+ #main>div:first-child>div:nth-child(3),
+ #main>div:first-child>div:nth-child(5)>article{
+  -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
+  backdrop-filter:blur(16px) saturate(150%)!important;
+ }
+}
+
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
@@ -1574,22 +1598,31 @@ const tabs=[...row.querySelectorAll('.tab:not(.plus)')];
 const centers=()=>tabs.map(t=>{const r=t.getBoundingClientRect(),n=nav.getBoundingClientRect();return r.left-n.left+r.width/2});
 let x=0,target=0,v=0,raf=0,dragging=false,active=tabs.find(t=>t.classList.contains('active'))||tabs[0];
 const PAD=4;
+let bubbleW=Math.max(48,tabs[0].getBoundingClientRect().width-8);
+let bubbleH=Math.max(1,nav.clientHeight-PAD*2);
+bubble.style.width=bubbleW+'px';
+bubble.style.height=bubbleH+'px';
+function measure(){
+ bubbleW=Math.max(48,tabs[0].getBoundingClientRect().width-8);
+ bubbleH=Math.max(1,nav.clientHeight-PAD*2);
+ bubble.style.width=bubbleW+'px';
+ bubble.style.height=bubbleH+'px';
+ paint();
+}
 function paint(){
- const w=Math.max(48,tabs[0].getBoundingClientRect().width-8);
- const stretch=Math.min(.22,Math.abs(v)*.003);
- bubble.style.width=w+'px';
- bubble.style.height=(nav.clientHeight-PAD*2)+'px';
- bubble.style.transform='translate3d('+(x-w/2)+'px,'+PAD+'px,0) scale('+(1+stretch)+','+(dragging?.94:1)+')';
+ const stretch=Math.min(.16,Math.abs(v)*.002);
+ bubble.style.transform='translate3d('+(x-bubbleW/2)+'px,'+PAD+'px,0) scale('+(1+stretch)+','+(dragging?.96:1)+')';
 }
 function animate(){
- const force=(target-x)*.115;
- v=(v+force)*.78;
+ const force=(target-x)*.17;
+ v=(v+force)*.76;
  x+=v;
  paint();
  if(Math.abs(target-x)>.12||Math.abs(v)>.12)raf=requestAnimationFrame(animate);
  else{x=target;v=0;paint();raf=0}
 }
 function moveTo(t){target=t;if(!raf)raf=requestAnimationFrame(animate)}
+window.addEventListener('resize',measure,{passive:true});
 function nearest(px){const c=centers();let best=0;for(let i=1;i<c.length;i++)if(Math.abs(c[i]-px)<Math.abs(c[best]-px))best=i;return best}
 function localX(e){return e.clientX-nav.getBoundingClientRect().left}
 function focusTab(px){const i=nearest(px);tabs.forEach((t,n)=>t.classList.toggle('slide-focus',n===i))}
