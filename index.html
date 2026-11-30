@@ -697,6 +697,11 @@ input:focus,select:focus,.g-input:focus{border-color:rgba(193,157,255,.65)!impor
  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
 }
 
+/* Keep long tab labels fully inside the moving glass lens */
+#nav.glass-nav .bubble{overflow:hidden!important}
+#nav.glass-nav .lens{overflow:visible!important}
+#nav.glass-nav .lens .tab{min-width:0!important;white-space:nowrap!important;font-size:10px!important;letter-spacing:-.15px!important}
+#nav.glass-nav .lens .tab.active{visibility:visible!important;opacity:1!important}
 /* DCT premium pill + spacing refinement */
 body{
  padding:0!important;
@@ -1115,7 +1120,7 @@ const lensTabs=[...lens.querySelectorAll('.tab:not(.plus)')];
 const setLens=i=>lensTabs.forEach((t,n)=>t.classList.toggle('active',n===i));
 const centers=()=>tabs.map(t=>t.offsetLeft+t.offsetWidth/2);
 let cur=0,tgt=0,mag=1,magT=1,running=false,pressed=false,active=tabs[0];
-const BW=72,PAD=4,MAG=1.12;
+const BW=104,PAD=4,MAG=1.12;
 function render(){
   const H=nav.offsetHeight,W=nav.offsetWidth,bh=H-PAD*2,L=cur-BW/2,T=PAD;
   const bs=1+(mag-1)*0.25;
