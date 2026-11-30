@@ -430,22 +430,22 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
 /* Personal ratings + manually curated Masterpiece collection */
 .personal-rating{margin-top:5px;color:#f5d58b;font-size:13px;font-weight:800}.personal-rating span{font-size:9px;color:#aab4d0;letter-spacing:.8px;margin-left:4px}.mp-chip{background:linear-gradient(120deg,#60451b,#3c2c18);border-color:#d6ad5d55;color:#ffdf9a}.mp-action{border-color:#c9a45c55;color:#f2d28c}.mp-hero{padding:20px 18px;margin:4px 0 16px;border-radius:22px;border:1px solid #c9a45c55;background:radial-gradient(ellipse at 90% 0%,#8d672b55,transparent 48%),linear-gradient(140deg,#2b2115,#111522 72%);box-shadow:inset 0 1px 0 #ffffff1c,0 8px 20px #0004}.mp-kicker{font-size:10px;letter-spacing:1.5px;color:#e6c77f;font-weight:800}.mp-title{font-size:26px;font-weight:850;margin-top:5px}.mp-title span{color:#f0ce7b}.mp-sub{font-size:12px;color:#c2b69b;margin-top:5px}.nav{width:min(96%,440px);padding:7px;gap:4px;justify-content:space-between;flex-wrap:nowrap}.nav button{flex:1 1 0;min-width:0;padding:6px 3px;font-size:10px;gap:2px;white-space:nowrap}.nav button i{font-size:18px;line-height:20px}.nav button[data-v=masterpiece]{font-size:9px}.nav button[data-v=masterpiece] i{color:#e6c77f}.nav .fab{flex:1 1 0;width:auto;height:42px;font-size:22px;margin-top:0;padding:0;border-radius:16px;justify-content:center;align-self:center}
 
-/* DCT CINEMA — short rounded glass dock with circular active icon */
+/* DCT CINEMA — evenly spaced compact four-tab dock */
 .nav{
   position:fixed !important;left:50% !important;transform:translateX(-50%) !important;
   bottom:calc(9px + env(safe-area-inset-bottom,0px)) !important;
-  width:min(88%,390px) !important;min-height:54px !important;
-  display:grid !important;grid-template-columns:1fr .72fr 1.18fr .92fr !important;
-  align-items:center !important;gap:2px !important;padding:4px 7px !important;
-  border-radius:999px !important;background:rgba(25,26,34,.95) !important;
-  border:1px solid rgba(225,229,242,.24) !important;
+  width:min(78%,350px) !important;min-height:54px !important;
+  display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:center !important;justify-items:center !important;column-gap:0 !important;
+  padding:4px 8px !important;border-radius:999px !important;
+  background:rgba(25,26,34,.95) !important;border:1px solid rgba(225,229,242,.24) !important;
   box-shadow:0 5px 18px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08) !important;
   backdrop-filter:blur(18px) saturate(125%) !important;-webkit-backdrop-filter:blur(18px) saturate(125%) !important;
   z-index:70 !important;
 }
 .nav button{
   width:100% !important;min-width:0 !important;height:44px !important;margin:0 !important;
-  padding:3px 2px !important;display:flex !important;flex-direction:column !important;
+  padding:3px 1px !important;display:flex !important;flex-direction:column !important;
   align-items:center !important;justify-content:center !important;gap:1px !important;
   border:0 !important;border-radius:999px !important;background:transparent !important;
   color:rgba(224,226,232,.7) !important;font-size:9px !important;font-weight:500 !important;
@@ -457,33 +457,33 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
   filter:grayscale(1) saturate(0) !important;opacity:.84 !important;
 }
 .nav button.on{
-  width:48px !important;height:48px !important;justify-self:center !important;align-self:center !important;
+  width:46px !important;height:46px !important;justify-self:center !important;align-self:center !important;
   color:#fff !important;background:linear-gradient(145deg,rgba(105,106,116,.98),rgba(58,60,69,.98)) !important;
   border:1px solid rgba(245,246,255,.36) !important;
   box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 2px 7px rgba(0,0,0,.38) !important;
   font-size:9px !important;font-weight:700 !important;
 }
 .nav button.on i{
-  width:23px !important;height:23px !important;font-size:20px !important;
+  width:22px !important;height:22px !important;font-size:19px !important;
   filter:grayscale(1) brightness(0) invert(1) !important;opacity:1 !important;
 }
 .nav button[data-v="masterpiece"] i{color:#e8c77f !important;filter:none !important}
 .nav .fab{
-  width:39px !important;height:39px !important;justify-self:center !important;align-self:center !important;
+  width:38px !important;height:38px !important;justify-self:center !important;align-self:center !important;
   margin:0 !important;padding:0 !important;display:grid !important;place-items:center !important;
   border:1px solid rgba(255,255,255,.34) !important;border-radius:50% !important;
   background:linear-gradient(145deg,#b99aff,#8262dc) !important;color:#fff !important;
-  font-size:25px !important;font-weight:400 !important;line-height:1 !important;
+  font-size:24px !important;font-weight:400 !important;line-height:1 !important;
   box-shadow:inset 0 1px 2px rgba(255,255,255,.3),0 2px 8px rgba(111,78,196,.32) !important;
 }
 .nav .fab:active{transform:scale(.96) !important}
 .mod{z-index:50 !important}
 .sheet{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px)) !important}
 @media(max-width:380px){
-  .nav{width:calc(100% - 30px) !important;min-height:51px !important;padding:3px 5px !important}
+  .nav{width:84% !important;min-height:51px !important;padding:3px 6px !important}
   .nav button{height:42px !important;font-size:8px !important}
-  .nav button.on{width:45px !important;height:45px !important}
-  .nav .fab{width:36px !important;height:36px !important;font-size:23px !important}
+  .nav button.on{width:43px !important;height:43px !important}
+  .nav .fab{width:35px !important;height:35px !important;font-size:22px !important}
 }
 @media(prefers-reduced-motion:reduce){.nav button,.nav .fab{transition:none !important}}
 </style></head>
