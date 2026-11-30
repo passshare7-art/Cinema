@@ -430,111 +430,71 @@ input:focus,select:focus{border-color:#b99aff;box-shadow:0 0 0 3px rgba(185,154,
 /* Personal ratings + manually curated Masterpiece collection */
 .personal-rating{margin-top:5px;color:#f5d58b;font-size:13px;font-weight:800}.personal-rating span{font-size:9px;color:#aab4d0;letter-spacing:.8px;margin-left:4px}.mp-chip{background:linear-gradient(120deg,#60451b,#3c2c18);border-color:#d6ad5d55;color:#ffdf9a}.mp-action{border-color:#c9a45c55;color:#f2d28c}.mp-hero{padding:20px 18px;margin:4px 0 16px;border-radius:22px;border:1px solid #c9a45c55;background:radial-gradient(ellipse at 90% 0%,#8d672b55,transparent 48%),linear-gradient(140deg,#2b2115,#111522 72%);box-shadow:inset 0 1px 0 #ffffff1c,0 8px 20px #0004}.mp-kicker{font-size:10px;letter-spacing:1.5px;color:#e6c77f;font-weight:800}.mp-title{font-size:26px;font-weight:850;margin-top:5px}.mp-title span{color:#f0ce7b}.mp-sub{font-size:12px;color:#c2b69b;margin-top:5px}.nav{width:min(96%,440px);padding:7px;gap:4px;justify-content:space-between;flex-wrap:nowrap}.nav button{flex:1 1 0;min-width:0;padding:6px 3px;font-size:10px;gap:2px;white-space:nowrap}.nav button i{font-size:18px;line-height:20px}.nav button[data-v=masterpiece]{font-size:9px}.nav button[data-v=masterpiece] i{color:#e6c77f}.nav .fab{flex:1 1 0;width:auto;height:42px;font-size:22px;margin-top:0;padding:0;border-radius:16px;justify-content:center;align-self:center}
 
-/* DCT CINEMA — reference-inspired floating glass tab bar */
+/* DCT CINEMA — compact floating glass navigation */
 .nav{
   position:fixed !important;
   left:50% !important;
   transform:translateX(-50%) !important;
-  bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important;
-  width:min(94%,440px) !important;
-  min-height:78px !important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important;
+  width:min(92%,410px) !important;
+  min-height:64px !important;
   display:grid !important;
   grid-template-columns:1fr .78fr 1.18fr .9fr !important;
   align-items:center !important;
   gap:2px !important;
-  padding:6px 9px !important;
-  border-radius:48px !important;
-  background:linear-gradient(110deg,rgba(28,29,33,.91),rgba(37,37,39,.88),rgba(20,21,27,.94)) !important;
-  border:1.5px solid rgba(235,238,245,.34) !important;
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.22),0 10px 28px rgba(0,0,0,.55),0 0 1px 2px rgba(255,255,255,.08) !important;
-  backdrop-filter:blur(25px) saturate(125%) !important;
-  -webkit-backdrop-filter:blur(25px) saturate(125%) !important;
-  z-index:100 !important;
+  padding:5px 8px !important;
+  border-radius:40px !important;
+  background:linear-gradient(110deg,rgba(28,29,33,.93),rgba(37,37,39,.9),rgba(20,21,27,.95)) !important;
+  border:1.5px solid rgba(235,238,245,.32) !important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.5) !important;
+  backdrop-filter:blur(22px) saturate(125%) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(125%) !important;
+  z-index:40 !important;
 }
 .nav button{
-  position:relative !important;
-  width:100% !important;
-  min-width:0 !important;
-  height:64px !important;
-  margin:0 !important;
-  padding:5px 2px !important;
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:center !important;
-  justify-content:center !important;
-  gap:3px !important;
-  border:0 !important;
-  border-radius:40px !important;
-  background:transparent !important;
-  color:rgba(224,226,232,.68) !important;
-  font-size:12px !important;
-  font-weight:450 !important;
-  line-height:1.05 !important;
-  letter-spacing:0 !important;
-  white-space:nowrap !important;
-  text-shadow:none !important;
-  box-shadow:none !important;
+  position:relative !important;width:100% !important;min-width:0 !important;height:54px !important;
+  margin:0 !important;padding:4px 2px !important;display:flex !important;flex-direction:column !important;
+  align-items:center !important;justify-content:center !important;gap:2px !important;
+  border:0 !important;border-radius:32px !important;background:transparent !important;
+  color:rgba(224,226,232,.7) !important;font-size:10px !important;font-weight:450 !important;
+  line-height:1.05 !important;letter-spacing:0 !important;white-space:nowrap !important;
+  text-shadow:none !important;box-shadow:none !important;
 }
 .nav button i{
-  display:grid !important;
-  place-items:center !important;
-  width:30px !important;
-  height:30px !important;
-  font-size:25px !important;
-  line-height:1 !important;
-  font-style:normal !important;
-  filter:grayscale(1) saturate(0) !important;
-  opacity:.82 !important;
+  display:grid !important;place-items:center !important;width:25px !important;height:24px !important;
+  font-size:21px !important;line-height:1 !important;font-style:normal !important;
+  filter:grayscale(1) saturate(0) !important;opacity:.84 !important;
 }
 .nav button.on{
-  width:86px !important;
-  height:86px !important;
-  justify-self:center !important;
-  align-self:center !important;
-  margin-top:-18px !important;
-  color:#fff !important;
-  font-size:15px !important;
-  font-weight:750 !important;
+  width:70px !important;height:70px !important;justify-self:center !important;align-self:center !important;
+  margin-top:-10px !important;color:#fff !important;font-size:12px !important;font-weight:750 !important;
   background:linear-gradient(145deg,rgba(112,113,119,.98),rgba(65,66,72,.98)) !important;
-  border:2px solid rgba(242,244,250,.42) !important;
-  box-shadow:inset 0 2px 3px rgba(255,255,255,.26),0 4px 12px rgba(0,0,0,.5),0 0 0 5px rgba(24,25,29,.88) !important;
-  text-shadow:0 1px 2px rgba(0,0,0,.35) !important;
-  z-index:2 !important;
+  border:2px solid rgba(242,244,250,.4) !important;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.23),0 4px 10px rgba(0,0,0,.46),0 0 0 4px rgba(24,25,29,.88) !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.35) !important;z-index:2 !important;
 }
 .nav button.on i{
-  width:39px !important;
-  height:37px !important;
-  font-size:34px !important;
-  filter:grayscale(1) brightness(0) invert(1) !important;
-  opacity:1 !important;
+  width:31px !important;height:30px !important;font-size:28px !important;
+  filter:grayscale(1) brightness(0) invert(1) !important;opacity:1 !important;
 }
 .nav button[data-v="masterpiece"] i{color:#e8c77f !important;filter:none !important;opacity:.9 !important}
-.nav button[data-v="ins"] i{filter:grayscale(1) saturate(0) !important}
 .nav .fab{
-  width:58px !important;
-  height:58px !important;
-  justify-self:center !important;
-  align-self:center !important;
-  margin:0 !important;
-  padding:0 !important;
-  border-radius:50% !important;
-  display:grid !important;
-  place-items:center !important;
-  background:linear-gradient(145deg,#b9a0ff,#8064d9) !important;
-  color:#fff !important;
-  border:1px solid rgba(255,255,255,.48) !important;
-  font-size:34px !important;
-  font-weight:350 !important;
-  line-height:1 !important;
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 5px 16px rgba(111,78,196,.45) !important;
+  width:48px !important;height:48px !important;justify-self:center !important;align-self:center !important;
+  margin:0 !important;padding:0 !important;border-radius:50% !important;display:grid !important;
+  place-items:center !important;background:linear-gradient(145deg,#b9a0ff,#8064d9) !important;
+  color:#fff !important;border:1px solid rgba(255,255,255,.46) !important;
+  font-size:29px !important;font-weight:350 !important;line-height:1 !important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.4),0 4px 12px rgba(111,78,196,.4) !important;
 }
 .nav .fab:active{transform:scale(.95) !important}
+/* The add/edit sheet must sit above the tab bar so it cannot be confused with tab navigation. */
+.mod{z-index:50 !important}
 @media(max-width:380px){
-  .nav{width:calc(100% - 20px) !important;min-height:72px !important;padding:5px 7px !important}
-  .nav button{height:58px !important;font-size:11px !important}
-  .nav button.on{width:78px !important;height:78px !important;margin-top:-15px !important;font-size:14px !important}
-  .nav button.on i{font-size:31px !important}
-  .nav .fab{width:52px !important;height:52px !important;font-size:31px !important}
+  .nav{width:calc(100% - 22px) !important;min-height:60px !important;padding:4px 6px !important}
+  .nav button{height:50px !important;font-size:9px !important}
+  .nav button.on{width:64px !important;height:64px !important;margin-top:-8px !important;font-size:11px !important}
+  .nav button.on i{font-size:25px !important}
+  .nav .fab{width:44px !important;height:44px !important;font-size:27px !important}
 }
 @media(prefers-reduced-motion:reduce){.nav button,.nav .fab{transition:none !important}}
 </style></head>
