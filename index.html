@@ -2196,31 +2196,35 @@ body.dct-home-view #main{padding-bottom:4px!important}
 </style>
 
 <style id="dct-rating-star-glow-final">
-/* Strong, clearly visible glow for selected stars in the movie rating panel */
+/* Refined rating stars: warm gold, no outer glow */
 #star-container .g-rating-star.selected,
 #star-container .g-rating-star.selected:focus-visible{
- color:#ffe08a!important;
- -webkit-text-fill-color:#ffe08a!important;
- background:radial-gradient(ellipse at center,rgba(255,190,65,.22) 0%,rgba(255,190,65,.08) 48%,transparent 76%)!important;
- text-shadow:0 0 3px #fff0bf,0 0 8px rgba(255,205,105,.98),0 0 17px rgba(255,166,45,.88),0 0 27px rgba(255,145,25,.52)!important;
- filter:drop-shadow(0 0 5px rgba(255,190,70,.95)) drop-shadow(0 0 10px rgba(255,150,35,.55))!important;
+ color:#e9c477!important;
+ -webkit-text-fill-color:#e9c477!important;
+ background:transparent!important;
+ text-shadow:none!important;
+ filter:none!important;
 }
 #star-container .g-rating-star{border-radius:12px!important;}
 </style>
 
 <style id="dct-movie-card-star-glow">
-/* Movie tab: make earned rating stars glow on diary cards and movie details */
+/* Refined movie rating stars: elegant gold without outer glow */
 #main article .rating-star-filled,
 #main article .rating-star-half,
 .movie-detail-rating .rating-star-filled,
 .movie-detail-rating .rating-star-half{
- color:#ffd166!important;-webkit-text-fill-color:#ffd166!important;
- font-variation-settings:'FILL' 1,'wght' 700,'GRAD' 80,'opsz' 24!important;
- text-shadow:0 0 3px rgba(255,239,190,.95),0 0 8px rgba(255,194,82,.9),0 0 16px rgba(255,157,45,.65)!important;
- filter:drop-shadow(0 0 4px rgba(255,190,70,.9)) drop-shadow(0 0 8px rgba(255,150,35,.5))!important;
+ color:#e9c477!important;
+ -webkit-text-fill-color:#e9c477!important;
+ font-variation-settings:'FILL' 1,'wght' 600,'GRAD' 0,'opsz' 24!important;
+ text-shadow:none!important;
+ filter:none!important;
 }
 #main article .rating-star-empty,.movie-detail-rating .rating-star-empty{
- color:rgba(255,255,255,.25)!important;-webkit-text-fill-color:rgba(255,255,255,.25)!important;text-shadow:none!important;filter:none!important;
+ color:rgba(255,255,255,.25)!important;
+ -webkit-text-fill-color:rgba(255,255,255,.25)!important;
+ text-shadow:none!important;
+ filter:none!important;
 }
 </style>
 </body></html>
