@@ -1332,7 +1332,7 @@ var chips=(m.g?'<span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary
 var stars=rating?'<div class="flex items-center gap-1.5 my-1"><div class="flex items-center text-tertiary">'+gStars(rating)+'</div><span class="font-title-md text-title-md text-on-surface font-bold">'+rating.toFixed(1)+'</span><span class="font-label-sm text-label-sm text-outline">/ 5</span></div>':'<div class="font-label-sm text-label-sm text-outline my-1">Not rated</div>';
 var money='<div class="flex items-center gap-1.5 flex-wrap font-label-md text-label-md mt-1"><span class="line-through text-outline/80">'+inr(original)+'</span><span class="text-outline">→</span><strong class="text-primary">'+inr(m.price)+'</strong>'+(m.disc>0?'<span class="px-1.5 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">saved '+inr(m.disc)+'</span>':'')+'</div>';
 var actions='<div class="relative z-10 mt-3 pt-2 flex items-center justify-end gap-1.5 border-t border-outline-variant/20"><button type="button" class="h-8 px-3 rounded-full bg-surface-container-high/70 text-on-surface-variant font-label-md text-label-md flex items-center gap-1" data-e="'+m.id+'"><span class="material-symbols-outlined text-[14px]">edit</span>Edit</button><button type="button" class="h-8 px-3 rounded-full '+(m.masterpiece?'bg-tertiary/20 text-tertiary-fixed':'bg-surface-container-high/70 text-on-surface-variant')+' font-label-md text-label-md flex items-center gap-1" data-mp="'+m.id+'"><span class="material-symbols-outlined text-[14px]">'+(m.masterpiece?'star':'hotel_class')+'</span>'+(m.masterpiece?'Selected':'Masterpiece')+'</button><button type="button" class="h-8 w-8 rounded-full bg-error-container/20 text-error flex items-center justify-center" data-d="'+m.id+'" aria-label="Delete"><span class="material-symbols-outlined text-[16px]">delete_outline</span></button></div>';
-if(mp)return '<article data-mp-card data-genre="'+esc(m.g||'Other')+'" data-rating="'+rating+'" class="relative overflow-hidden rounded-xl bg-surface-container/75 p-space-md shadow-lg border border-outline-variant/20"><div class="absolute -right-8 top-1/4 h-32 w-32 rounded-full bg-tertiary/10 blur-xl pointer-events-none"></div><div class="relative z-10 flex flex-col gap-2.5"><div class="mp-poster-wrap">'+poster+'</div><div class="min-w-0"><h3 class="font-title-lg text-title-lg text-on-surface font-bold">'+esc(m.title)+'</h3><div class="flex flex-wrap gap-1.5 mt-1">'+chips+'</div><p class="font-body-md text-body-md text-outline mt-1">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p>'+stars+money+'</div></div>'+actions+'</article>';
+if(mp){var mpGenre=m.g?'<span class="mp-genre">'+esc(m.g)+'</span>':'';var mpStars=rating?'<div class="mp-rating"><span>'+gStars(rating)+'</span><b>'+rating.toFixed(1)+'</b></div>':'';return '<article data-mp-card data-genre="'+esc(m.g||'Other')+'" data-rating="'+rating+'" class="relative overflow-hidden rounded-xl bg-surface-container/75 shadow-lg border border-outline-variant/20"><div class="mp-poster-wrap">'+poster+'</div><div class="mp-card-info"><h3>'+esc(m.title)+'</h3>'+mpGenre+'<p class="mp-date">'+fd(m.date)+'</p>'+mpStars+'<div class="mp-actions"><button type="button" data-e="'+m.id+'" aria-label="Edit '+esc(m.title)+'" title="Edit"><span class="material-symbols-outlined">edit</span></button><button type="button" data-d="'+m.id+'" aria-label="Delete '+esc(m.title)+'" title="Delete"><span class="material-symbols-outlined">delete_outline</span></button></div></div></article>';}
 return '<article class="relative w-full rounded-xl bg-surface-container-low/90 p-space-md shadow-md border border-outline-variant/15 flex flex-col gap-space-sm"><div class="flex gap-space-md">'+poster+'<div class="flex flex-col justify-between flex-1 min-w-0"><div><div class="flex items-start justify-between gap-1"><h4 class="font-title-lg text-title-lg text-on-surface font-bold">'+esc(m.title)+'</h4><div class="flex flex-wrap justify-end gap-1">'+chips+'</div></div><p class="font-body-md text-body-md text-outline mt-0.5">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p></div>'+stars+money+'</div></div>'+actions+'</article>';
 }
 function gEmpty(t,s){return '<div class="g-empty flex flex-col items-center gap-2"><span class="material-symbols-outlined">movie_filter</span><h2 class="font-title-lg text-title-lg text-on-surface">'+esc(t)+'</h2><p class="font-body-md text-body-md max-w-xs">'+esc(s||'Tap the plus button to log a theatrical screening.')+'</p></div>'}
@@ -2089,17 +2089,23 @@ body.dark #nav.glass-nav>.bubble{
 #nav.glass-nav>.row>.tab.active .ico{filter:drop-shadow(0 1px 5px rgba(205,188,255,.18))!important}
 
 /* Masterpiece vault: portrait-poster gallery, isolated from Home and Insights */
-#main .mp-poster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;align-items:start}
-#main article[data-mp-card]{min-width:0;padding:10px!important;border-radius:19px!important}
-#main article[data-mp-card] .mp-poster-wrap{width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:13px;background:rgba(5,8,18,.8)}
-#main article[data-mp-card] .mp-poster-wrap .g-poster{width:100%!important;min-width:0!important;height:100%!important;aspect-ratio:auto!important;border-radius:13px!important}
+#main .mp-poster-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;align-items:start}
+#main article[data-mp-card]{min-width:0;padding:0!important;border-radius:12px!important;overflow:hidden}
+#main article[data-mp-card] .mp-poster-wrap{width:100%;aspect-ratio:3/4;overflow:hidden;background:rgba(5,8,18,.8)}
+#main article[data-mp-card] .mp-poster-wrap .g-poster{width:100%!important;min-width:0!important;height:100%!important;aspect-ratio:auto!important;border-radius:0!important}
 #main article[data-mp-card] .mp-poster-wrap .g-poster img{width:100%;height:100%;object-fit:cover}
-#main article[data-mp-card] h3{font-size:12px!important;line-height:1.3!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
-#main article[data-mp-card] .rating-star-filled,#main article[data-mp-card] .rating-star-half,#main article[data-mp-card] .rating-star-empty{font-size:13px!important}
-#main article[data-mp-card] [data-e],#main article[data-mp-card] [data-mp]{height:26px!important;min-height:26px!important;padding:0 8px!important;font-size:9px!important}
-#main article[data-mp-card] [data-d]{width:26px!important;height:26px!important;min-height:26px!important}
-#main article[data-mp-card] .border-t{margin-top:8px!important;padding-top:7px!important}
-@media(max-width:350px){#main .mp-poster-grid{gap:8px}#main article[data-mp-card]{padding:8px!important}}
+#main article[data-mp-card] .mp-card-info{padding:6px 5px 5px;min-width:0}
+#main article[data-mp-card] .mp-card-info h3{font-size:10px!important;line-height:1.2!important;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+#main article[data-mp-card] .mp-genre{display:block;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px;padding:2px 5px;border-radius:99px;background:rgba(150,130,255,.13);color:var(--md-sys-color-primary,#b9a8ff);font-size:8px;font-weight:650}
+#main article[data-mp-card] .mp-date{margin-top:4px;color:var(--md-sys-color-outline,#9aa0ad);font-size:8px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main article[data-mp-card] .mp-rating{display:flex;align-items:center;gap:3px;margin-top:4px;min-width:0}
+#main article[data-mp-card] .mp-rating>span{font-size:9px;white-space:nowrap;overflow:hidden;letter-spacing:-1.5px}
+#main article[data-mp-card] .mp-rating b{font-size:9px;flex-shrink:0}
+#main article[data-mp-card] .mp-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:5px;padding-top:4px;border-top:1px solid rgba(160,160,180,.14)}
+#main article[data-mp-card] .mp-actions button{width:23px;height:23px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:rgba(140,140,165,.12);color:var(--md-sys-color-on-surface-variant,#c4c5d0)}
+#main article[data-mp-card] .mp-actions button:last-child{color:#ff8295}
+#main article[data-mp-card] .mp-actions .material-symbols-outlined{font-size:14px}
+@media(max-width:350px){#main .mp-poster-grid{gap:5px}#main article[data-mp-card] .mp-card-info{padding:5px 3px 4px}#main article[data-mp-card] .mp-card-info h3{font-size:9px!important}}
 </style>
 
 </body></html>
