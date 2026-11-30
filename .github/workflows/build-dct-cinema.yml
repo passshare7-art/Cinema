@@ -24,7 +24,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Install icon tooling
-        run: pip install pillow
+        run: pip install pillow cairosvg
       - name: Generate launcher icon assets
         run: python scripts/generate-icons.py
       - name: Build debug APK
