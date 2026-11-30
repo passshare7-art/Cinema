@@ -673,6 +673,12 @@ body{
   .nav::before{transition:none !important}
   .nav.is-sliding::before{animation:none !important}
 }
+
+/* Ensure Add Movie stays clickable above the animated glass slider. */
+.nav{pointer-events:auto !important;isolation:isolate !important}
+.nav::before{pointer-events:none !important;z-index:0 !important}
+.nav .fab{position:relative !important;z-index:5 !important;pointer-events:auto !important;cursor:pointer !important}
+.nav button[data-v]{position:relative !important;z-index:2 !important;pointer-events:auto !important}
 </style></head>
 <body>
 <div class="top"><div class="brand">DCT <b>CINEMA</b></div><div style="display:flex;gap:8px;align-items:center"><button id="st" class="btn g s">⚙️ Settings</button><input type="month" id="pm"></div></div>
@@ -877,13 +883,18 @@ function syncNavSlider(animate){
 function render(){$('#pm').value=period;document.querySelectorAll('.nav [data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===view)});$('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();syncNavSlider(true);var s=$('#iy');if(s)s.onchange=function(e){period=e.target.value+'-'+(period.slice(5));render()};var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return!m.g}))}}
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.querySelector('.nav').onclick=function(e){
+ var add=e.target.closest('#add');
+ if(add){
+   e.preventDefault();
+   form();
+   return;
+ }
  var b=e.target.closest('[data-v]');
  if(b){
    var open=document.querySelector('.mod');if(open)open.remove();
    view=b.dataset.v;render();window.scrollTo(0,0);
  }
 };
-$('#add').onclick=function(){form()};
 $('#main').onclick=function(e){var b=e.target.closest('[data-e],[data-d],[data-mp]');if(!b)return;var id=b.dataset.e||b.dataset.d||b.dataset.mp,m=movies.filter(function(x){return String(x.id)===id})[0];if(!m)return;if(b.dataset.e)form(m);else if(b.dataset.mp!==undefined){m.masterpiece=!m.masterpiece;sv();push(m);render();toast(m.masterpiece?'Added to Masterpieces ✦':'Removed from Masterpieces')}else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;if(m.releaseEntry){var rm={};try{rm=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(x){}rm[id]=1;localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(rm))}movies=movies.filter(function(x){return String(x.id)!==id});sv();cdel(id);render()}};
 function form(v){var img=v?v.img||null:null,md=document.createElement('div'),cin=[],s={};movies.forEach(function(m){if(m.cin&&!s[m.cin]){s[m.cin]=1;cin.push(m.cin)}});md.className='mod';
 md.innerHTML='<form class="sheet" novalidate><div class="top" style="margin-bottom:0"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">'+(v?'Edit movie':'Add movie')+'</h3><button type="button" class="btn g s" id="x">Close</button></div><div id="pv" style="margin-top:10px"></div>'+
