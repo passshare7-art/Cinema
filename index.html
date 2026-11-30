@@ -1609,7 +1609,7 @@ const tabs=Array.from(row.querySelectorAll('.tab:not(.plus)'));
 const lensTabs=Array.from(clone.querySelectorAll('.tab:not(.plus)'));
 let active=tabs.find(function(t){return t.classList.contains('active')})||tabs[0];
 let current=0,pressed=false,pointerId=null;
-const BAR_PAD=4,BUBBLE_WIDTH=72;
+const BAR_PAD=4,BUBBLE_WIDTH=88;
 const centers=function(){return tabs.map(function(t){return t.offsetLeft+t.offsetWidth/2})};
 const clamp=function(x){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],x))};
 const localX=function(e){return e.clientX-nav.getBoundingClientRect().left};
@@ -1931,6 +1931,56 @@ init();
 }
 @media(prefers-reduced-motion:reduce){
  #nav.glass-nav .row>.tab{transition:none!important}
+}
+</style>
+
+
+<style id="dct-liquid-glass-dark-theme">
+/* The supplied full reference also defines a matching dark glass palette.
+   DCT Cinema uses its dark theme, so mirror those values without spring/jelly motion. */
+html.dark #nav.glass-nav,
+body.dark #nav.glass-nav{
+ --label:rgba(255,255,255,.66)!important;
+ --label-active:#c4b3ff!important;
+ --bar-bg:rgba(255,255,255,.09)!important;
+ --bar-border:rgba(255,255,255,.20)!important;
+ --pill-a:#4a4764!important;
+ --pill-b:#37354d!important;
+ background:var(--bar-bg)!important;
+ border-color:var(--bar-border)!important;
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),
+ inset 0 0 20px rgba(255,255,255,.06),
+ 0 14px 36px rgba(0,0,0,.5)!important;
+}
+html.dark #nav.glass-nav .row>.tab.active,
+body.dark #nav.glass-nav .row>.tab.active,
+html.dark #nav.glass-nav .lens .row>.tab,
+body.dark #nav.glass-nav .lens .row>.tab{color:#c4b3ff!important}
+html.dark #nav.glass-nav>.bubble,
+body.dark #nav.glass-nav>.bubble{
+ background:linear-gradient(180deg,#4a4764,#37354d)!important;
+ border-color:rgba(255,255,255,.35)!important;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.5),
+ 0 8px 20px rgba(0,0,0,.4)!important;
+}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme="light"]):not(.light) #nav.glass-nav{
+  --label:rgba(255,255,255,.66)!important;
+  --label-active:#c4b3ff!important;
+  --bar-bg:rgba(255,255,255,.09)!important;
+  --bar-border:rgba(255,255,255,.20)!important;
+  --pill-a:#4a4764!important;--pill-b:#37354d!important;
+  background:var(--bar-bg)!important;border-color:var(--bar-border)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),
+   inset 0 0 20px rgba(255,255,255,.06),0 14px 36px rgba(0,0,0,.5)!important;
+ }
+ html:not([data-theme="light"]):not(.light) #nav.glass-nav .row>.tab.active,
+ html:not([data-theme="light"]):not(.light) #nav.glass-nav .lens .row>.tab{color:#c4b3ff!important}
+ html:not([data-theme="light"]):not(.light) #nav.glass-nav>.bubble{
+  background:linear-gradient(180deg,#4a4764,#37354d)!important;
+  border-color:rgba(255,255,255,.35)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 8px 20px rgba(0,0,0,.4)!important;
+ }
 }
 </style>
 
