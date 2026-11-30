@@ -943,29 +943,36 @@ select,.g-input{
  #st{flex-basis:33px!important;width:33px!important;height:33px!important}
 }
 
-/* High-visibility rating stars: picker and saved movie ratings */
-#star-container .g-rating-star,
-#star-container .g-rating-star.selected{
- -webkit-text-fill-color:currentColor!important;
- font-size:30px!important;line-height:1!important;
-}
+/* Elegant rating stars: glow only earned/selected stars */
 #star-container .g-rating-star{
- color:rgba(255,255,255,.42)!important;
- background:transparent!important;
+ color:rgba(255,255,255,.34)!important;
+ -webkit-text-fill-color:currentColor!important;
+ font-size:29px!important;line-height:1!important;
+ text-shadow:none!important;filter:none!important;
+ transition:color .18s ease,text-shadow .18s ease,filter .18s ease,transform .18s ease!important;
 }
 #star-container .g-rating-star.selected{
- color:#ffd34e!important;
- background:radial-gradient(ellipse,rgba(255,190,55,.22) 0%,rgba(255,190,55,.08) 48%,transparent 72%)!important;
- text-shadow:0 0 3px #fff1b8,0 0 8px #ffc43d,0 0 17px rgba(255,174,35,.95)!important;
- filter:drop-shadow(0 0 7px rgba(255,185,45,.95))!important;
+ color:#ffd879!important;
+ -webkit-text-fill-color:#ffd879!important;
+ text-shadow:0 0 3px rgba(255,239,190,.85),0 0 9px rgba(255,194,82,.62)!important;
+ filter:drop-shadow(0 0 4px rgba(255,193,77,.62))!important;
 }
-#main .text-tertiary .material-symbols-outlined{
- color:#ffd166!important;
+#star-container .g-rating-star:active{transform:scale(.95)}
+#main .rating-star-filled,
+#main .rating-star-half{
+ color:#ffd477!important;
  font-variation-settings:'FILL' 1,'wght' 650,'GRAD' 0,'opsz' 20!important;
- text-shadow:0 0 4px rgba(255,209,102,.9),0 0 11px rgba(255,174,45,.65)!important;
- filter:drop-shadow(0 0 4px rgba(255,190,65,.72))!important;
+ text-shadow:0 0 5px rgba(255,194,82,.48)!important;
+ filter:drop-shadow(0 0 2px rgba(255,190,70,.4))!important;
 }
-#main .personal-rating{color:#ffd166!important;text-shadow:0 0 8px rgba(255,190,65,.45)!important}
+#main .rating-star-empty{
+ color:rgba(255,255,255,.25)!important;
+ text-shadow:none!important;filter:none!important;
+}
+#main .personal-rating{
+ color:#ffd477!important;
+ text-shadow:0 0 5px rgba(255,194,82,.28)!important;
+}
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
@@ -1030,7 +1037,7 @@ if(m.img)return '<div class="g-poster"><img src="'+esc(m.img)+'" alt="'+esc(m.ti
 var h=hs(String(m.title||'').toLowerCase())%360;
 return '<div class="g-poster" style="background:linear-gradient(155deg,hsl('+h+',48%,32%),hsl('+((h+52)%360)+',55%,12%))"><span class="poster-emoji">'+esc(m.em||EM[h%EM.length]||'🎬')+'</span>'+tag+'</div>';
 }
-function gStars(v){var r=Number(v)||0,o='';for(var i=1;i<=5;i++)o+='<span class="material-symbols-outlined text-[16px]">'+(r>=i?'star':r>=i-.5?'star_half':'star_border')+'</span>';return o}
+function gStars(v){var r=Number(v)||0,o='';for(var i=1;i<=5;i++){var kind=r>=i?'rating-star-filled':r>=i-.5?'rating-star-half':'rating-star-empty';var glyph=r>=i?'star':r>=i-.5?'star_half':'star_border';o+='<span class="material-symbols-outlined text-[16px] '+kind+'">'+glyph+'</span>'}return o}
 function gMovieCard(m,mp){
 var original=Number(m.price||0)+Number(m.disc||0),rating=Number(m.rating)||0,poster=gPoster(m);
 var chips=(m.g?'<span class="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-label-sm text-label-sm">'+esc(m.g.toUpperCase())+'</span>':'')+(m.masterpiece?'<span class="px-2 py-0.5 rounded-full bg-tertiary/15 text-tertiary-fixed font-label-sm text-label-sm font-bold"><span class="material-symbols-outlined text-[12px] align-middle">hotel_class</span> MASTERPIECE</span>':'');
