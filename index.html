@@ -1340,7 +1340,8 @@ var stars=rating?'<div class="flex items-center gap-1.5 my-1"><div class="flex i
 var money='<div class="flex items-center gap-1.5 flex-wrap font-label-md text-label-md mt-1"><span class="line-through text-outline/80">'+inr(original)+'</span><span class="text-outline">→</span><strong class="text-primary">'+inr(m.price)+'</strong>'+(m.disc>0?'<span class="px-1.5 py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm">saved '+inr(m.disc)+'</span>':'')+'</div>';
 var actions='<div class="relative z-10 mt-3 pt-2 flex items-center justify-end gap-1.5 border-t border-outline-variant/20"><button type="button" class="h-8 px-3 rounded-full bg-surface-container-high/70 text-on-surface-variant font-label-md text-label-md flex items-center gap-1" data-e="'+m.id+'"><span class="material-symbols-outlined text-[14px]">edit</span>Edit</button><button type="button" class="h-8 px-3 rounded-full '+(m.masterpiece?'bg-tertiary/20 text-tertiary-fixed':'bg-surface-container-high/70 text-on-surface-variant')+' font-label-md text-label-md flex items-center gap-1" data-mp="'+m.id+'"><span class="material-symbols-outlined text-[14px]">'+(m.masterpiece?'star':'hotel_class')+'</span>'+(m.masterpiece?'Selected':'Masterpiece')+'</button><button type="button" class="h-8 w-8 rounded-full bg-error-container/20 text-error flex items-center justify-center" data-d="'+m.id+'" aria-label="Delete"><span class="material-symbols-outlined text-[16px]">delete_outline</span></button></div>';
 if(mp){var mpGenre=m.g?'<span class="mp-genre">'+esc(m.g)+'</span>':'';var mpStars=rating?'<div class="mp-rating"><span>'+gStars(rating)+'</span><b>'+rating.toFixed(1)+'</b></div>':'';return '<article data-mp-card data-genre="'+esc(m.g||'Other')+'" data-rating="'+rating+'" class="relative overflow-hidden rounded-xl bg-surface-container/75 shadow-lg border border-outline-variant/20"><div class="mp-poster-wrap">'+poster+'</div><div class="mp-card-info"><h3>'+esc(m.title)+'</h3>'+mpGenre+'<p class="mp-date">'+fd(m.date)+'</p>'+mpStars+'<div class="mp-actions"><button type="button" data-e="'+m.id+'" aria-label="Edit '+esc(m.title)+'" title="Edit"><span class="material-symbols-outlined">edit</span></button><button type="button" data-d="'+m.id+'" aria-label="Delete '+esc(m.title)+'" title="Delete"><span class="material-symbols-outlined">delete_outline</span></button></div></div></article>';}
-return '<article class="relative w-full rounded-xl bg-surface-container-low/90 p-space-md shadow-md border border-outline-variant/15 flex flex-col gap-space-sm"><div class="flex gap-space-md">'+poster+'<div class="flex flex-col justify-between flex-1 min-w-0"><div><div class="flex items-start justify-between gap-1"><h4 class="font-title-lg text-title-lg text-on-surface font-bold">'+esc(m.title)+'</h4><div class="flex flex-wrap justify-end gap-1">'+chips+'</div></div><p class="font-body-md text-body-md text-outline mt-0.5">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p></div>'+stars+money+'</div></div>'+actions+'</article>';
+var homeDelete='<div class="flex justify-end mt-2"><button type="button" class="h-8 w-8 rounded-full bg-error-container/20 text-error flex items-center justify-center" data-d="'+m.id+'" aria-label="Delete"><span class="material-symbols-outlined text-[16px]">delete_outline</span></button></div>';
+return '<article data-home-movie="'+m.id+'" role="button" tabindex="0" aria-label="Open '+esc(m.title)+' details" class="relative w-full rounded-xl bg-surface-container-low/90 p-space-md shadow-md border border-outline-variant/15 flex flex-col gap-space-sm cursor-pointer"><div class="flex gap-space-md">'+poster+'<div class="flex flex-col justify-between flex-1 min-w-0"><div><div class="flex items-start justify-between gap-1"><h4 class="font-title-lg text-title-lg text-on-surface font-bold">'+esc(m.title)+'</h4><div class="flex flex-wrap justify-end gap-1">'+chips+'</div></div><p class="font-body-md text-body-md text-outline mt-0.5">'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p></div>'+stars+money+'</div></div>'+homeDelete+'</article>';
 }
 function gEmpty(t,s){return '<div class="g-empty flex flex-col items-center gap-2"><span class="material-symbols-outlined">movie_filter</span><h2 class="font-title-lg text-title-lg text-on-surface">'+esc(t)+'</h2><p class="font-body-md text-body-md max-w-xs">'+esc(s||'Tap the plus button to log a theatrical screening.')+'</p></div>'}
 function gBreakdown(rows,total){if(!rows.length)return '';var mx=Math.max.apply(null,rows.map(function(r){return r[1]}).concat([1]));return rows.map(function(r){var p=total?Math.round(r[1]/total*100):0;return '<div class="flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2 font-body-md text-body-md"><span class="text-on-surface font-semibold truncate">'+esc(r[0])+'</span><div class="flex items-center gap-1.5 text-outline shrink-0"><b class="text-on-surface">'+r[1]+'</b><span>'+p+'%</span><span>·</span><span class="text-on-surface-variant">'+inr(r[2])+'</span></div></div><div class="g-bar-track"><div class="g-bar-fill" style="width:'+Math.max(2,r[1]/mx*100)+'%"></div></div></div>'}).join('')}
@@ -1535,7 +1536,18 @@ document.addEventListener('tabchange',function(e){
  var open=document.querySelector('.mod');if(open)open.remove();
  render();window.scrollTo(0,0);
 });
+function showMovieDetails(m){
+ var old=document.getElementById('movie-detail-overlay');if(old)old.remove();
+ var original=Number(m.price||0)+Number(m.disc||0),rating=Number(m.rating)||0;
+ var overlay=document.createElement('div');overlay.id='movie-detail-overlay';overlay.className='movie-detail-overlay';
+ overlay.innerHTML='<div class="movie-detail-backdrop" data-detail-close></div><section class="movie-detail-panel" role="dialog" aria-modal="true" aria-label="'+esc(m.title)+' details"><button type="button" class="movie-detail-close" data-detail-close aria-label="Close"><span class="material-symbols-outlined">close</span></button><div class="movie-detail-top">'+gPoster(m)+'<div class="movie-detail-summary"><h2>'+esc(m.title)+'</h2><p>'+fd(m.date)+(m.cin?' · '+esc(m.cin):'')+'</p>'+(m.g?'<span class="movie-detail-genre">'+esc(m.g)+'</span>':'')+(rating?'<div class="movie-detail-rating">'+gStars(rating)+' <b>'+rating.toFixed(1)+'/5</b></div>':'<p class="movie-detail-muted">Not rated</p>')+'</div></div><div class="movie-detail-facts"><div><span>Paid</span><b>'+inr(m.price)+'</b></div><div><span>Original</span><b>'+inr(original)+'</b></div>'+(m.disc>0?'<div><span>You saved</span><b>'+inr(m.disc)+'</b></div>':'')+'</div><div class="movie-detail-actions"><button type="button" data-detail-edit="'+m.id+'"><span class="material-symbols-outlined">edit</span>Edit movie</button><button type="button" data-detail-mp="'+m.id+'" class="'+(m.masterpiece?'is-selected':'')+'"><span class="material-symbols-outlined">'+(m.masterpiece?'star':'hotel_class')+'</span>'+(m.masterpiece?'Remove from Masterpieces':'Mark as Masterpiece')+'</button></div></section>';
+ document.body.appendChild(overlay);
+}
 $('#main').onclick=function(e){
+var detailClose=e.target.closest('[data-detail-close]');if(detailClose){var ov=document.getElementById('movie-detail-overlay');if(ov)ov.remove();return}
+var detailEdit=e.target.closest('[data-detail-edit]');if(detailEdit){var dm=movies.find(function(x){return String(x.id)===detailEdit.dataset.detailEdit});var ov=document.getElementById('movie-detail-overlay');if(ov)ov.remove();if(dm)form(dm);return}
+var detailMp=e.target.closest('[data-detail-mp]');if(detailMp){var mm=movies.find(function(x){return String(x.id)===detailMp.dataset.detailMp});if(mm){mm.masterpiece=!mm.masterpiece;sv();push(mm);showMovieDetails(mm);render();toast(mm.masterpiece?'Added to Masterpieces ✦':'Removed from Masterpieces')}return}
+var homeCard=e.target.closest('[data-home-movie]');if(homeCard&&!e.target.closest('button')){var hm=movies.find(function(x){return String(x.id)===homeCard.dataset.homeMovie});if(hm)showMovieDetails(hm);return}
 var filter=e.target.closest('[data-filter]');if(filter)return;
 var backup=e.target.closest('[data-backup]');if(backup){if(backup.dataset.backup==='export')$('#ex').click();else $('#imb').click();return}
 var browse=e.target.closest('[data-browse-all]');if(browse){view='home';render();window.scrollTo(0,0);return}
@@ -2140,4 +2152,30 @@ body.dark #nav.glass-nav>.bubble{
 #nav.glass-nav>.row>.tab .plus-btn{margin-left:auto!important;margin-right:auto!important}
 </style>
 
+<style id="dct-movie-detail-view">
+#main [data-home-movie]{transition:border-color .16s ease,background .16s ease}
+#main [data-home-movie]:focus-visible{outline:2px solid rgba(180,157,255,.8);outline-offset:3px}
+#main [data-home-movie] [data-d]{position:relative;z-index:2}
+.movie-detail-overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(0,0,0,.56);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.movie-detail-backdrop{position:absolute;inset:0}
+.movie-detail-panel{position:relative;width:min(100%,520px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid rgba(255,255,255,.17);border-radius:26px;background:linear-gradient(145deg,rgba(35,36,51,.98),rgba(13,17,30,.99));box-shadow:0 20px 70px rgba(0,0,0,.5);color:var(--md-sys-color-on-surface,#f5f3ff)}
+.movie-detail-close{position:absolute;right:13px;top:13px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);z-index:2}
+.movie-detail-top{display:flex;gap:16px;padding-right:28px;align-items:flex-start}
+.movie-detail-top>.g-poster{width:104px!important;min-width:104px!important;height:150px!important;aspect-ratio:2/3!important}
+.movie-detail-summary{min-width:0;display:flex;flex-direction:column;gap:8px;padding-top:5px}
+.movie-detail-summary h2{font-size:19px;line-height:1.25;font-weight:800}
+.movie-detail-summary p,.movie-detail-muted{font-size:12px;color:var(--md-sys-color-outline,#aaa)}
+.movie-detail-genre{width:max-content;padding:4px 9px;border-radius:999px;background:rgba(170,145,255,.15);font-size:11px;color:#d3c5ff}
+.movie-detail-rating{display:flex;align-items:center;gap:5px;color:#ffd166;font-size:12px;flex-wrap:wrap}
+.movie-detail-rating b{color:#fff}
+.movie-detail-facts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.movie-detail-facts>div{flex:1;min-width:82px;padding:10px;border-radius:13px;background:rgba(255,255,255,.055);display:flex;flex-direction:column;gap:4px}
+.movie-detail-facts span{font-size:10px;color:#a9a8b8}
+.movie-detail-facts b{font-size:13px}
+.movie-detail-actions{display:grid;grid-template-columns:1fr;gap:9px;margin-top:17px}
+.movie-detail-actions button{min-height:44px;padding:0 14px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.09);font-size:13px;font-weight:700}
+.movie-detail-actions button:last-child{background:rgba(165,137,255,.17);color:#d9cbff}
+.movie-detail-actions button.is-selected{background:rgba(165,137,255,.26);color:#e5d9ff}
+@media(min-width:600px){.movie-detail-overlay{align-items:center}}
+</style>
 </body></html>
