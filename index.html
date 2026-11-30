@@ -1205,6 +1205,38 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 #nav.glass-nav{width:calc(100% - 32px)!important;max-width:416px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(15px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:380px){.app-main{padding-left:13px!important;padding-right:13px!important}.app-header>.h-20{padding-left:13px!important;padding-right:13px!important}#main .g-poster{width:72px!important;min-width:72px!important;height:104px!important}}
 
+
+
+/* Header visibility fix: keep the DCT mark and wordmark inside the viewport */
+.app-header{z-index:100!important;overflow:visible!important}
+.app-header>.h-20{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+.app-header>.h-20>div:first-child{display:flex!important;align-items:center!important;flex:1 1 auto!important;min-width:0!important;overflow:visible!important}
+.app-header>.h-20>div:first-child>.dct-logo-mark{display:grid!important;visibility:visible!important;opacity:1!important;flex:0 0 36px!important}
+.app-header>.h-20>div:first-child>div:last-child{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 auto!important;min-width:0!important;overflow:visible!important}
+.app-header .font-title-md,.app-header .font-label-sm{display:block!important;visibility:visible!important;opacity:1!important}
+.app-header .font-title-md{white-space:nowrap!important;overflow:visible!important}
+.app-header>.h-20>div:last-child{display:flex!important;align-items:center!important;flex:0 0 auto!important;min-width:0!important}
+@media(max-width:380px){
+ .app-header>.h-20{padding-left:12px!important;padding-right:12px!important;gap:6px!important}
+ .app-header>.h-20>div:first-child{gap:6px!important}
+ .app-header>.h-20>div:first-child>.dct-logo-mark{width:34px!important;height:34px!important;flex-basis:34px!important}
+ .app-header .font-title-md{font-size:12px!important;letter-spacing:.055em!important}
+ .app-header .font-label-sm{font-size:9px!important}
+ .app-header>.h-20>div:last-child{gap:5px!important}
+ .month-control{flex:0 0 126px!important;width:126px!important;max-width:126px!important;padding:0 8px!important;gap:4px!important}
+ .month-control .month-label{font-size:10px!important;letter-spacing:-.02em!important}
+ #st{width:32px!important;height:32px!important;flex-basis:32px!important}
+}
+@media(max-width:340px){
+ .app-header>.h-20{padding-left:9px!important;padding-right:9px!important;gap:4px!important}
+ .app-header>.h-20>div:first-child{gap:5px!important}
+ .app-header .font-title-md{font-size:11px!important;letter-spacing:.035em!important}
+ .app-header .font-label-sm{display:none!important}
+ .month-control{flex-basis:116px!important;width:116px!important;max-width:116px!important;padding:0 7px!important}
+ .month-control .month-label{font-size:9.5px!important}
+ #st{width:30px!important;height:30px!important;flex-basis:30px!important}
+}
+
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
