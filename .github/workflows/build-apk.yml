@@ -70,10 +70,10 @@ jobs:
       - name: Publish GitHub release for in-app updater
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3
-          name: DCT Cinema 1.2
+          tag_name: v4
+          name: DCT Cinema 1.3
           body: |
-            DCT Cinema version 1.2 (Android version code 3).
+            DCT Cinema version 1.3 (Android version code 4).
             Install over your existing app; do not uninstall first.
           files: app/build/outputs/apk/release/app-release.apk
           draft: false
