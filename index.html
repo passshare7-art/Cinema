@@ -1886,7 +1886,7 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   var tm=all.match(/\b(?:show\s*time|start\s*time|time)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(?:show\s*time|start\s*time)\s*[:\-]\s*(\d{1,2}:\d{2})\b/i);
   if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;if(hh<=23&&+p[2]<=59)out.time=String(hh).padStart(2,'0')+':'+p[2]}}
    // Support provider-specific seat labels and values split across OCR lines.
-   var seatLines=lines.map(function(l){return l.toUpperCase()}),seatLabel=/^\s*(?:YOUR\s+)?SEATS?(?:\s*(?:NO\.?|NUMBERS?|DETAILS?|ALLOTTED))?\s*[:#-]?\s*(.*)$/i;
+   var seatLines=lines.map(function(l){return l.toUpperCase()}),seatLabel=/^\s*(?:YOUR\s+)?SEATS?(?:\(S\))?(?:\s*(?:NO\.?|NUMBERS?|DETAILS?|ALLOTTED))?\s*[:#-]?\s*(.*)$/i;
    for(var si=0;si<seatLines.length;si++){
     var sl=seatLines[si].match(seatLabel);if(!sl)continue;
     var seatText=sl[1]||'';
@@ -1900,6 +1900,10 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
     if(seatCodes&&seatCodes.length){out.seats=seatCodes.map(function(x){return x.replace(/\s+/g,'').replace(/-/g,'')}).join(', ').slice(0,80);break}
     var numericSeats=seatText.match(/^\s*(\d{1,3}(?:\s*[,;&/]\s*\d{1,3})*)\s*$/);
     if(numericSeats){out.seats=numericSeats[1].replace(/\s+/g,'');break}
+   }
+   if(!out.seats){
+    var classSeat=all.match(/\b(?:CLASS\s+[A-Z0-9 -]{1,18}|BALCONY|RECLINER|GOLD|PLATINUM|PREMIUM)\s*[-:]\s*((?:[A-Z]{1,3}[- ]?\d{1,3})(?:\s*[,;&/]\s*[A-Z]{1,3}[- ]?\d{1,3})*)\b/i);
+    if(classSeat)out.seats=classSeat[1].match(/[A-Z]{1,3}\s*[- ]?\s*\d{1,3}/ig).map(function(x){return x.replace(/\s+/g,'').replace(/-/g,'')}).join(', ');
    }
   var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*(?:id|no\.?)|transaction\s*id|confirmation\s*(?:no\.?|number))\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);
   if(bid)out.bookingId=bid[1];
