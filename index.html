@@ -2599,9 +2599,10 @@ body.dct-home-view #main{padding-bottom:4px!important}
  // Intro pop-in is intentionally one-time; tab changes must not replay it.
  function build(){var dt=document.getElementById('di-date');if(dt)dt.textContent=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});var seam=el.querySelector('.di-seam'),all=el.querySelector('.di-all');for(var i=0;i<16;i++){var s=document.createElement('div'),a=Math.random()*Math.PI*2,r=80+Math.random()*140,z=2+Math.random()*3;s.className='di-sk';s.style.width=s.style.height=z+'px';s.style.setProperty('--dx',Math.round(Math.cos(a)*r)+'px');s.style.setProperty('--dy',Math.round(Math.sin(a)*r)+'px');seam.appendChild(s)}for(var j=0;j<14;j++){var m=document.createElement('div'),v=2+Math.random()*2;m.className='di-mt';m.style.width=m.style.height=v+'px';m.style.left=(8+Math.random()*84)+'%';m.style.animationDuration=(3+Math.random()*2)+'s';m.style.animationDelay=(Math.random()*1.5)+'s';all.appendChild(m)}}
  function reveal(){if(revealed)return;revealed=true;el.classList.add('di-fade');var nav=getNav(),head=getHeader();pop(head?[head]:[],90,0,'drop');pop(nav?[nav]:[],130,0,'rise');pop(getButtons(nav),180,35,'zoom');popTab(160,4);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},650)}
- function start(){if(started)return;started=true;fit();build();el.classList.add('di-run');setTimeout(function(){if(loaded)reveal();else window.addEventListener('load',reveal,{once:true})},1900);setTimeout(reveal,4500)}
+ function start(){if(started)return;started=true;fit();build();el.classList.add('di-run');setTimeout(reveal,1900)}
  window.DCTIntro={start:start,popTab:function(){popTab(0,4)}};
- window.addEventListener('load',function(){setTimeout(start,700)},{once:true});
+ /* Start the cover as soon as this script is parsed, not 700ms after window load. */
+ start();
 })();
 </script>
 
