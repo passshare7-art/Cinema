@@ -2859,6 +2859,36 @@ body.dct-home-view #main{padding-bottom:4px!important}
 .movie-form-modal .cm-quick-venues button,
 .movie-form-modal .cm-submit,
 .movie-form-modal .cm-close{border-radius:999px!important}
+
+<style id="dct-single-field-containers">
+/* Keep the four requested form areas visually single-layered. */
+.movie-form-modal section.cm-title-block,
+.movie-form-modal section.cm-block:has(#ci),
+.movie-form-modal section.cm-ticket{
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.movie-form-modal .cm-title-input,
+.movie-form-modal .cm-venue-wrap,
+.movie-form-modal .cm-money-input{
+  border:1px solid rgba(255,255,255,.16)!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  outline:none!important;
+}
+.movie-form-modal .cm-title-input:focus-within,
+.movie-form-modal .cm-venue-wrap:focus-within,
+.movie-form-modal .cm-money-input:focus-within{
+  border-color:rgba(255,193,116,.55)!important;
+  box-shadow:none!important;
+  outline:none!important;
+}
+.movie-form-modal .cm-ticket-top{margin-bottom:10px!important}
+.movie-form-modal .cm-ticket-fields>div{min-width:0!important}
 </style>
 
 </body></html>
