@@ -1835,13 +1835,13 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
     /^(?:₹|rs\.?|inr)\s*[\d,.]+$/i.test(l)||
     /^(?:sun|mon|tue|wed|thu|fri|sat)(?:day)?[, ]/i.test(l)||
     /^(?:show\s*time|date|time|seat(?:s)?|booking\s*(?:id|no)|order\s*id|transaction\s*id|cinema|theatre|theater|venue|screen|auditorium|format|experience|class|ticket\s*price|ticket\s*amount|amount\s*paid|total\s*paid|grand\s*total|convenience\s*fee)\s*[:\-]/i.test(l)||
-    /(?:cinemas?|multiplex|theatre|theater|auditorium|mall|screen\s*\d|booking\s*(?:id|no)|qr\s*code|convenience\s*fee|amount\s*paid|ticket\s*price)/i.test(l);
+    /(?:\b(?:pvr|inox|cinepolis|cinemax|miraj|rajhans|movietime|moviemax|carnival|mukta|multiplex|theatre|theater|auditorium|mall|screen\s*\d|booking\s*(?:id|no)|qr\s*code|convenience\s*fee|amount\s*paid|ticket\s*price)\b)/i.test(l);
   }
   function cleanTitle(l){return clean(l).replace(/\s*\((?:U\/A|U|A|UA|18\+|2D|3D)\)\s*$/i,'').replace(/\s+(?:U\/A|UA|2D|3D)$/i,'').trim()}
   var titlePatterns=[
    /(?:movie|film)\s*(?:name|title)?\s*[:\-]\s*([^\n|]{2,90})/i,
    /(?:film|movie)\s*:\s*([^\n|]{2,90})/i,
-   /(?:now showing|booking for|ticket for)\s*[:\-]?\s*([^\n|]{2,90})/i
+   /(?:now showing|booking for|ticket for|tickets for|your tickets for|booking confirmed for|confirmed for)\s*[:\-]?\s*([^\n|]{2,90})/i
   ];
   for(var ti=0;ti<titlePatterns.length;ti++){var mt=all.match(titlePatterns[ti]);if(mt&&!isNoiseLine(mt[1])){out.title=cleanTitle(mt[1]);break}}
   if(!out.title){
