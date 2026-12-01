@@ -1862,7 +1862,7 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   var months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
   if(!out.date){
    var named=all.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b/i)||all.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(20\d{2})\b/i);
-   if(named){var mi=months.indexOf(named[2]?named[2].slice(0,3).toLowerCase():named[1].slice(0,3).toLowerCase()),day=named[2]?named[1]:named[2];if(mi>=0)out.date=(named[3]||named[3])+'-'+String(mi+1).padStart(2,'0')+'-'+String(+day).padStart(2,'0')}
+   if(named){var monthToken=/^\d+$/.test(named[2])?named[1]:named[2],day=/^\d+$/.test(named[2])?named[2]:named[1],mi=months.indexOf(monthToken.slice(0,3).toLowerCase());if(mi>=0)out.date=named[3]+'-'+String(mi+1).padStart(2,'0')+'-'+String(+day).padStart(2,'0')}
   }
   var tm=all.match(/\b(?:show\s*time|start\s*time|time)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(?:show\s*time|start\s*time)\s*[:\-]\s*(\d{1,2}:\d{2})\b/i);
   if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;if(hh<=23&&+p[2]<=59)out.time=String(hh).padStart(2,'0')+':'+p[2]}}
