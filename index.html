@@ -1340,39 +1340,23 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 @media(max-width:360px){.movie-form-modal .dct-ticket-extra-grid{grid-template-columns:1fr}}
 </style>
 <style id="dct-ticket-poster-layout">
-.movie-form-modal .dct-ticket-workspace{display:grid;grid-template-columns:minmax(112px,.82fr) minmax(0,1.18fr);gap:13px;align-items:stretch;padding:13px!important;border:1px solid rgba(180,160,255,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(125,93,190,.13),rgba(255,255,255,.025))!important}
-.movie-form-modal .dct-poster-side{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 8px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(0,0,0,.16)}
-.movie-form-modal .dct-poster-side>.cm-mini-label{text-align:center;font-size:9px;letter-spacing:.08em}
-.movie-form-modal .dct-visible-poster{display:flex;justify-content:center;width:100%;min-height:142px}
-.movie-form-modal .dct-visible-poster .relative{width:100px!important;height:142px!important}
-.movie-form-modal .dct-poster-side .dct-poster-actions{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
-.movie-form-modal .dct-poster-side .dct-poster-actions button{min-height:36px!important;padding:6px!important;font-size:10px!important}
-.movie-form-modal .dct-scan-side{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:9px}
-.movie-form-modal .dct-scan-side .cm-section-heading{align-items:flex-start}
-.movie-form-modal .dct-scan-side .cm-section-heading>div{min-width:0}
-.movie-form-modal .dct-scan-side .cm-section-heading b{font-size:13px}
-.movie-form-modal .dct-scan-side .cm-section-heading small{font-size:10px;line-height:1.35}
-.movie-form-modal .dct-scan-side .dct-scan-action{width:100%;min-height:46px!important;font-size:11px!important;font-weight:800!important}
-.movie-form-modal .dct-scan-side #dct-ticket-status{font-size:10px;line-height:1.35}
-@media(max-width:360px){.movie-form-modal .dct-ticket-workspace{grid-template-columns:104px minmax(0,1fr);gap:8px;padding:9px!important}.movie-form-modal .dct-poster-side{padding:8px 5px}.movie-form-modal .dct-visible-poster .relative{width:86px!important;height:124px!important}.movie-form-modal .dct-poster-side .dct-poster-actions button{font-size:9px!important}}
-
-.movie-form-modal .dct-scan-section{padding:15px!important;border:1px solid rgba(180,160,255,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(125,93,190,.13),rgba(255,255,255,.025))!important}
-.movie-form-modal .dct-scan-action{min-height:50px!important;font-size:12px!important;font-weight:800!important}
-.movie-form-modal .dct-poster-tools{width:100%;margin-top:3px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));overflow:hidden}
-.movie-form-modal .dct-poster-tools>summary{min-height:76px;padding:14px 17px;display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;color:#f6e8d2}
-.movie-form-modal .dct-poster-tools>summary::-webkit-details-marker{display:none}
-.movie-form-modal .dct-poster-tools>summary>.material-symbols-outlined:first-child{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#f59e0b20;color:#ffc174;font-size:21px}
-.movie-form-modal .dct-poster-tools>summary>span:nth-child(2){flex:1;min-width:0}
-.movie-form-modal .dct-poster-tools summary b{display:block;font-size:13px;color:#fff}
-.movie-form-modal .dct-poster-tools summary small{display:block;margin-top:3px;font-size:10px;color:#ffffff78}
-.movie-form-modal .dct-poster-chevron{color:#e8bd83;transition:transform .2s}
-.movie-form-modal .dct-poster-tools[open] .dct-poster-chevron{transform:rotate(180deg)}
-.movie-form-modal .dct-poster-panel{padding:0 15px 16px;border-top:1px solid #ffffff14}
-.movie-form-modal .dct-poster-preview-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:15px 0 12px}
-.movie-form-modal .dct-poster-preview-wrap .cm-mini-label{align-self:center}
-.movie-form-modal .dct-poster-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.movie-form-modal .dct-poster-actions button{min-height:44px!important}
-.movie-form-modal .dct-poster-panel>.cm-art-note{justify-content:center;margin:11px 0 0}
+.movie-form-modal .cm-art-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:11px;width:100%}
+.movie-form-modal .cm-poster-card,.movie-form-modal .cm-art-tools{min-width:0;position:relative;overflow:hidden;border-radius:20px;border:1px solid #ffffff1d;background:linear-gradient(145deg,#ffffff12,#ffffff05);box-shadow:inset 0 1px 0 #ffffff17,0 10px 24px #0004}
+.movie-form-modal .cm-poster-card{padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.movie-form-modal .cm-poster-card .cm-mini-label{align-self:flex-start}
+.movie-form-modal .cm-poster-card #pv{width:100%;display:flex;justify-content:center;padding:0!important}
+.movie-form-modal .cm-poster-card #pv>div{width:100px!important;height:145px!important;border-radius:13px!important;border:1px solid #ffffff38!important;overflow:hidden;box-shadow:0 12px 26px #0008,0 0 18px #f59e0b18!important}
+.movie-form-modal .cm-poster-card #pv img{width:100%;height:100%;object-fit:cover}
+.movie-form-modal .cm-art-tools{padding:13px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.movie-form-modal .cm-art-tools .cm-art-symbol{font-size:22px;color:#fbbf54}
+.movie-form-modal .cm-art-tools h3{margin:5px 0 3px;color:#fff;font-size:13px;letter-spacing:0;text-transform:none}
+.movie-form-modal .cm-art-tools p{margin:0;color:#ffffff75;font-size:10px;line-height:1.45}
+.movie-form-modal .cm-art-tools .dct-scan-action{min-height:42px!important;font-size:10px!important;font-weight:800!important}
+.movie-form-modal .cm-art-tools #dct-ticket-status{align-items:flex-start;line-height:1.4}
+.movie-form-modal .cm-art-tools #dct-ticket-status span{flex:none}
+.movie-form-modal .cm-poster-card .cm-art-button,.movie-form-modal .cm-art-tools .cm-secondary-button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;padding:7px 8px;border-radius:12px;color:#ffdbab;background:#f59e0b17;border:1px solid #fbbf2438;font-size:10px;font-weight:700}
+.movie-form-modal .cm-poster-card .cm-art-button span,.movie-form-modal .cm-art-tools .cm-secondary-button span{font-size:15px}
+@media(max-width:380px){.movie-form-modal .cm-art-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:8px}.movie-form-modal .cm-poster-card{padding:8px}.movie-form-modal .cm-art-tools{padding:10px;gap:9px}.movie-form-modal .cm-poster-card #pv>div{width:88px!important;height:128px!important}}
 </style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
@@ -1711,21 +1695,25 @@ md.innerHTML=`
     <div id="rs" class="cm-results"></div>
   </section>
 
-  <section class="cm-block dct-ticket-workspace">
-    <div class="dct-poster-side">
-      <div class="cm-mini-label">MOVIE POSTER PREVIEW</div>
-      <div class="dct-visible-poster" id="pv"></div>
-      <div class="dct-poster-actions">
+  <section class="cm-block">
+    <div class="cm-art-grid">
+      <div class="cm-poster-card">
+        <div class="cm-mini-label">OFFICIAL ARTWORK</div>
+        <div id="pv"></div>
         <button type="button" id="choose-poster" class="cm-art-button"><span class="material-symbols-outlined">photo_camera</span> Choose Poster</button>
-        <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find Poster</button>
         <input type="file" id="pf" accept="image/*" class="cm-file-input">
       </div>
-    </div>
-    <div class="dct-scan-side">
-      <div class="cm-section-heading"><span class="material-symbols-outlined">document_scanner</span><div><b>Scan Cinema Ticket</b><small>Upload a ticket image or PDF to autofill details</small></div></div>
-      <button type="button" id="dct-ticket-scan" class="cm-secondary-button dct-scan-action"><span class="material-symbols-outlined">upload_file</span> Upload Ticket / Scan Now</button>
-      <input type="file" id="dct-ticket-file" accept="image/*,.pdf,application/pdf" class="cm-file-input">
-      <div id="dct-ticket-status" class="cm-art-note" aria-live="polite"><span class="material-symbols-outlined">auto_awesome</span> Supports ticket screenshots, photos and PDFs</div>
+      <div class="cm-art-tools">
+        <div>
+          <span class="material-symbols-outlined cm-art-symbol">document_scanner</span>
+          <h3>Scan Cinema Ticket</h3>
+          <p>Upload a ticket image or PDF to automatically fill your screening details.</p>
+        </div>
+        <button type="button" id="dct-ticket-scan" class="cm-secondary-button dct-scan-action"><span class="material-symbols-outlined">upload_file</span> Upload Ticket / Scan Now</button>
+        <input type="file" id="dct-ticket-file" accept="image/*,.pdf,application/pdf" class="cm-file-input">
+        <div id="dct-ticket-status" class="cm-art-note" aria-live="polite"><span class="material-symbols-outlined">auto_awesome</span> Supports ticket screenshots, photos and PDFs</div>
+        <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find Poster Online</button>
+      </div>
     </div>
   </section>
 
