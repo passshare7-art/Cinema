@@ -1823,8 +1823,8 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   var lines=t.split(/\r?\n/).map(clean).filter(Boolean),all=lines.join('\n'),out={};
   var platformRules=[
    ['BookMyShow',/bookmyshow|\bbms\b|m-ticket/i],
-   ['PVR',/\bpvr\b/i],['INOX',/\binox\b/i],['Cinepolis',/cinepolis/i],
-   ['Paytm',/\bpaytm\b/i],['District',/\bdistrict\b/i],['TicketNew',/ticketnew/i],
+   ['BookMyShow',/book\s*my\s*show|bookmyshow|\bbms\b/i],['PVR',/\bpvr\b/i],['INOX',/\binox\b/i],['Cinepolis',/cinepolis/i],
+   ['Paytm',/\bpaytm(?:\s*movies)?\b/i],['District',/\bdistrict/i],['TicketNew',/ticket\s*new/i],
    ['Other',/./]
   ];
   out.platform='Other';
@@ -1855,8 +1855,8 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   var venue=lines.find(function(l){return venuePatterns.test(l)&&!/(ticket|booking|cinema format|booking id)/i.test(l)});
   if(!venue&&out.platform==='BookMyShow')venue=lines.find(function(l){return /^[A-Z0-9][A-Za-z0-9 &'().-]{1,40}:\s*[A-Z0-9]/.test(l)&&!/(booking|ticket|screen|audi|class|seat|confirmation|payment|transaction)/i.test(l)});
   if(venue)out.cinema=venue.slice(0,100);
-  var fm=all.match(/\b(IMAX(?:\s*3D)?|4DX|DOLBY(?:\s*(?:ATMOS|CINEMA))?|SCREENX|ICE|3D|2D|RECLINER|LUXE|LASER|ONYX|MX4D)\b/i);
-  if(fm){var f=fm[1].toUpperCase();out.format=/imax/.test(f)?'IMAX':/4dx|mx4d/.test(f)?'4DX':/dolby/.test(f)?'Dolby':/recliner|luxe/.test(f)?'Recliner':/3d|screenx|ice|laser|onyx/.test(f)?'Premium':'Standard'}
+  var formatText=all.replace(/\bI\s*MAX\b/ig,'IMAX').replace(/\b4\s*DX\b/ig,'4DX').replace(/\bRECLINER\s*SEATS?\b/ig,'RECLINER');var fm=formatText.match(/\b(IMAX|4DX|MX4D|DOLBY(?:\s*(?:ATMOS|CINEMA|VISION))?|SCREEN\s*X|SCREENX|ICE|3D|2D|RECLINER|LUXE|LASER|ONYX|D-?BOX)\b/i);
+  if(fm){var f=fm[1].toUpperCase();out.format=/imax/.test(f)?'IMAX':/4dx|mx4d/.test(f)?'4DX':/dolby/.test(f)?'Dolby':/recliner|luxe/.test(f)?'Recliner':/3d|screen\s*x|ice|laser|onyx|d-?box/.test(f)?'Premium':'Standard'}
   var date=all.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/)||all.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
   if(date){var y,m,d;if(date[1].length===4){y=+date[1];m=+date[2];d=+date[3]}else{d=+date[1];m=+date[2];y=+date[3]}if(m>=1&&m<=12&&d>=1&&d<=31)out.date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
   var months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
