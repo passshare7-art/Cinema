@@ -78,6 +78,8 @@ class MainActivity : Activity() {
 
         registerUpdateReceiver()
         configureWebView()
+        // Remove the previous hosted page from WebView cache so the app loads the latest site.
+        webView.clearCache(true)
         if (savedInstanceState == null) {
             webView.loadUrl(siteUrl)
         } else {
