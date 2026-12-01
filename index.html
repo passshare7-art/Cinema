@@ -1331,6 +1331,14 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 @keyframes di-reveal{to{--r:75vmax}}@keyframes di-fade{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#dct-intro{display:none!important}}
 </style>
+<style id="dct-universal-ticket-scanner">
+.movie-form-modal #dct-ticket-scan{background:linear-gradient(110deg,rgba(165,119,255,.2),rgba(105,165,255,.15))!important;border-color:rgba(190,160,255,.4)!important;color:#e5d6ff!important;min-height:42px!important}
+.movie-form-modal #dct-ticket-status{min-height:28px!important;line-height:1.45!important;align-items:flex-start!important}
+.movie-form-modal .dct-ticket-extra-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.movie-form-modal .dct-ticket-extra .cm-control{width:100%;min-width:0}
+.movie-form-modal .dct-ticket-extra{padding-top:3px}
+@media(max-width:360px){.movie-form-modal .dct-ticket-extra-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
 
@@ -1676,6 +1684,9 @@ md.innerHTML=`
     </div>
     <div class="cm-art-tools">
       <div><span class="cm-art-symbol material-symbols-outlined">collections_bookmark</span><h3>Artwork &amp; Archive</h3><p>Keep the right poster with this cinema diary entry.</p></div>
+      <button type="button" id="dct-ticket-scan" class="cm-secondary-button"><span class="material-symbols-outlined">document_scanner</span> Scan cinema ticket</button>
+      <input type="file" id="dct-ticket-file" accept="image/*,.pdf,application/pdf" class="cm-file-input">
+      <div id="dct-ticket-status" class="cm-art-note" aria-live="polite"><span class="material-symbols-outlined">auto_awesome</span> Import a ticket image or PDF to autofill details</div>
       <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find poster online</button>
       <input type="file" id="pf" accept="image/*" class="cm-file-input">
       <div class="cm-art-note"><span class="material-symbols-outlined">verified</span> Poster preview updates instantly</div>
@@ -1738,6 +1749,8 @@ md.innerHTML=`
   <p class="cm-private"><span class="material-symbols-outlined">lock</span> Saved privately to your DCT Cinema diary</p>
 </form>`;
 document.body.appendChild(md);function q(x){return $(x,md)}function close(){md.remove()}
+var cinemaBlock=q('#ci').closest('.cm-block');
+cinemaBlock.insertAdjacentHTML('afterend','<section class="cm-block dct-ticket-extra"><div class="cm-section-heading"><span class="material-symbols-outlined">event_seat</span><div><b>Ticket Details</b><small>Automatically read from your ticket, editable anytime</small></div></div><div class="dct-ticket-extra-grid"><div><label class="cm-label" for="dct-show-time">Show Time</label><input class="cm-control" id="dct-show-time" type="time" value="'+esc(v&&v.time||'')+'"></div><div><label class="cm-label" for="dct-seats">Seat(s)</label><input class="cm-control" id="dct-seats" type="text" maxlength="80" placeholder="e.g. G12, G13" value="'+esc(v&&v.seats||'')+'"></div></div><label class="cm-label" for="dct-booking-id">Booking ID / Reference</label><input class="cm-control" id="dct-booking-id" type="text" maxlength="100" placeholder="Optional booking reference" value="'+esc(v&&v.bookingId||'')+'"><input type="hidden" id="dct-ticket-platform" value="'+esc(v&&v.ticketPlatform||'')+'"></section>');
 function pv(){q('#pv').innerHTML='<div class="relative w-28 h-36 rounded-xl overflow-hidden bg-surface-container-highest shadow-lg">'+(img?'<img src="'+esc(img)+'" class="w-full h-full object-cover" alt="Poster">':'<div class="w-full h-full flex items-center justify-center" style="background:linear-gradient(150deg,#49366b,#151b30)"><span class="material-symbols-outlined text-primary text-4xl">movie_filter</span></div>')+'</div>'}
 function calc(){var o=parseFloat(q('#op').value)||0,p=parseFloat(q('#ds').value)||0;q('#fa').textContent=inr(Math.min(p,o));q('#fs').textContent=inr(Math.max(o-p,0));q('#ticket-saved').textContent=inr(Math.max(o-p,0))}
 var tm;
@@ -1755,7 +1768,7 @@ md.querySelectorAll('[data-cinema]').forEach(function(b){b.onclick=function(){q(
 q('#fp').onclick=function(){window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent((q('#ti').value||'')+' movie poster'),'_blank','noopener')};q('#pf').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=180;c.height=Math.round(im.height*180/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.72);pv()};im.src=r.result};r.readAsDataURL(f)};md.onclick=function(e){if(e.target===md)close()};
 md.querySelector('form').onsubmit=function(e){e.preventDefault();var t=q('#ti').value.trim(),dt=q('#dt').value,o=parseFloat(q('#op').value),d=parseFloat(q('#ds').value||'0');
 var bad=!t?'Enter the movie name.':!dt?'Pick the date.':!(o>=0)?'Enter the original ticket price.':!(d>=0)?'Enter the actual amount paid.':d>o?'Actual paid cannot be more than the original ticket price.':'';if(bad){q('#er').textContent=bad;return}
-var m=v||{id:Date.now()},changed=v&&v.title.toLowerCase()!==t.toLowerCase();m.title=t;m.date=dt;m.fmt=q('#fm').value;m.cin=q('#ci').value.trim();m.rating=q('#rt').value===''?null:Number(q('#rt').value);m.masterpiece=q('#mp').value==='1';m.price=Math.round(d*100)/100;m.disc=Math.round((o-d)*100)/100;m.img=img||null;
+var m=v||{id:Date.now()},changed=v&&v.title.toLowerCase()!==t.toLowerCase();m.title=t;m.date=dt;m.fmt=q('#fm').value;m.cin=q('#ci').value.trim();m.rating=q('#rt').value===''?null:Number(q('#rt').value);m.masterpiece=q('#mp').value==='1';m.price=Math.round(d*100)/100;m.disc=Math.round((o-d)*100)/100;m.img=img||null;m.time=q('#dct-show-time').value||'';m.seats=q('#dct-seats').value.trim();m.bookingId=q('#dct-booking-id').value.trim();m.ticketPlatform=q('#dct-ticket-platform').value||'';
 var g=q('#gn').value;if(g)m.g=g;else if(changed||!v){m.g=null}if(changed&&!m.img){m.c1=m.c2=m.em=m.tg=null}
 if(!v)movies.push(m);sv();push(m);close();period=dt.slice(0,7);view='home';render();toast(col?'Saved ✓':'Saved on this device ✓');}}
 function detect(list){if(!list.length)return;var seen={},titles=[];list.forEach(function(m){var k=m.title.toLowerCase();if(!seen[k]){seen[k]=1;titles.push(m.title)}});
@@ -1777,6 +1790,62 @@ if(q('#si'))q('#si').onclick=function(){var e=q('#em').value.trim(),p=q('#pw').v
 $('#imb').onclick=function(){$('#im').click()};
 $('#im').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var j;try{j=JSON.parse(t)}catch(x){return toast('Not a valid backup file',1)}if(!j||!Array.isArray(j.visits))return toast('Not a DCT backup',1);var have={},n=0;function k(m){return[m.title,m.date,m.price,m.disc].join('|')}movies.forEach(function(m){have[k(m)]=1});
 for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\d{2}-\d{2}$/.test(m.date)||!(m.price>=0)||!(m.disc>=0))return toast('Row '+(i+1)+' is invalid. Nothing imported.',1);if(!have[k(m)]){have[k(m)]=1;m.id=Date.now()+i;movies.push(m);push(m);n++}}sv();render();toast('Imported '+n+' movies')})};
+
+// DCT Universal Ticket Scanner — OCR only proposes values; user reviews before saving.
+(function(){
+ function loadScript(src){return new Promise(function(resolve,reject){var s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s)})}
+ function clean(s){return String(s||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').trim()}
+ function extractTicketText(t){
+  var lines=t.split(/\r?\n/).map(clean).filter(Boolean),all=lines.join('\n'),out={};
+  var platform=/bookmyshow/i.test(all)?'BookMyShow':/\bpvr\b/i.test(all)?'PVR':/\binox\b/i.test(all)?'INOX':/cinepolis/i.test(all)?'Cinepolis':/paytm/i.test(all)?'Paytm':'Other';
+  out.platform=platform;
+  var titlePatterns=[/(?:movie|film)\s*(?:name|title)?\s*[:\-]\s*([^\n|]{2,90})/i,/(?:now showing|booking for|ticket for)\s*[:\-]?\s*([^\n|]{2,90})/i];
+  for(var i=0;i<titlePatterns.length;i++){var mt=all.match(titlePatterns[i]);if(mt){out.title=clean(mt[1]).replace(/\s{2,}/g,' ');break}}
+  var venue=lines.find(function(l){return /(?:PVR|INOX|Cinepolis|Cinemax|Miraj|Rajhans|MovieTime|Fun Cinemas|Carnival|Mukta|Gold Cinema|Wave Cinemas)/i.test(l)&&!/(ticket|booking|cinema format)/i.test(l)});
+  if(venue)out.cinema=venue.slice(0,100);
+  var fm=all.match(/\b(IMAX\s*3D|IMAX|4DX|DOLBY\s*(?:ATMOS|CINEMA)?|SCREENX|ICE|3D|2D|RECLINER|LUXE|LASER)\b/i);
+  if(fm)out.format=/imax/i.test(fm[1])?'IMAX':/4dx/i.test(fm[1])?'4DX':/dolby/i.test(fm[1])?'Dolby':/recliner|luxe/i.test(fm[1])?'Recliner':/3d/i.test(fm[1])?'Premium':'Standard';
+  var date=all.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/)||all.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
+  if(date){var y,m,d;if(date[1].length===4){y=+date[1];m=+date[2];d=+date[3]}else{d=+date[1];m=+date[2];y=+date[3]}if(m>=1&&m<=12&&d>=1&&d<=31)out.date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+  if(!out.date){var named=all.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b/i);if(named){var months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];var ix=months.indexOf(named[2].slice(0,3).toLowerCase());if(ix>=0)out.date=named[3]+'-'+String(ix+1).padStart(2,'0')+'-'+String(+named[1]).padStart(2,'0')}}
+  var tm=all.match(/\b(?:show\s*time|time|start)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)\b/i)||all.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i);
+  if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;out.time=String(hh).padStart(2,'0')+':'+p[2]}}
+  var seat=all.match(/(?:seat(?:s)?|seats? no\.?)\s*[:\-]\s*([A-Z0-9,\s-]{1,45})/i);if(seat)out.seats=clean(seat[1]).split(/\n|booking|ticket/i)[0].slice(0,80);
+  var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*id|transaction\s*id)\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);if(bid)out.bookingId=bid[1];
+  var amounts=[],rx=/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/gi,am;while((am=rx.exec(all))!==null){var n=Number(am[1].replace(/,/g,''));if(isFinite(n)&&n>0)amounts.push(n)}
+  var paid=all.match(/(?:total\s*(?:amount\s*)?(?:paid|payable)|amount\s*paid|grand\s*total|paid)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  if(paid)out.paid=Number(paid[1].replace(/,/g,''));else if(amounts.length)out.paid=Math.max.apply(Math,amounts);
+  return out
+ }
+ function setVal(sel,val){var el=$(sel);if(!el||val==null||val==='')return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+ function status(msg,bad){var el=$('#dct-ticket-status');if(el){el.innerHTML='<span class="material-symbols-outlined">'+(bad?'error':'auto_awesome')+'</span> '+esc(msg);el.style.color=bad?'#ff9e9e':'#b9d9c7'}}
+ async function pdfPages(file){if(!window.pdfjsLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';var doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,parts=[];for(var n=1;n<=Math.min(doc.numPages,2);n++){var page=await doc.getPage(n),vp=page.getViewport({scale:1.7}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:ctx,viewport:vp}).promise;parts.push(canvas)}return parts}
+ async function readFile(file){
+  if(!file)return;if(file.size>15*1024*1024){status('Please use a ticket file smaller than 15 MB.',true);return}
+  status('Reading ticket…');try{
+   var sources;if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){sources=await pdfPages(file)}else{sources=[file]}
+   if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+   var worker=await Tesseract.createWorker('eng');var textParts=[];
+   for(var i=0;i<sources.length;i++){var result=await worker.recognize(sources[i]);textParts.push(result.data.text||'')}
+   await worker.terminate();var parsed=extractTicketText(textParts.join('\n'));
+   if(parsed.title)setVal('#ti',parsed.title);
+   if(parsed.cinema)setVal('#ci',parsed.cinema);
+   if(parsed.date)setVal('#dt',parsed.date);
+   if(parsed.time)setVal('#dct-show-time',parsed.time);
+   if(parsed.seats)setVal('#dct-seats',parsed.seats);
+   if(parsed.bookingId)setVal('#dct-booking-id',parsed.bookingId);
+   if(parsed.platform)setVal('#dct-ticket-platform',parsed.platform);
+   if(parsed.format){var b=$('#format-options [data-format="'+parsed.format+'"]');if(b)b.click()}
+   if(parsed.paid!=null){setVal('#ds',parsed.paid);var original=$('#op');if(original&&(!original.value||Number(original.value)<parsed.paid))setVal('#op',parsed.paid)}
+   if($('#ti').value.trim().length>1){$('#ti').dispatchEvent(new Event('input',{bubbles:true}))}
+   var found=Object.keys(parsed).filter(function(k){return parsed[k]!=null&&parsed[k]!==''}).length;
+   if(found)status('Detected '+found+' details from '+(parsed.platform||'your ticket')+'. Review everything, then save.');
+   else status('Text was read, but no reliable fields were detected. You can still fill the form manually.',true);
+  }catch(e){status('Could not scan this file. Try a clearer screenshot or PDF.',true);console.error('DCT ticket scan',e)}
+ }
+ document.addEventListener('click',function(e){if(e.target.closest('#dct-ticket-scan')){$('#dct-ticket-file').click()}});
+ document.addEventListener('change',function(e){if(e.target&&e.target.id==='dct-ticket-file'){readFile(e.target.files&&e.target.files[0]);e.target.value=''}});
+})();
 ld();render();sbInit().catch(function(){});
 </script><script>
 (function(){
