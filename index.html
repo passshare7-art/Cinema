@@ -1648,7 +1648,7 @@ else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;if(m.releaseEntry){var rm={
 function form(v){
 var img=v?v.img||null:null,md=document.createElement('div'),cin=[],seenCinema={};
 movies.forEach(function(m){if(m.cin&&!seenCinema[m.cin]){seenCinema[m.cin]=1;cin.push(m.cin)}});
-md.className='mod';
+md.className='mod movie-form-modal';
 md.innerHTML='<form class="sheet flex flex-col gap-space-lg" novalidate>'+
 '<div class="flex flex-col items-center gap-2"><div class="w-12 h-1.5 rounded-full bg-on-surface-variant/20"></div><div class="w-full flex items-center justify-between pt-1"><div><p class="font-label-sm text-label-sm text-primary uppercase tracking-widest">DCT CINEMA</p><h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">'+(v?'Edit Screening':'Log Theatrical Screening')+'</h2></div><button type="button" class="g-btn" id="x"><span class="material-symbols-outlined text-[16px]">close</span>Close</button></div></div>'+
 '<div id="pv" class="w-full flex justify-center"></div>'+
@@ -2352,5 +2352,108 @@ body.dct-home-view #main{padding-bottom:4px!important}
 #main .home-swipe-page [data-month-select]:active{transform:scale(.985)!important;border-color:rgba(165,243,252,.38)!important;box-shadow:0 5px 16px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.17)!important}
 #main .home-swipe-page [data-month-select]:focus-visible{outline:2px solid rgba(165,243,252,.75)!important;outline-offset:3px!important}
 @media(hover:hover){#main .home-swipe-page [data-month-select]:hover{transform:translateY(-2px)!important;border-color:rgba(165,243,252,.32)!important;box-shadow:0 14px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.18)!important}}
+
+/* DCT CINEMA — premium Add Movie experience */
+.movie-form-modal{background:radial-gradient(ellipse at 50% 100%,rgba(125,91,210,.18),transparent 58%),rgba(3,5,14,.72)!important}
+.movie-form-modal .sheet{
+ position:relative!important;isolation:isolate!important;gap:22px!important;
+ background:linear-gradient(155deg,rgba(34,39,65,.97) 0%,rgba(18,23,43,.98) 48%,rgba(12,17,33,.99) 100%)!important;
+ border:1px solid rgba(226,213,255,.23)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.19),0 -22px 80px rgba(0,0,0,.58),0 0 55px rgba(145,105,255,.12)!important;
+}
+.movie-form-modal .sheet:before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;top:-100px;right:-90px;width:250px;height:250px;border-radius:50%;
+ background:radial-gradient(circle,rgba(177,126,255,.2),rgba(111,157,255,.08) 42%,transparent 72%);filter:blur(8px)
+}
+.movie-form-modal .sheet:after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;left:-110px;top:38%;width:230px;height:230px;border-radius:50%;
+ background:radial-gradient(circle,rgba(96,180,255,.09),transparent 70%);filter:blur(12px)
+}
+.movie-form-modal .sheet>form, .movie-form-modal .sheet>div{position:relative}
+.movie-form-modal .sheet form{gap:20px!important}
+.movie-form-modal .sheet form>div:first-child{padding:3px 0 8px!important}
+.movie-form-modal .sheet form>div:first-child>div:first-child{width:100%;padding:4px 0 14px;border-bottom:1px solid rgba(226,213,255,.12)}
+.movie-form-modal .sheet form>div:first-child p{
+ color:#c8a7ff!important;letter-spacing:.22em!important;font-size:10px!important;font-weight:800!important
+}
+.movie-form-modal .sheet form>div:first-child h2{
+ font-size:25px!important;line-height:1.2!important;letter-spacing:-.035em!important;
+ background:linear-gradient(100deg,#fff 0%,#e9dcff 52%,#b9d8ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important
+}
+.movie-form-modal .sheet form>div:first-child .g-btn{
+ width:40px;min-width:40px;height:40px;padding:0!important;border-radius:14px!important;
+ background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.16)!important;font-size:0!important
+}
+.movie-form-modal #pv{padding:2px 0 8px}
+.movie-form-modal #pv>div{
+ width:112px!important;height:158px!important;border-radius:19px!important;
+ border:1px solid rgba(229,216,255,.25);box-shadow:0 15px 38px rgba(0,0,0,.38),0 0 24px rgba(163,116,255,.16)!important
+}
+.movie-form-modal #pv img{object-fit:cover}
+.movie-form-modal .g-field{gap:8px!important}
+.movie-form-modal .g-label{
+ color:#cbbbe3!important;font-size:10px!important;letter-spacing:.13em!important;font-weight:800!important
+}
+.movie-form-modal .g-input{
+ min-height:49px!important;padding:13px 15px!important;border-radius:15px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.035))!important;
+ border:1px solid rgba(216,205,244,.16)!important;color:#f5f1ff!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 5px 16px rgba(0,0,0,.09)!important;
+ transition:border-color .2s ease,box-shadow .2s ease,background .2s ease!important
+}
+.movie-form-modal .g-input::placeholder{color:rgba(211,205,229,.42)!important}
+.movie-form-modal .g-input:focus{
+ border-color:rgba(195,153,255,.75)!important;background:rgba(115,85,163,.16)!important;
+ box-shadow:0 0 0 3px rgba(174,126,255,.13),0 0 22px rgba(160,112,255,.09)!important
+}
+.movie-form-modal select.g-input{color-scheme:dark}
+.movie-form-modal .g-btn{
+ background:rgba(151,125,207,.12)!important;border:1px solid rgba(203,177,255,.2)!important;
+ color:#e9ddff!important;border-radius:13px!important;padding:10px 13px!important
+}
+.movie-form-modal .g-btn:active{transform:scale(.97)}
+.movie-form-modal #rs{overflow:hidden;border-radius:15px}
+.movie-form-modal .res{padding:9px!important;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);margin-top:7px}
+.movie-form-modal .res img{width:42px!important;height:58px!important;border-radius:8px!important;object-fit:cover}
+.movie-form-modal #star-container{
+ padding:12px 10px;border-radius:16px;background:rgba(255,255,255,.035);
+ border:1px solid rgba(224,210,255,.1);gap:13px!important
+}
+.movie-form-modal .g-rating-star{font-size:30px!important;color:rgba(211,198,233,.35)!important;transition:transform .18s ease,color .18s ease,filter .18s ease}
+.movie-form-modal .g-rating-star.selected{color:#ffd77d!important;filter:drop-shadow(0 0 8px rgba(255,204,104,.35))}
+.movie-form-modal #rating-val{color:#ffdc91!important}
+.movie-form-modal #masterpiece-switch{box-shadow:inset 0 1px 2px rgba(0,0,0,.28)}
+.movie-form-modal .sheet form>div:has(>#masterpiece-switch){
+ background:linear-gradient(120deg,rgba(210,172,255,.105),rgba(255,255,255,.035))!important;
+ border:1px solid rgba(205,177,255,.19);border-radius:19px!important;padding:15px!important
+}
+.movie-form-modal .sheet form>div:has(>#masterpiece-switch) p:first-child{letter-spacing:-.01em}
+.movie-form-modal .sheet form>div:has(>#fa){
+ background:linear-gradient(120deg,rgba(145,108,220,.17),rgba(255,255,255,.045))!important;
+ border:1px solid rgba(196,164,255,.2);border-radius:19px!important;padding:16px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07)
+}
+.movie-form-modal #fa{font-variant-numeric:tabular-nums}
+.movie-form-modal #fs{font-variant-numeric:tabular-nums}
+.movie-form-modal button[type="submit"]{
+ min-height:56px!important;border-radius:17px!important;letter-spacing:.01em!important;
+ background:linear-gradient(105deg,#a66bff 0%,#d2a6ff 48%,#9ccaff 100%)!important;
+ color:#24143e!important;border:1px solid rgba(255,255,255,.36)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 28px rgba(151,105,255,.32)!important;
+ transition:transform .18s ease,filter .18s ease!important
+}
+.movie-form-modal button[type="submit"]:active{transform:scale(.985);filter:brightness(.96)}
+.movie-form-modal details{
+ border:1px solid rgba(220,205,250,.14)!important;border-radius:16px!important;background:rgba(255,255,255,.035)!important
+}
+.movie-form-modal details summary{padding:2px;color:#cdbbe8!important}
+.movie-form-modal .err{padding:0 3px}
+@media(min-width:600px){
+ .movie-form-modal{align-items:center!important;padding:20px!important}
+ .movie-form-modal .sheet{border-radius:30px!important;max-height:90dvh!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .movie-form-modal .g-input,.movie-form-modal .g-rating-star,.movie-form-modal button[type="submit"]{transition:none!important}
+}
 </style>
 </body></html>
