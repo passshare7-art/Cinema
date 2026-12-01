@@ -1340,6 +1340,22 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 @media(max-width:360px){.movie-form-modal .dct-ticket-extra-grid{grid-template-columns:1fr}}
 </style>
 <style id="dct-ticket-poster-layout">
+.movie-form-modal .dct-ticket-workspace{display:grid;grid-template-columns:minmax(112px,.82fr) minmax(0,1.18fr);gap:13px;align-items:stretch;padding:13px!important;border:1px solid rgba(180,160,255,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(125,93,190,.13),rgba(255,255,255,.025))!important}
+.movie-form-modal .dct-poster-side{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 8px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(0,0,0,.16)}
+.movie-form-modal .dct-poster-side>.cm-mini-label{text-align:center;font-size:9px;letter-spacing:.08em}
+.movie-form-modal .dct-visible-poster{display:flex;justify-content:center;width:100%;min-height:142px}
+.movie-form-modal .dct-visible-poster .relative{width:100px!important;height:142px!important}
+.movie-form-modal .dct-poster-side .dct-poster-actions{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
+.movie-form-modal .dct-poster-side .dct-poster-actions button{min-height:36px!important;padding:6px!important;font-size:10px!important}
+.movie-form-modal .dct-scan-side{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:9px}
+.movie-form-modal .dct-scan-side .cm-section-heading{align-items:flex-start}
+.movie-form-modal .dct-scan-side .cm-section-heading>div{min-width:0}
+.movie-form-modal .dct-scan-side .cm-section-heading b{font-size:13px}
+.movie-form-modal .dct-scan-side .cm-section-heading small{font-size:10px;line-height:1.35}
+.movie-form-modal .dct-scan-side .dct-scan-action{width:100%;min-height:46px!important;font-size:11px!important;font-weight:800!important}
+.movie-form-modal .dct-scan-side #dct-ticket-status{font-size:10px;line-height:1.35}
+@media(max-width:360px){.movie-form-modal .dct-ticket-workspace{grid-template-columns:104px minmax(0,1fr);gap:8px;padding:9px!important}.movie-form-modal .dct-poster-side{padding:8px 5px}.movie-form-modal .dct-visible-poster .relative{width:86px!important;height:124px!important}.movie-form-modal .dct-poster-side .dct-poster-actions button{font-size:9px!important}}
+
 .movie-form-modal .dct-scan-section{padding:15px!important;border:1px solid rgba(180,160,255,.2)!important;border-radius:21px!important;background:linear-gradient(145deg,rgba(125,93,190,.13),rgba(255,255,255,.025))!important}
 .movie-form-modal .dct-scan-action{min-height:50px!important;font-size:12px!important;font-weight:800!important}
 .movie-form-modal .dct-poster-tools{width:100%;margin-top:3px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));overflow:hidden}
@@ -1695,11 +1711,22 @@ md.innerHTML=`
     <div id="rs" class="cm-results"></div>
   </section>
 
-  <section class="cm-block dct-scan-section">
-    <div class="cm-section-heading"><span class="material-symbols-outlined">document_scanner</span><div><b>Scan Cinema Ticket</b><small>Upload a ticket image or PDF to autofill your screening details</small></div></div>
-    <button type="button" id="dct-ticket-scan" class="cm-secondary-button dct-scan-action"><span class="material-symbols-outlined">upload_file</span> Upload Ticket / Scan Now</button>
-    <input type="file" id="dct-ticket-file" accept="image/*,.pdf,application/pdf" class="cm-file-input">
-    <div id="dct-ticket-status" class="cm-art-note" aria-live="polite"><span class="material-symbols-outlined">auto_awesome</span> Supports ticket screenshots, photos and PDFs</div>
+  <section class="cm-block dct-ticket-workspace">
+    <div class="dct-poster-side">
+      <div class="cm-mini-label">MOVIE POSTER PREVIEW</div>
+      <div class="dct-visible-poster" id="pv"></div>
+      <div class="dct-poster-actions">
+        <button type="button" id="choose-poster" class="cm-art-button"><span class="material-symbols-outlined">photo_camera</span> Choose Poster</button>
+        <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find Poster</button>
+        <input type="file" id="pf" accept="image/*" class="cm-file-input">
+      </div>
+    </div>
+    <div class="dct-scan-side">
+      <div class="cm-section-heading"><span class="material-symbols-outlined">document_scanner</span><div><b>Scan Cinema Ticket</b><small>Upload a ticket image or PDF to autofill details</small></div></div>
+      <button type="button" id="dct-ticket-scan" class="cm-secondary-button dct-scan-action"><span class="material-symbols-outlined">upload_file</span> Upload Ticket / Scan Now</button>
+      <input type="file" id="dct-ticket-file" accept="image/*,.pdf,application/pdf" class="cm-file-input">
+      <div id="dct-ticket-status" class="cm-art-note" aria-live="polite"><span class="material-symbols-outlined">auto_awesome</span> Supports ticket screenshots, photos and PDFs</div>
+    </div>
   </section>
 
   <section class="cm-block">
@@ -1756,18 +1783,7 @@ md.innerHTML=`
   <div class="err cm-error" id="er"></div>
   <button type="submit" class="cm-submit"><span class="material-symbols-outlined">confirmation_number</span><span>${v?'Save Changes':'Log & Add Movie'}</span><span class="material-symbols-outlined">arrow_forward</span></button>
   <p class="cm-private"><span class="material-symbols-outlined">lock</span> Saved privately to your DCT Cinema diary</p>
-  <details class="dct-poster-tools">
-    <summary><span class="material-symbols-outlined">image</span><span><b>Poster Tools</b><small>Choose a poster or find one online</small></span><span class="material-symbols-outlined dct-poster-chevron">expand_more</span></summary>
-    <div class="dct-poster-panel">
-      <div class="dct-poster-preview-wrap"><div class="cm-mini-label">OFFICIAL ARTWORK</div><div id="pv" class="cm-poster-preview"></div></div>
-      <div class="dct-poster-actions">
-        <button type="button" id="choose-poster" class="cm-art-button"><span class="material-symbols-outlined">photo_camera</span> Choose Poster</button>
-        <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find Poster Online</button>
-        <input type="file" id="pf" accept="image/*" class="cm-file-input">
-      </div>
-      <p class="cm-art-note"><span class="material-symbols-outlined">verified</span> Poster tools stay hidden until you open this section.</p>
-    </div>
-  </details>
+
 </form>`;
 document.body.appendChild(md);function q(x){return $(x,md)}function close(){md.remove()}
 var cinemaBlock=q('#ci').closest('.cm-block');
