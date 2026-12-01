@@ -1415,7 +1415,7 @@ function cdel(id){if(!sb||!uid)return;sb.from('movies').delete().eq('id',id).the
 function pull(){setSync('Syncing…');sb.from('movies').select('id,data').then(function(r){if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}var cl=r.data.map(function(x){var d=x.data;d.id=x.id;return d}).filter(function(m){return!gone[m.id]}),ids={};cl.forEach(function(m){ids[m.id]=1});var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]});loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail)})}
 var sbInitPromise=null;
 function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(_e,se){var u=se&&se.user?se.user:null;if(u){if(uid!==u.id){uid=u.id;mail=u.email||'';setTimeout(pull,0)}}else{uid=null;mail='';setSync('Saved on this device (not signed in)')}});return sb})}
-var TMDB_KEY='c3054925e4a6b1b061cb78021b9a77f8';var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
+var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
 function sorted(a){return a.slice().sort(function(x,y){return y.date.localeCompare(x.date)||y.id-x.id})}
@@ -1592,27 +1592,26 @@ function watch(){
 }
 function watchNorm(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function resolveWatchDates(){
- var k=localStorage.getItem('tmdb_key')||TMDB_KEY;if(!k){watchLoading=false;return}
  watchLoading=true;
- var h={},base='https://api.themoviedb.org/3/search/movie?include_adult=false&query=';
- if(k.length>40)h.Authorization='Bearer '+k;
  var i=0;
  function next(){
   if(i>=WATCH_TITLES.length){watchLoading=false;watchResolved=true;if(view==='home')render();return}
   var batch=WATCH_TITLES.slice(i,i+4);i+=4;
-  Promise.all(batch.map(function(m){
-   var spec=WATCH_MATCH[m.title]||{q:m.title,match:[m.title]};if(!spec.year&&WATCH_YEARS[m.title])spec.year=WATCH_YEARS[m.title];var u=base+encodeURIComponent(spec.q);
-   if(spec.year)u+='&primary_release_year='+spec.year;
-   if(k.length<=40)u+='&api_key='+encodeURIComponent(k);
-   return fetch(u,{headers:h}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(j){
-    var a=j.results||[],wanted=(spec.match||[m.title]).map(watchNorm);
-    var hit=a.find(function(x){var names=[x.title,x.original_title].map(watchNorm);return names.some(function(n){return wanted.indexOf(n)>-1})&&(!spec.year||!x.release_date||x.release_date.slice(0,4)===String(spec.year))});
-    if(!hit)return;
-    m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null;m.genre_ids=hit.genre_ids||[]
-   }).catch(function(){})
-  })).then(function(){if(view==='home'){render()}setTimeout(next,120)})
+  sbInit().then(function(client){
+   return Promise.all(batch.map(function(m){
+    var spec=WATCH_MATCH[m.title]||{q:m.title,match:[m.title]};
+    if(!spec.year&&WATCH_YEARS[m.title])spec.year=WATCH_YEARS[m.title];
+    return client.functions.invoke('tmdb-search',{body:{query:spec.q,year:spec.year||undefined}}).then(function(resp){
+     if(resp.error)throw resp.error;
+     var a=(resp.data&&resp.data.results)||[],wanted=(spec.match||[m.title]).map(watchNorm);
+     var hit=a.find(function(x){var names=[x.title,x.original_title].map(watchNorm);return names.some(function(n){return wanted.indexOf(n)>-1})&&(!spec.year||!x.release_date||x.release_date.slice(0,4)===String(spec.year))});
+     if(!hit)return;
+     m.release_date=hit.release_date||null;m.year=hit.release_date?hit.release_date.slice(0,4):null;m.poster=hit.poster_path||null;m.genre_ids=hit.genre_ids||[];
+    }).catch(function(){});
+   }));
+  }).then(function(){if(view==='home')render();setTimeout(next,120)}).catch(function(){watchLoading=false;watchResolved=true;if(view==='home')render()});
  }
- next()
+ next();
 }
 
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
@@ -1780,9 +1779,8 @@ function pv(){q('#pv').innerHTML='<div class="relative w-28 h-36 rounded-xl over
 function calc(){var o=parseFloat(q('#op').value)||0,p=parseFloat(q('#ds').value)||0;q('#fa').textContent=inr(Math.min(p,o));q('#fs').textContent=inr(Math.max(o-p,0));q('#ticket-saved').textContent=inr(Math.max(o-p,0))}
 var tm;
 var autoPickTicketPoster=false;
-function search(){var t=q('#ti').value.trim(),r=q('#rs');if(t.length<2){r.innerHTML='';return}var k=localStorage.getItem('tmdb_key')||TMDB_KEY;if(!k){r.innerHTML='<p class="note">Tap ⚙️ Settings at the top and paste your key to get automatic posters.</p>';return}
-r.innerHTML='<p class="note">Searching…</p>';var h={},u='https://api.themoviedb.org/3/search/movie?include_adult=false&query='+encodeURIComponent(t);if(k.length>40)h.Authorization='Bearer '+k;else u+='&api_key='+encodeURIComponent(k);
-fetch(u,{headers:h}).then(function(x){if(x.status===401)throw new Error('TMDB rejected the key. Check it in ⚙️ Settings.');if(!x.ok)throw new Error('TMDB error '+x.status);return x.json()}).then(function(j){var a=j.results.slice(0,6);
+function search(){var t=q('#ti').value.trim(),r=q('#rs');if(t.length<2){r.innerHTML='';return}
+r.innerHTML='<p class="note">Searching…</p>';sbInit().then(function(client){return client.functions.invoke('tmdb-search',{body:{query:t}})}).then(function(resp){if(resp.error)throw new Error('Sign in to search the movie catalogue, then try again.');var j=resp.data||{},a=(j.results||[]).slice(0,6);
 r.innerHTML=a.length?a.map(function(x,i){return'<div class="res" data-i="'+i+'">'+(x.poster_path?'<img src="https://image.tmdb.org/t/p/w92'+x.poster_path+'" alt="">':'<div class="nop">?</div>')+'<div><b>'+esc(x.title)+'</b><div class="note">'+(x.release_date?x.release_date.slice(0,4):'Year n/a')+'</div></div></div>'}).join(''):'<p class="note">No movies found.</p>';
 r.onclick=function(e){var it=e.target.closest('.res');if(!it)return;var x=a[+it.dataset.i];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()};
 if(autoPickTicketPoster){autoPickTicketPoster=false;if(a.length){var wanted=q('#ti').value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),ranked=a.map(function(x){var name=String(x.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),score=name===wanted?1:(name.indexOf(wanted)>=0||wanted.indexOf(name)>=0?.82:0),wa=wanted.split(/\s+/).filter(Boolean),na=name.split(/\s+/).filter(Boolean),hit=wa.filter(function(w){return na.indexOf(w)>=0}).length;if(wa.length&&na.length)score=Math.max(score,(2*hit)/(wa.length+na.length));return{x:x,score:score}}).sort(function(x,y){return y.score-x.score});if(ranked[0]&&ranked[0].score>=.68){var x=ranked[0].x;q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}else{r.innerHTML='<p class="note">Several possible matches. Choose the correct film below to avoid attaching the wrong poster.</p>'+r.innerHTML}}}
