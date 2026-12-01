@@ -1899,13 +1899,32 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
  function setVal(sel,val){var el=$(sel);if(!el||val==null||val==='')return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
  function status(msg,bad){var el=$('#dct-ticket-status');if(el){el.innerHTML='<span class="material-symbols-outlined">'+(bad?'error':'auto_awesome')+'</span> '+esc(msg);el.style.color=bad?'#ff9e9e':'#b9d9c7'}}
  async function pdfPages(file){if(!window.pdfjsLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';var doc=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,parts=[];for(var n=1;n<=Math.min(doc.numPages,2);n++){var page=await doc.getPage(n),vp=page.getViewport({scale:1.7}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:ctx,viewport:vp}).promise;parts.push(canvas)}return parts}
+ async function prepareTicketImage(source){
+  var visual;
+  if(source instanceof HTMLCanvasElement){visual=source}
+  else{
+   var url=URL.createObjectURL(source);
+   try{visual=await new Promise(function(resolve,reject){var im=new Image();im.onload=function(){resolve(im)};im.onerror=reject;im.src=url})}
+   finally{URL.revokeObjectURL(url)}
+  }
+  var scale=Math.min(2.2,2600/Math.max(visual.width,visual.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(visual.width*scale));canvas.height=Math.max(1,Math.round(visual.height*scale));
+  var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.filter='grayscale(1) contrast(1.35)';ctx.drawImage(visual,0,0,canvas.width,canvas.height);ctx.filter='none';
+  return canvas;
+ }
  async function readFile(file){
-  if(!file)return;if(file.size>15*1024*1024){status('Please use a ticket file smaller than 15 MB.',true);return}
+  if(!file)return;if(file.size>20*1024*1024){status('Please use a ticket file smaller than 20 MB.',true);return}
   status('Reading ticket…');try{
    var sources;if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){sources=await pdfPages(file)}else{sources=[file]}
    if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
    var worker=await Tesseract.createWorker('eng');var textParts=[];
-   for(var i=0;i<sources.length;i++){var result=await worker.recognize(sources[i]);textParts.push(result.data.text||'')}
+   for(var i=0;i<sources.length;i++){
+    status('Reading ticket '+(i+1)+' of '+sources.length+'…');
+    var enhanced=await prepareTicketImage(sources[i]),result=await worker.recognize(enhanced),txt=result.data.text||'';
+    if(txt.replace(/\s/g,'').length<35){var retry=await worker.recognize(sources[i]);if((retry.data.text||'').length>txt.length)txt=retry.data.text}
+    textParts.push(txt);
+   }
    await worker.terminate();var parsed=extractTicketText(textParts.join('\n'));
    if(parsed.title)setVal('#ti',parsed.title);
    if(parsed.cinema)setVal('#ci',parsed.cinema);
