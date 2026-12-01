@@ -2334,4 +2334,23 @@ body.dct-home-view #main{padding-bottom:4px!important}
 </script>
 
 <style id="dct-home-month-year-swipe">#main .home-swipe{display:flex;width:100%;max-width:100%;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:0}#main .home-swipe::-webkit-scrollbar{display:none}#main .home-swipe-page{flex:0 0 100%;width:100%;min-width:100%;max-width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;align-self:flex-start}#main .home-swipe-page>div{width:100%;min-width:0}</style>
+
+<style id="dct-year-month-liquid-glass">
+/* Liquid iOS glass treatment for the 12 tappable month cards */
+#main .home-swipe-page [data-month-select]{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.15)!important;border-radius:22px!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 48%,rgba(116,130,190,.075))!important;
+ box-shadow:0 10px 26px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.13),inset 0 -1px 0 rgba(255,255,255,.035)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(175%)!important;backdrop-filter:blur(24px) saturate(175%)!important;
+ cursor:pointer!important;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease!important;
+}
+#main .home-swipe-page [data-month-select]::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(ellipse at 0% 0%,rgba(165,243,252,.105),transparent 58%),radial-gradient(ellipse at 100% 100%,rgba(196,181,253,.10),transparent 62%);
+}
+#main .home-swipe-page [data-month-select]:active{transform:scale(.985)!important;border-color:rgba(165,243,252,.38)!important;box-shadow:0 5px 16px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.17)!important}
+#main .home-swipe-page [data-month-select]:focus-visible{outline:2px solid rgba(165,243,252,.75)!important;outline-offset:3px!important}
+@media(hover:hover){#main .home-swipe-page [data-month-select]:hover{transform:translateY(-2px)!important;border-color:rgba(165,243,252,.32)!important;box-shadow:0 14px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.18)!important}}
+</style>
 </body></html>
