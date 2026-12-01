@@ -1,7 +1,5 @@
 package com.dctcinema
 
-import android.animation.AnimatorSet
-import android.animation.ObjectAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -17,37 +15,25 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.TextView
 import android.widget.Toast
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private lateinit var splashOverlay: View
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val fileRequest = 1001
     private val siteUrl = "https://passshare7-art.github.io/Cinema/"
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val splashStartedAt = SystemClock.elapsedRealtime()
-    @Volatile private var firstPageFinished = false
-    private var splashTimedOut = false
-    private var revealStarted = false
-    private val minimumSplashMs = 2300L
-    private val maximumSplashWaitMs = 4000L
     private val updatePrefs by lazy { getSharedPreferences("dct_updates", MODE_PRIVATE) }
     private var updateReceiverRegistered = false
 
@@ -74,12 +60,6 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
-        splashScreen.setKeepOnScreenCondition {
-            !firstPageFinished && !splashTimedOut &&
-                SystemClock.elapsedRealtime() - splashStartedAt < maximumSplashWaitMs
-        }
-
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(11, 11, 20)
         window.navigationBarColor = Color.rgb(11, 11, 20)
@@ -94,7 +74,6 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        splashOverlay = root.findViewById(R.id.splashOverlay)
         setContentView(root)
 
         registerUpdateReceiver()
@@ -105,13 +84,6 @@ class MainActivity : Activity() {
             val restored = webView.restoreState(savedInstanceState)
             if (restored == null) webView.loadUrl(siteUrl)
         }
-
-        mainHandler.postDelayed({
-            splashTimedOut = true
-            scheduleSplashReveal()
-        }, maximumSplashWaitMs)
-        mainHandler.postDelayed({ scheduleSplashReveal() }, minimumSplashMs)
-        playSplashEntrance()
 
         // Check quietly in the background; only show a dialog when a newer release exists.
         checkForAppUpdate()
@@ -268,23 +240,17 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
-                firstPageFinished = true
-                scheduleSplashReveal()
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                 super.onReceivedError(view, request, error)
                 if (request.isForMainFrame) {
-                    firstPageFinished = true
-                    scheduleSplashReveal()
                 }
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: android.webkit.WebResourceResponse) {
                 super.onReceivedHttpError(view, request, errorResponse)
                 if (request.isForMainFrame) {
-                    firstPageFinished = true
-                    scheduleSplashReveal()
                 }
             }
         }
@@ -303,76 +269,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-    }
-
-    private fun playSplashEntrance() {
-        val glow = splashOverlay.findViewById<View>(R.id.splashGlow)
-        val logo = splashOverlay.findViewById<View>(R.id.splashLogo)
-        val sheen = splashOverlay.findViewById<View>(R.id.logoSheen)
-        val title = splashOverlay.findViewById<TextView>(R.id.splashTitle)
-        val tagline = splashOverlay.findViewById<TextView>(R.id.splashTagline)
-
-        glow.alpha = 0f
-        logo.alpha = 0f
-        logo.scaleX = 0.8f
-        logo.scaleY = 0.8f
-        title.alpha = 0f
-        title.translationY = 18f
-        tagline.alpha = 0f
-        tagline.translationY = 12f
-
-        ObjectAnimator.ofFloat(glow, View.ALPHA, 0f, 1f).setDuration(950).start()
-        AnimatorSet().apply {
-            playTogether(
-                ObjectAnimator.ofFloat(logo, View.ALPHA, 0f, 1f),
-                ObjectAnimator.ofFloat(logo, View.SCALE_X, 0.8f, 1f),
-                ObjectAnimator.ofFloat(logo, View.SCALE_Y, 0.8f, 1f)
-            )
-            duration = 850
-            interpolator = OvershootInterpolator(1.15f)
-            startDelay = 120
-            start()
-        }
-        ObjectAnimator.ofFloat(sheen, View.TRANSLATION_X, -190f, 190f).apply {
-            duration = 1050
-            startDelay = 650
-            interpolator = DecelerateInterpolator()
-            start()
-        }
-        AnimatorSet().apply {
-            playTogether(
-                ObjectAnimator.ofFloat(title, View.ALPHA, 0f, 1f),
-                ObjectAnimator.ofFloat(title, View.TRANSLATION_Y, 18f, 0f)
-            )
-            duration = 650
-            startDelay = 520
-            interpolator = DecelerateInterpolator()
-            start()
-        }
-        AnimatorSet().apply {
-            playTogether(
-                ObjectAnimator.ofFloat(tagline, View.ALPHA, 0f, 1f),
-                ObjectAnimator.ofFloat(tagline, View.TRANSLATION_Y, 12f, 0f)
-            )
-            duration = 650
-            startDelay = 820
-            interpolator = DecelerateInterpolator()
-            start()
-        }
-    }
-
-    private fun scheduleSplashReveal() {
-        if (revealStarted) return
-        val elapsed = SystemClock.elapsedRealtime() - splashStartedAt
-        if (!firstPageFinished && !splashTimedOut && elapsed < maximumSplashWaitMs) return
-        if (elapsed < minimumSplashMs) {
-            mainHandler.postDelayed({ scheduleSplashReveal() }, minimumSplashMs - elapsed)
-            return
-        }
-        revealStarted = true
-        splashOverlay.animate().alpha(0f).setDuration(420L).withEndAction {
-            (splashOverlay.parent as? android.view.ViewGroup)?.removeView(splashOverlay)
-        }.start()
     }
 
     @Deprecated("Deprecated in Android API")
