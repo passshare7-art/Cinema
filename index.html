@@ -1781,7 +1781,7 @@ r.innerHTML='<p class="note">Searching…</p>';var h={},u='https://api.themovied
 fetch(u,{headers:h}).then(function(x){if(x.status===401)throw new Error('TMDB rejected the key. Check it in ⚙️ Settings.');if(!x.ok)throw new Error('TMDB error '+x.status);return x.json()}).then(function(j){var a=j.results.slice(0,6);
 r.innerHTML=a.length?a.map(function(x,i){return'<div class="res" data-i="'+i+'">'+(x.poster_path?'<img src="https://image.tmdb.org/t/p/w92'+x.poster_path+'" alt="">':'<div class="nop">?</div>')+'<div><b>'+esc(x.title)+'</b><div class="note">'+(x.release_date?x.release_date.slice(0,4):'Year n/a')+'</div></div></div>'}).join(''):'<p class="note">No movies found.</p>';
 r.onclick=function(e){var it=e.target.closest('.res');if(!it)return;var x=a[+it.dataset.i];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()};
-if(autoPickTicketPoster&&a.length){autoPickTicketPoster=false;var x=a[0];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}
+if(autoPickTicketPoster){autoPickTicketPoster=false;if(a.length){var wanted=q('#ti').value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),ranked=a.map(function(x){var name=String(x.title||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),score=name===wanted?1:(name.indexOf(wanted)>=0||wanted.indexOf(name)>=0?.82:0),wa=wanted.split(/\s+/).filter(Boolean),na=name.split(/\s+/).filter(Boolean),hit=wa.filter(function(w){return na.indexOf(w)>=0}).length;if(wa.length&&na.length)score=Math.max(score,(2*hit)/(wa.length+na.length));return{x:x,score:score}}).sort(function(x,y){return y.score-x.score});if(ranked[0]&&ranked[0].score>=.68){var x=ranked[0].x;q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}else{r.innerHTML='<p class="note">Several possible matches. Choose the correct film below to avoid attaching the wrong poster.</p>'+r.innerHTML}}}
 }).catch(function(e){r.innerHTML='<div class="err">'+esc(e.message==='Failed to fetch'?'Could not reach TMDB. Check your internet.':e.message)+'</div>'})}
 q('#ti').oninput=function(){pv();clearTimeout(tm);tm=setTimeout(search,400)};q('#op').oninput=q('#ds').oninput=calc;calc();pv();q('#x').onclick=close;
 q('#format-options').onclick=function(e){var b=e.target.closest('[data-format]');if(!b)return;q('#fm').value=b.dataset.format;q('#format-options').querySelectorAll('[data-format]').forEach(function(x){x.classList.toggle('active',x===b)})};
@@ -1821,45 +1821,70 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
  function clean(s){return String(s||'').replace(/\u00a0/g,' ').replace(/[ \t]+/g,' ').trim()}
  function extractTicketText(t){
   var lines=t.split(/\r?\n/).map(clean).filter(Boolean),all=lines.join('\n'),out={};
-  var platform=/bookmyshow/i.test(all)?'BookMyShow':/\bpvr\b/i.test(all)?'PVR':/\binox\b/i.test(all)?'INOX':/cinepolis/i.test(all)?'Cinepolis':/paytm/i.test(all)?'Paytm':'Other';
-  out.platform=platform;
-  var titlePatterns=[/(?:movie|film)\s*(?:name|title)?\s*[:\-]\s*([^\n|]{2,90})/i,/(?:now showing|booking for|ticket for)\s*[:\-]?\s*([^\n|]{2,90})/i,/(?:your ticket|movie booking details)\s*[:\-]?\s*\n\s*([^\n|]{2,90})/i];
-  for(var i=0;i<titlePatterns.length;i++){var mt=all.match(titlePatterns[i]);if(mt){out.title=clean(mt[1]).replace(/\s{2,}/g,' ');break}}
-  if(!out.title&&platform==='BookMyShow'){
-   var heading=lines.findIndex(function(l){return /^(your ticket|your booking is confirmed|movie booking details)$/i.test(l)});
-   var candidates=lines.slice(heading>=0?heading+1:0);
-   var candidate=candidates.find(function(l){return l.length>=3&&l.length<=90&&!/^(?:bookmyshow|booking id|booking date|your ticket|tap to|m-ticket|ticket amount|amount paid|total amount|convenience fees?|order summary|quantity|\d+\s*ticket|screen\s*\d*|audi\s*[-:]?\s*\d+|hindi\s*,?\s*(?:2d|3d)|[\d:|,./ -]+|(?:sun|mon|tue|wed|thu|fri|sat)[, ]|qr code)/i.test(l)&&!/(?:pvr|inox|cinepolis|cinemax|miraj|rajhans|movietime|fun cinemas|carnival|mukta|gold cinema|wave cinemas)/i.test(l)});
-   if(candidate)out.title=candidate.replace(/\s*\((?:U\/A|U|A|UA|18\+)\)\s*$/i,'').trim();
+  var platformRules=[
+   ['BookMyShow',/bookmyshow|\bbms\b|m-ticket/i],
+   ['PVR',/\bpvr\b/i],['INOX',/\binox\b/i],['Cinepolis',/cinepolis/i],
+   ['Paytm',/\bpaytm\b/i],['District',/\bdistrict\b/i],['TicketNew',/ticketnew/i],
+   ['Other',/./]
+  ];
+  out.platform='Other';
+  for(var pr=0;pr<platformRules.length-1;pr++){if(platformRules[pr][1].test(all)){out.platform=platformRules[pr][0];break}}
+  function isNoiseLine(l){
+   return !l||l.length<3||l.length>100||
+    /^(?:bookmyshow|pvr|pvr inox|inox|cinepolis|paytm|district|ticketnew|your ticket|your booking is confirmed|movie booking details|booking details|ticket details|m-ticket|e-ticket|booking id|booking date|booking time|ticket amount|amount paid|total amount|convenience fees?|internet handling fees?|order summary|quantity|\d+\s*tickets?|screen\s*\d*|audi(?:torium)?\s*[-:]?\s*\d+|hindi\s*,?\s*(?:2d|3d)|qr code|admit one|thank you|terms and conditions|customer support)$/i.test(l)||
+    /^(?:₹|rs\.?|inr)\s*[\d,.]+$/i.test(l)||
+    /^(?:sun|mon|tue|wed|thu|fri|sat)(?:day)?[, ]/i.test(l)||
+    /^(?:show\s*time|date|time|seat(?:s)?|booking\s*(?:id|no)|order\s*id|transaction\s*id|cinema|theatre|theater|venue|screen|auditorium|format|experience|class|ticket\s*price|ticket\s*amount|amount\s*paid|total\s*paid|grand\s*total|convenience\s*fee)\s*[:\-]/i.test(l)||
+    /(?:cinemas?|multiplex|theatre|theater|auditorium|mall|screen\s*\d|booking\s*(?:id|no)|qr\s*code|convenience\s*fee|amount\s*paid|ticket\s*price)/i.test(l);
   }
-  var venue=lines.find(function(l){return /(?:PVR|INOX|Cinepolis|Cinemax|Miraj|Rajhans|MovieTime|Fun Cinemas|Carnival|Mukta|Gold Cinema|Wave Cinemas)/i.test(l)&&!/(ticket|booking|cinema format)/i.test(l)});
-  if(!venue&&platform==='BookMyShow')venue=lines.find(function(l){return /^[A-Z0-9][A-Za-z0-9 &'().-]{1,35}:\s*[A-Z0-9]/.test(l)&&!/(booking|ticket|screen|audi|class|seat|confirmation|payment|transaction)/i.test(l)});
+  function cleanTitle(l){return clean(l).replace(/\s*\((?:U\/A|U|A|UA|18\+|2D|3D)\)\s*$/i,'').replace(/\s+(?:U\/A|UA|2D|3D)$/i,'').trim()}
+  var titlePatterns=[
+   /(?:movie|film)\s*(?:name|title)?\s*[:\-]\s*([^\n|]{2,90})/i,
+   /(?:film|movie)\s*:\s*([^\n|]{2,90})/i,
+   /(?:now showing|booking for|ticket for)\s*[:\-]?\s*([^\n|]{2,90})/i
+  ];
+  for(var ti=0;ti<titlePatterns.length;ti++){var mt=all.match(titlePatterns[ti]);if(mt&&!isNoiseLine(mt[1])){out.title=cleanTitle(mt[1]);break}}
+  if(!out.title){
+   var heading=lines.findIndex(function(l){return /^(?:your ticket|your booking is confirmed|movie booking details|booking details|ticket details|movie tickets|m-ticket)$/i.test(l)});
+   var candidates=heading>=0?lines.slice(heading+1,heading+8):lines.slice(0,18);
+   var candidate=candidates.find(function(l){return !isNoiseLine(l)});
+   if(!candidate&&heading<0){candidate=lines.find(function(l){return !isNoiseLine(l)&&!/(?:pvr|inox|cinepolis|paytm|district|ticketnew|miraj|rajhans|moviemax|cinemax|carnival|mukta|wave cinemas|city pride|ny cinemas|asian cinemas|prasads|gopalan)/i.test(l)})}
+   if(candidate)out.title=cleanTitle(candidate);
+  }
+  var venuePatterns=/(?:PVR(?:\s*INOX)?|INOX|Cinepolis|Cinemax|Miraj|Rajhans|MovieTime|MovieMax|Fun Cinemas|Carnival|Mukta|Gold Cinema|Wave Cinemas|City Pride|NY Cinemas|Asian Cinemas|Prasads|Gopalan|AGS Cinemas|SPI Cinemas|Sathyam|AMB Cinemas|PVR Director'?s Cut|CineSquare)/i;
+  var venue=lines.find(function(l){return venuePatterns.test(l)&&!/(ticket|booking|cinema format|booking id)/i.test(l)});
+  if(!venue&&out.platform==='BookMyShow')venue=lines.find(function(l){return /^[A-Z0-9][A-Za-z0-9 &'().-]{1,40}:\s*[A-Z0-9]/.test(l)&&!/(booking|ticket|screen|audi|class|seat|confirmation|payment|transaction)/i.test(l)});
   if(venue)out.cinema=venue.slice(0,100);
-  var fm=all.match(/\b(IMAX\s*3D|IMAX|4DX|DOLBY\s*(?:ATMOS|CINEMA)?|SCREENX|ICE|3D|2D|RECLINER|LUXE|LASER)\b/i);
-  if(fm)out.format=/imax/i.test(fm[1])?'IMAX':/4dx/i.test(fm[1])?'4DX':/dolby/i.test(fm[1])?'Dolby':/recliner|luxe/i.test(fm[1])?'Recliner':/3d/i.test(fm[1])?'Premium':'Standard';
+  var fm=all.match(/\b(IMAX(?:\s*3D)?|4DX|DOLBY(?:\s*(?:ATMOS|CINEMA))?|SCREENX|ICE|3D|2D|RECLINER|LUXE|LASER|ONYX|MX4D)\b/i);
+  if(fm){var f=fm[1].toUpperCase();out.format=/imax/.test(f)?'IMAX':/4dx|mx4d/.test(f)?'4DX':/dolby/.test(f)?'Dolby':/recliner|luxe/.test(f)?'Recliner':/3d|screenx|ice|laser|onyx/.test(f)?'Premium':'Standard'}
   var date=all.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/)||all.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b/);
   if(date){var y,m,d;if(date[1].length===4){y=+date[1];m=+date[2];d=+date[3]}else{d=+date[1];m=+date[2];y=+date[3]}if(m>=1&&m<=12&&d>=1&&d<=31)out.date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
-  if(!out.date){var named=all.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b/i);if(named){var months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];var ix=months.indexOf(named[2].slice(0,3).toLowerCase());if(ix>=0)out.date=named[3]+'-'+String(ix+1).padStart(2,'0')+'-'+String(+named[1]).padStart(2,'0')}}
-  var tm=all.match(/\b(?:show\s*time|time|start)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)\b/i)||all.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i);
-  if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;out.time=String(hh).padStart(2,'0')+':'+p[2]}}
-  var seat=all.match(/(?:seat(?:s)?|seats? no\.?)\s*[:\-]\s*([A-Z0-9,\s-]{1,45})/i);
-  if(!seat&&platform==='BookMyShow')seat=all.match(/\b(?:CLASS\s+[A-Z0-9 -]{1,18}|[A-Z][A-Z -]{1,15})\s*[-:]\s*((?:[A-Z]{1,3}[- ]?\d{1,3})(?:\s*[,;]\s*[A-Z]{1,3}[- ]?\d{1,3})*)\b/i);
+  var months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  if(!out.date){
+   var named=all.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(20\d{2})\b/i)||all.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),?\s+(20\d{2})\b/i);
+   if(named){var mi=months.indexOf(named[2]?named[2].slice(0,3).toLowerCase():named[1].slice(0,3).toLowerCase()),day=named[2]?named[1]:named[2];if(mi>=0)out.date=(named[3]||named[3])+'-'+String(mi+1).padStart(2,'0')+'-'+String(+day).padStart(2,'0')}
+  }
+  var tm=all.match(/\b(?:show\s*time|start\s*time|time)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b/i)||all.match(/\b(?:show\s*time|start\s*time)\s*[:\-]\s*(\d{1,2}:\d{2})\b/i);
+  if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;if(hh<=23&&+p[2]<=59)out.time=String(hh).padStart(2,'0')+':'+p[2]}}
+  var seat=all.match(/(?:seat(?:s)?|seat\s*no\.?|seats?\s*allotted)\s*[:\-]\s*([A-Z0-9,\s-]{1,55})/i);
+  if(!seat)seat=all.match(/\b(?:CLASS\s+[A-Z0-9 -]{1,18}|BALCONY|RECLINER|GOLD|PLATINUM|PREMIUM)\s*[-:]\s*((?:[A-Z]{1,3}[- ]?\d{1,3})(?:\s*[,;&]\s*[A-Z]{1,3}[- ]?\d{1,3})*)\b/i);
   if(seat)out.seats=clean(seat[1]).split(/\n|booking|ticket/i)[0].slice(0,80);
-  var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*id|transaction\s*id)\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);if(bid)out.bookingId=bid[1];
+  var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*(?:id|no\.?)|transaction\s*id|confirmation\s*(?:no\.?|number))\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);
+  if(bid)out.bookingId=bid[1];
   function amountFromLine(line){
-   var matches=line.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)|(?:^|\s)([\d,]+\.\d{2})(?=\s|$)/ig);
-   if(matches&&matches.length){var raw=matches[0].replace(/[^\d.,]/g,'').replace(/,/g,'');var n=Number(raw);if(isFinite(n)&&n>0)return n}
+   var m=line.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)|(?:^|\s)([\d,]+\.\d{2})(?=\s|$)/i);
+   if(m){var raw=(m[1]||m[2]).replace(/,/g,''),n=Number(raw);if(isFinite(n)&&n>=0)return n}
    var bare=line.match(/(?:price|amount|fare|total|paid|payable|value)\D{0,12}([\d,]+(?:\.\d{1,2})?)/i);
-   if(bare){var v=Number(bare[1].replace(/,/g,''));if(isFinite(v)&&v>0)return v}
-   return null
+   if(bare){var v=Number(bare[1].replace(/,/g,''));if(isFinite(v)&&v>=0)return v}
+   return null;
   }
-  function labeledAmount(pattern){
-   for(var j=0;j<lines.length;j++){if(pattern.test(lines[j])){var n=amountFromLine(lines[j]);if(n!=null)return n;if(j+1<lines.length){n=amountFromLine(lines[j+1]);if(n!=null)return n}}}
-   return null
+  function labeledAmount(pattern,skip){
+   for(var j=0;j<lines.length;j++){if(pattern.test(lines[j])&&!(skip&&skip.test(lines[j]))){var n=amountFromLine(lines[j]);if(n!=null)return n;if(j+1<lines.length){n=amountFromLine(lines[j+1]);if(n!=null)return n}}}
+   return null;
   }
-  out.original=labeledAmount(/\b(original\s*(?:ticket\s*)?price|ticket\s*(?:price|amount)|base\s*fare|face\s*value|sub\s*total|subtotal|total\s*ticket\s*(?:price|amount))\b/i);
-  out.paid=labeledAmount(/\b(total\s*amount\s*paid|amount\s*paid|grand\s*total|net\s*payable|total\s*payable|booking\s*amount|final\s*amount|paid\s*amount|total\s*paid)\b/i);
-  if(out.paid==null&&platform==='BookMyShow')out.paid=labeledAmount(/\bamount\s*paid\b/i);
-  if(out.paid==null){var generic=labeledAmount(/^\s*(?:total|amount payable)\b/i);if(generic!=null)out.paid=generic}
+  out.original=labeledAmount(/\b(?:original\s*(?:ticket\s*)?price|ticket\s*(?:price|amount)|base\s*fare|face\s*value|sub\s*total|subtotal|total\s*ticket\s*(?:price|amount))\b/i,/\bnet\s*ticket\s*price\b/i);
+  out.paid=labeledAmount(/\b(?:total\s*amount\s*paid|amount\s*paid|grand\s*total|net\s*payable|total\s*payable|booking\s*amount|final\s*amount|paid\s*amount|total\s*paid|amount\s*payable|order\s*total)\b/i);
+  if(out.paid==null)out.paid=labeledAmount(/^\s*(?:total|payable)\b/i,/\btotal\s*ticket\b/i);
   return out
  }
  function setVal(sel,val){var el=$(sel);if(!el||val==null||val==='')return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
