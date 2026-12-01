@@ -1649,19 +1649,94 @@ function form(v){
 var img=v?v.img||null:null,md=document.createElement('div'),cin=[],seenCinema={};
 movies.forEach(function(m){if(m.cin&&!seenCinema[m.cin]){seenCinema[m.cin]=1;cin.push(m.cin)}});
 md.className='mod movie-form-modal';
-md.innerHTML='<form class="sheet flex flex-col gap-space-lg" novalidate>'+
-'<div class="flex flex-col items-center gap-2"><div class="w-12 h-1.5 rounded-full bg-on-surface-variant/20"></div><div class="w-full flex items-center justify-between pt-1"><div><p class="font-label-sm text-label-sm text-primary uppercase tracking-widest">DCT CINEMA</p><h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">'+(v?'Edit Screening':'Log Theatrical Screening')+'</h2></div><button type="button" class="g-btn" id="x"><span class="material-symbols-outlined text-[16px]">close</span>Close</button></div></div>'+
-'<div id="pv" class="w-full flex justify-center"></div>'+
+md.innerHTML=`
+<form class="sheet cinema-sheet" novalidate>
+  <div class="cm-head">
+    <div class="cm-grabber"></div>
+    <div class="cm-head-row">
+      <div class="cm-head-title">
+        <div class="cm-icon"><span class="material-symbols-outlined">confirmation_number</span></div>
+        <div><p>DCT CINEMA · REPERTORY DESK</p><h2>${v?'Edit Screening':'Add Movie Manually'}</h2><span>Preserve every screening. One frame at a time.</span></div>
+      </div>
+      <button type="button" id="x" aria-label="Close" class="cm-close"><span class="material-symbols-outlined">close</span></button>
+    </div>
+  </div>
 
-'<div class="g-field"><label class="g-label" for="ti">Movie Title</label><input class="g-input" id="ti" maxlength="80" placeholder="e.g. Dune: Part Two" value="'+esc(v?v.title:'')+'" autocomplete="off"><div id="rs"></div></div>'+
-'<div class="grid grid-cols-2 gap-3"><div class="g-field"><label class="g-label" for="dt">Date Watched</label><input class="g-input" type="date" id="dt" value="'+(v?v.date:today())+'"></div><div class="g-field"><label class="g-label" for="fm">Format</label><select class="g-input" id="fm">'+['Standard','IMAX','Premium','4DX','Dolby','Recliner'].map(function(f){return '<option'+(v&&v.fmt===f?' selected':'')+'>'+f+'</option>'}).join('')+'</select></div></div>'+
-'<div class="grid grid-cols-2 gap-3"><div class="g-field"><label class="g-label" for="op">Original Ticket Price (₹)</label><input class="g-input" id="op" type="number" inputmode="decimal" min="0" step="0.01" value="'+(v?v.price+v.disc:'')+'" placeholder="0.00"></div><div class="g-field"><label class="g-label" for="ds">Actual Paid (₹)</label><input class="g-input" id="ds" type="number" inputmode="decimal" min="0" step="0.01" value="'+(v?v.price:'')+'" placeholder="0.00"></div></div>'+
-'<div class="g-field"><label class="g-label" for="ci">Cinema Venue (Optional)</label><input class="g-input" id="ci" list="cl" maxlength="80" value="'+esc(v?v.cin:'')+'" placeholder="Cinema name"><datalist id="cl">'+cin.map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist><div class="flex flex-wrap gap-2 mt-1">'+['PVR IMAX','Inox Luxe','Cinepolis VIP'].map(function(c){return '<button type="button" class="g-btn" data-cinema="'+c+'">+ '+c+'</button>'}).join('')+'</div></div>'+
-'<div class="g-field"><label class="g-label" for="gn">Genre</label><select class="g-input" id="gn"><option value="">Auto-detect category</option>'+G.map(function(g){return '<option'+(v&&v.g===g?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select></div>'+
-'<div class="rounded-2xl bg-surface-container/70 p-space-md flex flex-col gap-2"><div class="flex items-center justify-between"><span class="g-label !m-0">Your Rating · Personal</span><span id="rating-val" class="font-title-md text-title-md text-tertiary font-bold">'+(v&&v.rating?Number(v.rating).toFixed(1)+' / 5.0':'Not rated')+'</span></div><div id="star-container" class="flex items-center justify-center gap-2">'+[1,2,3,4,5].map(function(n){return '<button type="button" class="g-rating-star '+(v&&Number(v.rating)>=n?'selected':'')+'" data-rating="'+n+'">★</button>'}).join('')+'</div><select id="rt" class="hidden"><option value="">Not rated</option>'+[0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(n){return '<option value="'+n+'"'+(v&&Number(v.rating)===n?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'+
-'<div class="flex items-center justify-between p-space-md rounded-2xl bg-surface-container/70"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-tertiary-container/30 text-tertiary-fixed flex items-center justify-center"><span class="material-symbols-outlined">hotel_class</span></div><div><p class="font-title-md text-title-md text-on-surface font-bold">Masterpiece Vault</p><p class="font-label-sm text-label-sm text-outline">Pin to your all-time hall of fame</p></div></div><button type="button" id="masterpiece-switch" class="g-mp-toggle '+(v&&v.masterpiece?'on':'')+'"><span></span></button><select id="mp" class="hidden"><option value="0"'+(v&&v.masterpiece?'':' selected')+'>No</option><option value="1"'+(v&&v.masterpiece?' selected':'')+'>Yes</option></select></div>'+
-'<div class="rounded-2xl bg-surface-container-high/90 p-space-md flex items-center justify-between"><div><p class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Screening Economics</p><p class="font-title-md text-title-md text-on-surface">Net Out-of-Pocket</p></div><div class="text-right"><p class="font-label-sm text-label-sm text-secondary">Saved <b id="fs">₹0</b></p><p class="font-headline-sm text-headline-sm text-primary font-bold">Paid <b id="fa">₹0</b></p></div></div>'+
-'<div class="err text-error font-body-md text-body-md" id="er"></div><button type="submit" class="w-full py-3.5 px-6 rounded-full bg-gradient-to-r from-primary-container via-primary to-primary-container text-on-primary-container font-headline-sm text-headline-sm font-bold shadow-[0_8px_24px_rgba(183,109,255,0.3)]"><span class="material-symbols-outlined align-middle mr-1">check</span>'+(v?'Save Changes':'Save Movie to Diary')+'</button><p class="font-label-sm text-label-sm text-outline text-center"><span class="material-symbols-outlined text-[13px] align-middle">lock</span> Logged privately to your cinema diary</p><details class="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-3"><summary class="cursor-pointer text-xs font-semibold text-outline">Poster options · Optional</summary><div class="mt-3 flex flex-col items-center gap-2"><input type="file" id="pf" accept="image/*" class="g-input text-xs"><button type="button" id="fp" class="g-btn"><span class="material-symbols-outlined text-[16px]">travel_explore</span>Find poster on Google</button></div></details></form>';
+  <section class="cm-block cm-title-block">
+    <label class="cm-label" for="ti"><span class="material-symbols-outlined">movie</span> Feature Title</label>
+    <div class="cm-title-input"><span class="material-symbols-outlined">theaters</span><input id="ti" maxlength="80" placeholder="Search film or type title..." value="${esc(v?v.title:'')}" autocomplete="off"></div>
+    <div id="rs" class="cm-results"></div>
+  </section>
+
+  <section class="cm-art-grid">
+    <div class="cm-poster-card">
+      <div class="cm-mini-label">OFFICIAL ARTWORK</div>
+      <div id="pv" class="cm-poster-preview"></div>
+      <button type="button" id="choose-poster" class="cm-art-button"><span class="material-symbols-outlined">photo_camera</span> Choose Poster</button>
+    </div>
+    <div class="cm-art-tools">
+      <div><span class="cm-art-symbol material-symbols-outlined">collections_bookmark</span><h3>Artwork &amp; Archive</h3><p>Keep the right poster with this cinema diary entry.</p></div>
+      <button type="button" id="fp" class="cm-secondary-button"><span class="material-symbols-outlined">travel_explore</span> Find poster online</button>
+      <input type="file" id="pf" accept="image/*" class="cm-file-input">
+      <div class="cm-art-note"><span class="material-symbols-outlined">verified</span> Poster preview updates instantly</div>
+    </div>
+  </section>
+
+  <section class="cm-block">
+    <div class="cm-section-heading"><span class="material-symbols-outlined">videocam</span><div><b>Projection Format</b><small>Choose the presentation you watched</small></div></div>
+    <div class="cm-format-grid" id="format-options">
+      ${['Standard','IMAX','Premium','4DX','Dolby','Recliner'].map(function(f){return '<button type="button" class="cm-format-choice '+((v&&v.fmt===f)||(!v&&f==='Standard')?'active':'')+'" data-format="'+f+'">'+(f==='Standard'?'Digital':f)+'</button>'}).join('')}
+    </div>
+    <select id="fm" class="cm-native-select">${['Standard','IMAX','Premium','4DX','Dolby','Recliner'].map(function(f){return '<option'+(v&&v.fmt===f?' selected':'')+'>'+f+'</option>'}).join('')}</select>
+  </section>
+
+  <section class="cm-block">
+    <div class="cm-section-heading"><span class="material-symbols-outlined">location_on</span><div><b>Cinema Auditorium</b><small>Where you experienced the film</small></div></div>
+    <div class="cm-venue-wrap"><span class="material-symbols-outlined">location_city</span><input id="ci" list="cl" maxlength="80" value="${esc(v?v.cin:'')}" placeholder="Search or enter cinema name"><datalist id="cl">${cin.map(function(c){return '<option value="'+esc(c)+'">'}).join('')}</datalist></div>
+    <div class="cm-quick-venues">${['PVR IMAX','Inox Luxe','Cinepolis VIP'].map(function(c){return '<button type="button" data-cinema="'+c+'">+ '+c+'</button>'}).join('')}</div>
+  </section>
+
+  <section class="cm-block">
+    <div class="cm-section-heading"><span class="material-symbols-outlined">calendar_month</span><div><b>Date Watched</b><small>When this screening happened</small></div></div>
+    <div class="cm-date-wrap"><span class="material-symbols-outlined">event</span><input type="date" id="dt" value="${v?v.date:today()}"></div>
+  </section>
+
+  <section class="cm-ticket">
+    <div class="cm-ticket-top"><div><span class="cm-ticket-kicker">SCREENING RECEIPT</span><h3>Ticket Economics</h3></div><span class="material-symbols-outlined">confirmation_number</span></div>
+    <div class="cm-ticket-fields">
+      <div><label class="cm-label" for="op">Original Ticket Price (₹)</label><div class="cm-money-input"><span>₹</span><input id="op" type="number" inputmode="decimal" min="0" step="0.01" value="${v?v.price+v.disc:''}" placeholder="0.00"></div></div>
+      <div><label class="cm-label" for="ds">Actual Paid (₹)</label><div class="cm-money-input"><span>₹</span><input id="ds" type="number" inputmode="decimal" min="0" step="0.01" value="${v?v.price:''}" placeholder="0.00"></div></div>
+    </div>
+    <div class="cm-perforation"><span></span><i></i><span></span></div>
+    <div class="cm-ticket-foot"><span>YOUR SAVINGS</span><b id="fs">₹0</b></div>
+  </section>
+
+  <section class="cm-block">
+    <label class="cm-label" for="gn"><span class="material-symbols-outlined">category</span> Genre</label>
+    <select class="cm-control" id="gn"><option value="">Auto-detect category</option>${G.map(function(g){return '<option'+(v&&v.g===g?' selected':'')+'>'+esc(g)+'</option>'}).join('')}</select>
+  </section>
+
+  <section class="cm-rating-card">
+    <div class="cm-rating-head"><div><span class="material-symbols-outlined">hotel_class</span><b>Personal Rating</b></div><span id="rating-val">${v&&v.rating?Number(v.rating).toFixed(1)+' / 5.0':'Not rated'}</span></div>
+    <div id="star-container" class="cm-stars">${[1,2,3,4,5].map(function(n){return '<button type="button" class="g-rating-star '+(v&&Number(v.rating)>=n?'selected':'')+'" data-rating="'+n+'">★</button>'}).join('')}</div>
+    <select id="rt" class="hidden"><option value="">Not rated</option>${[0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(n){return '<option value="'+n+'"'+(v&&Number(v.rating)===n?' selected':'')+'>'+n+'</option>'}).join('')}</select>
+  </section>
+
+  <section class="cm-vault-row">
+    <div class="cm-vault-icon"><span class="material-symbols-outlined">workspace_premium</span></div>
+    <div class="cm-vault-copy"><b>Masterpiece Vault</b><small>Pin this film to your all-time collection</small></div>
+    <button type="button" id="masterpiece-switch" class="g-mp-toggle ${v&&v.masterpiece?'on':''}"><span></span></button>
+    <select id="mp" class="hidden"><option value="0"${v&&v.masterpiece?'':' selected'}>No</option><option value="1"${v&&v.masterpiece?' selected':'')}>Yes</option></select>
+  </section>
+
+  <section class="cm-economics">
+    <div><span>SCREENING ECONOMICS</span><b>Net Out-of-Pocket</b></div>
+    <div class="cm-economics-values"><small>Saved <b id="fs">₹0</b></small><strong>Paid <b id="fa">₹0</b></strong></div>
+  </section>
+  <div class="err cm-error" id="er"></div>
+  <button type="submit" class="cm-submit"><span class="material-symbols-outlined">confirmation_number</span><span>${v?'Save Changes':'Log & Add Movie'}</span><span class="material-symbols-outlined">arrow_forward</span></button>
+  <p class="cm-private"><span class="material-symbols-outlined">lock</span> Saved privately to your DCT Cinema diary</p>
+</form>`;
 document.body.appendChild(md);function q(x){return $(x,md)}function close(){md.remove()}
 function pv(){q('#pv').innerHTML='<div class="relative w-28 h-36 rounded-xl overflow-hidden bg-surface-container-highest shadow-lg">'+(img?'<img src="'+esc(img)+'" class="w-full h-full object-cover" alt="Poster">':'<div class="w-full h-full flex items-center justify-center" style="background:linear-gradient(150deg,#49366b,#151b30)"><span class="material-symbols-outlined text-primary text-4xl">movie_filter</span></div>')+'</div>'}
 function calc(){var o=parseFloat(q('#op').value)||0,p=parseFloat(q('#ds').value)||0;q('#fa').textContent=inr(Math.min(p,o));q('#fs').textContent=inr(Math.max(o-p,0))}
@@ -1672,6 +1747,8 @@ fetch(u,{headers:h}).then(function(x){if(x.status===401)throw new Error('TMDB re
 r.innerHTML=a.length?a.map(function(x,i){return'<div class="res" data-i="'+i+'">'+(x.poster_path?'<img src="https://image.tmdb.org/t/p/w92'+x.poster_path+'" alt="">':'<div class="nop">?</div>')+'<div><b>'+esc(x.title)+'</b><div class="note">'+(x.release_date?x.release_date.slice(0,4):'Year n/a')+'</div></div></div>'}).join(''):'<p class="note">No movies found.</p>';
 r.onclick=function(e){var it=e.target.closest('.res');if(!it)return;var x=a[+it.dataset.i];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}}).catch(function(e){r.innerHTML='<div class="err">'+esc(e.message==='Failed to fetch'?'Could not reach TMDB. Check your internet.':e.message)+'</div>'})}
 q('#ti').oninput=function(){pv();clearTimeout(tm);tm=setTimeout(search,400)};q('#op').oninput=q('#ds').oninput=calc;calc();pv();q('#x').onclick=close;
+q('#format-options').onclick=function(e){var b=e.target.closest('[data-format]');if(!b)return;q('#fm').value=b.dataset.format;q('#format-options').querySelectorAll('[data-format]').forEach(function(x){x.classList.toggle('active',x===b)})};
+q('#choose-poster').onclick=function(){q('#pf').click()};
 q('#star-container').onclick=function(e){var b=e.target.closest('[data-rating]');if(!b)return;var val=Number(b.dataset.rating);q('#rt').value=String(val);q('#rating-val').textContent=val.toFixed(1)+' / 5.0';q('#star-container').querySelectorAll('[data-rating]').forEach(function(x){x.classList.toggle('selected',Number(x.dataset.rating)<=val)})};
 q('#masterpiece-switch').onclick=function(){var on=q('#mp').value!=='1';q('#mp').value=on?'1':'0';q('#masterpiece-switch').classList.toggle('on',on)};
 md.querySelectorAll('[data-cinema]').forEach(function(b){b.onclick=function(){q('#ci').value=b.dataset.cinema}});
@@ -2603,6 +2680,111 @@ body.dct-home-view #main{padding-bottom:4px!important}
   .movie-form-modal>.sheet>.grid{gap:8px!important}
   .movie-form-modal .g-input{padding:11px!important;font-size:13px!important}
 }
+</style>
+
+
+<style id="dct-add-movie-reference-rebuild">
+/* Rebuilt Add Movie sheet to follow the supplied iOS liquid-glass reference. UI only. */
+.movie-form-modal{align-items:flex-end!important;justify-content:center!important;padding:0!important;background:rgba(2,4,10,.82)!important;backdrop-filter:blur(20px) saturate(135%)!important;-webkit-backdrop-filter:blur(20px) saturate(135%)!important}
+.movie-form-modal>.cinema-sheet{display:flex!important;flex-direction:column!important;gap:17px!important;position:relative!important;isolation:isolate!important;width:100%!important;max-width:560px!important;max-height:95dvh!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:12px 17px calc(26px + env(safe-area-inset-bottom,0px))!important;border-radius:34px 34px 0 0!important;border:1px solid rgba(255,255,255,.19)!important;background:radial-gradient(ellipse at 0 0,rgba(72,85,148,.23),transparent 40%),radial-gradient(ellipse at 100% 15%,rgba(245,158,11,.14),transparent 42%),linear-gradient(155deg,rgba(30,34,48,.985),rgba(12,15,24,.995) 65%)!important;box-shadow:0 -20px 65px #000b,inset 0 1px 0 #ffffff30!important;scrollbar-width:none!important}
+.movie-form-modal>.cinema-sheet::-webkit-scrollbar{display:none!important}
+.movie-form-modal .cm-head{display:flex!important;flex-direction:column!important;gap:13px!important;padding-bottom:15px!important;border-bottom:1px solid #ffffff19!important}
+.movie-form-modal .cm-grabber{width:48px;height:5px;border-radius:99px;background:#ffffff40;box-shadow:inset 0 1px 1px #ffffff70,0 2px 5px #0008;margin:0 auto}
+.movie-form-modal .cm-head-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.movie-form-modal .cm-head-title{display:flex;align-items:center;gap:11px;min-width:0}
+.movie-form-modal .cm-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;color:#ffc174;background:#f59e0b20;border:1px solid #fbbf2455;box-shadow:0 0 20px #f59e0b24}
+.movie-form-modal .cm-icon span{font-size:22px}
+.movie-form-modal .cm-head-title p{margin:0 0 3px;color:#eab66f;font-size:9px;font-weight:800;letter-spacing:.18em}
+.movie-form-modal .cm-head-title h2{margin:0;color:#fff;font-size:21px;font-weight:750;letter-spacing:-.5px;line-height:1.2}
+.movie-form-modal .cm-head-title>div:last-child>span{display:block;color:#ffffff68;font-size:10px;margin-top:4px}
+.movie-form-modal .cm-close{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff12;border:1px solid #ffffff24;color:#fff}
+.movie-form-modal .cm-close span{font-size:19px}
+.movie-form-modal .cm-block{display:flex!important;flex-direction:column!important;gap:9px!important;min-width:0!important}
+.movie-form-modal .cm-label{display:flex!important;align-items:center;gap:7px;margin:0!important;color:#fffbd2!important;color:rgba(255,245,226,.82)!important;font-size:10px!important;font-weight:750!important;letter-spacing:.11em!important;text-transform:uppercase!important}
+.movie-form-modal .cm-label span{font-size:15px;color:#fbbf54}
+.movie-form-modal .cm-title-input,.movie-form-modal .cm-venue-wrap,.movie-form-modal .cm-date-wrap{display:flex;align-items:center;gap:9px;min-height:52px;padding:0 14px;border-radius:17px;background:rgba(7,10,17,.7);border:1px solid #ffffff20;box-shadow:inset 0 2px 5px #0007,inset 0 1px 0 #ffffff0b;transition:border-color .2s,box-shadow .2s}
+.movie-form-modal .cm-title-input:focus-within,.movie-form-modal .cm-venue-wrap:focus-within,.movie-form-modal .cm-date-wrap:focus-within{border-color:#fbbf2480;box-shadow:0 0 0 3px #f59e0b1c,0 0 22px #f59e0b16}
+.movie-form-modal .cm-title-input>span,.movie-form-modal .cm-venue-wrap>span,.movie-form-modal .cm-date-wrap>span{color:#fbbf54;font-size:19px;flex:none}
+.movie-form-modal .cm-title-input input,.movie-form-modal .cm-venue-wrap input,.movie-form-modal .cm-date-wrap input{width:100%;min-width:0;min-height:48px;padding:0!important;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;font-size:14px!important}
+.movie-form-modal input::placeholder{color:#ffffff50!important}
+.movie-form-modal .cm-results{display:flex;flex-direction:column;gap:5px;overflow:hidden;border-radius:14px}
+.movie-form-modal .cm-results:empty{display:none}
+.movie-form-modal .cm-results .res{padding:9px!important;margin:0!important;border-radius:13px!important;background:#ffffff09!important;border:1px solid #ffffff14!important}
+.movie-form-modal .cm-results .res:active{background:#f59e0b20!important}
+.movie-form-modal .cm-art-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:11px}
+.movie-form-modal .cm-poster-card,.movie-form-modal .cm-art-tools{min-width:0;position:relative;overflow:hidden;border-radius:20px;border:1px solid #ffffff1d;background:linear-gradient(145deg,#ffffff12,#ffffff05);box-shadow:inset 0 1px 0 #ffffff17,0 10px 24px #0004}
+.movie-form-modal .cm-poster-card{padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.movie-form-modal .cm-mini-label{align-self:flex-start;color:#f4c27e;font-size:8px;font-weight:800;letter-spacing:.14em}
+.movie-form-modal #pv{width:100%;display:flex;justify-content:center;padding:0!important}
+.movie-form-modal #pv>div{width:100px!important;height:145px!important;border-radius:13px!important;border:1px solid #ffffff38!important;overflow:hidden;box-shadow:0 12px 26px #0008,0 0 18px #f59e0b18!important}
+.movie-form-modal #pv img{width:100%;height:100%;object-fit:cover}
+.movie-form-modal .cm-art-button,.movie-form-modal .cm-secondary-button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;padding:7px 8px;border-radius:12px;color:#ffdbab;background:#f59e0b17;border:1px solid #fbbf2438;font-size:10px;font-weight:700}
+.movie-form-modal .cm-art-button span,.movie-form-modal .cm-secondary-button span{font-size:15px}
+.movie-form-modal .cm-art-tools{padding:13px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.movie-form-modal .cm-art-symbol{font-size:22px;color:#fbbf54}
+.movie-form-modal .cm-art-tools h3{margin:5px 0 3px;color:#fff;font-size:13px;letter-spacing:0;text-transform:none}
+.movie-form-modal .cm-art-tools p{margin:0;color:#ffffff75;font-size:10px;line-height:1.45}
+.movie-form-modal .cm-art-note{display:flex;align-items:center;gap:5px;color:#b9d9c7;font-size:9px}
+.movie-form-modal .cm-art-note span{font-size:14px;color:#8ee0bd}
+.movie-form-modal .cm-file-input{display:none!important}
+.movie-form-modal .cm-section-heading{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.movie-form-modal .cm-section-heading>span{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:12px;color:#ffc174;background:#f59e0b1c;border:1px solid #fbbf2435;font-size:18px}
+.movie-form-modal .cm-section-heading b{display:block;color:#fff;font-size:13px}
+.movie-form-modal .cm-section-heading small{display:block;color:#ffffff68;font-size:9px;margin-top:2px}
+.movie-form-modal .cm-format-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border-radius:18px;background:#05070c80;border:1px solid #ffffff16;box-shadow:inset 0 2px 6px #0008}
+.movie-form-modal .cm-format-choice{min-height:39px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;color:#ffffffbd;font-size:11px;font-weight:650;transition:all .18s}
+.movie-form-modal .cm-format-choice.active{background:linear-gradient(135deg,#fbbf24,#d97706);border-color:#ffffff66;color:#321d00;box-shadow:0 4px 16px #f59e0b45,inset 0 1px 1px #ffffff8c}
+.movie-form-modal .cm-native-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+.movie-form-modal .cm-venue-wrap input{font-size:13px!important}
+.movie-form-modal .cm-quick-venues{display:flex;flex-wrap:wrap;gap:6px}
+.movie-form-modal .cm-quick-venues button{padding:7px 10px;border-radius:99px;color:#f8d6a7;background:#ffffff0a;border:1px solid #ffffff1a;font-size:9px}
+.movie-form-modal .cm-date-wrap input{color-scheme:dark}
+.movie-form-modal .cm-ticket{padding:14px;border-radius:20px;border:1px solid #fbbf2430;background:linear-gradient(145deg,#f59e0b18,#ffffff07 70%);box-shadow:inset 0 1px 0 #ffffff16,0 12px 24px #0003}
+.movie-form-modal .cm-ticket-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.movie-form-modal .cm-ticket-top>div>span{font-size:8px;letter-spacing:.18em;color:#eab66f;font-weight:800}
+.movie-form-modal .cm-ticket-top h3{margin:3px 0 0;color:#fff;font-size:15px;letter-spacing:0;text-transform:none}
+.movie-form-modal .cm-ticket-top>span{font-size:24px;color:#fbbf54}
+.movie-form-modal .cm-ticket-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.movie-form-modal .cm-money-input{display:flex;align-items:center;gap:6px;min-height:43px;padding:0 10px;border-radius:12px;background:#06080e99;border:1px solid #ffffff1c}
+.movie-form-modal .cm-money-input>span{color:#eab66f;font-size:12px}
+.movie-form-modal .cm-money-input input{width:100%;min-width:0;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;outline:0!important;color:#fff!important;font-size:13px!important}
+.movie-form-modal .cm-perforation{display:flex;align-items:center;gap:9px;margin:13px -14px 10px}
+.movie-form-modal .cm-perforation span{width:10px;height:20px;background:#11141e;border-radius:0 99px 99px 0;border:1px solid #ffffff18;border-left:0}
+.movie-form-modal .cm-perforation span:last-child{border-radius:99px 0 0 99px;border-right:0;border-left:1px solid #ffffff18}
+.movie-form-modal .cm-perforation i{flex:1;border-top:2px dashed #ffffff38}
+.movie-form-modal .cm-ticket-foot{display:flex;justify-content:space-between;align-items:center;color:#ffffff70;font-size:9px;font-weight:800;letter-spacing:.12em}
+.movie-form-modal .cm-ticket-foot b{font-size:16px;color:#8ee0bd;letter-spacing:0}
+.movie-form-modal .cm-control{width:100%;min-height:48px;padding:11px 13px;border-radius:14px;background:#080b12;border:1px solid #ffffff1c;color:#fff;font-size:13px}
+.movie-form-modal .cm-rating-card{padding:14px;border-radius:19px;border:1px solid #fbbf2430;background:linear-gradient(135deg,#f59e0b15,#ffffff07);box-shadow:inset 0 1px 0 #ffffff15}
+.movie-form-modal .cm-rating-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.movie-form-modal .cm-rating-head>div{display:flex;align-items:center;gap:7px;color:#fff;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+.movie-form-modal .cm-rating-head>div span{color:#fbbf54;font-size:17px}
+.movie-form-modal .cm-rating-head>#rating-val{padding:5px 9px;border-radius:99px;background:#f59e0b20;border:1px solid #fbbf2440;color:#ffd28e;font-size:12px;font-weight:800}
+.movie-form-modal .cm-stars{display:flex;justify-content:space-around;align-items:center;padding:9px 4px 0}
+.movie-form-modal .g-rating-star{font-size:31px!important;color:#ffffff35!important;transition:transform .16s,color .16s}
+.movie-form-modal .g-rating-star.selected{color:#ffc34d!important;filter:drop-shadow(0 0 9px #fbbf2470)!important}
+.movie-form-modal .cm-vault-row{display:flex;align-items:center;gap:11px;padding:13px;border-radius:18px;border:1px solid #fbbf2430;background:linear-gradient(120deg,#f59e0b17,#ffffff07);box-shadow:inset 0 1px 0 #ffffff15}
+.movie-form-modal .cm-vault-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:12px;background:#f59e0b20;color:#ffc174}
+.movie-form-modal .cm-vault-copy{flex:1;min-width:0}
+.movie-form-modal .cm-vault-copy b{display:block;color:#fff;font-size:12px}
+.movie-form-modal .cm-vault-copy small{display:block;color:#ffffff70;font-size:9px;margin-top:3px}
+.movie-form-modal .cm-economics{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border-radius:17px;background:linear-gradient(135deg,#ffffff12,#ffffff06);border:1px solid #ffffff20}
+.movie-form-modal .cm-economics>div:first-child>span{display:block;color:#eab66f;font-size:8px;font-weight:800;letter-spacing:.15em}
+.movie-form-modal .cm-economics>div:first-child>b{display:block;color:#fff;font-size:12px;margin-top:3px}
+.movie-form-modal .cm-economics-values{text-align:right}
+.movie-form-modal .cm-economics-values small{display:block;color:#ffffff80;font-size:10px}
+.movie-form-modal .cm-economics-values small b{color:#8ee0bd;font-size:13px}
+.movie-form-modal .cm-economics-values strong{display:block;color:#ffd18a;font-size:11px;margin-top:3px}
+.movie-form-modal #fa{color:#ffd18a!important;font-size:17px!important}
+.movie-form-modal #fs{color:#8ee0bd!important}
+.movie-form-modal .cm-error{min-height:0;color:#ff9e9e!important;font-size:12px}
+.movie-form-modal .cm-submit{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:57px;padding:10px 16px;border-radius:17px;color:#321d00;background:linear-gradient(180deg,#fcd477,#f59e0b 55%,#c87508);border:1px solid #ffffff70;box-shadow:inset 0 1px 2px #ffffffa6,inset 0 -2px 4px #854b054d,0 10px 28px #d977063d;font-size:15px;font-weight:850}
+.movie-form-modal .cm-submit span:first-child{font-size:21px}
+.movie-form-modal .cm-submit span:last-child{font-size:19px}
+.movie-form-modal .cm-private{display:flex;justify-content:center;align-items:center;gap:5px;margin:0;color:#ffffff61;font-size:9px}
+.movie-form-modal .cm-private span{font-size:13px}
+@media(min-width:600px){.movie-form-modal{align-items:center!important;padding:18px!important}.movie-form-modal>.cinema-sheet{border-radius:30px!important;max-height:91dvh!important}}
+@media(max-width:380px){.movie-form-modal>.cinema-sheet{padding-left:13px!important;padding-right:13px!important;gap:14px!important}.movie-form-modal .cm-art-grid{gap:8px}.movie-form-modal .cm-poster-card{padding:8px}.movie-form-modal .cm-art-tools{padding:10px}.movie-form-modal .cm-format-grid{gap:5px}.movie-form-modal .cm-format-choice{font-size:10px}}
 </style>
 
 </body></html>
