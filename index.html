@@ -1848,13 +1848,13 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
    var heading=lines.findIndex(function(l){return /(?:your ticket|your booking is confirmed|movie booking details|booking details|ticket details|movie tickets|m-ticket|booking confirmed)/i.test(l)});
    var candidates=heading>=0?lines.slice(heading+1,heading+16):lines.slice(0,30);
    var ranked=candidates.map(function(l,i){
-    var s=cleanTitle(l),letters=(s.match(/[A-Za-z]/g)||[]).length,words=s.split(/\\s+/).filter(Boolean),score=0;
+    var s=cleanTitle(l),letters=(s.match(/[A-Za-z]/g)||[]).length,words=s.split(/\s+/).filter(Boolean),score=0;
     if(!isNoiseLine(s)&&letters>=3&&s.length>=3&&s.length<=78){
      score=letters/Math.max(1,s.length)+Math.min(words.length,5)*.07;
-     if(/\\b(?:2d|3d|imax|u\\/a|ua|hindi|english)\\b/i.test(s))score+=.18;
+     if(/\b(?:2d|3d|imax|u\/a|ua|hindi|english)\b/i.test(s))score+=.18;
      if(/^[A-Z][A-Z0-9:'’&!?.,() -]{2,}$/.test(s))score+=.1;
-     if(/\\d{1,2}:\\d{2}|20\\d{2}|₹|\\b(?:rs|inr)\\b/i.test(s))score-=.8;
-     if(/\\b(?:book|booking|ticket|confirmed|admit|seat|screen|audi|payment|total|paid|cinema|theatre|theater)\\b/i.test(s))score-=.9;
+     if(/\d{1,2}:\d{2}|20\d{2}|₹|\b(?:rs|inr)\b/i.test(s))score-=.8;
+     if(/\b(?:book|booking|ticket|confirmed|admit|seat|screen|audi|payment|total|paid|cinema|theatre|theater)\b/i.test(s))score-=.9;
     }
     return {title:s,score:score,index:i};
    }).filter(function(x){return x.score>.35}).sort(function(a,b){return b.score-a.score||a.index-b.index});
