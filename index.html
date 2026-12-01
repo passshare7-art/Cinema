@@ -1775,11 +1775,14 @@ cinemaBlock.insertAdjacentHTML('afterend','<section class="cm-block dct-ticket-e
 function pv(){q('#pv').innerHTML='<div class="relative w-28 h-36 rounded-xl overflow-hidden bg-surface-container-highest shadow-lg">'+(img?'<img src="'+esc(img)+'" class="w-full h-full object-cover" alt="Poster">':'<div class="w-full h-full flex items-center justify-center" style="background:linear-gradient(150deg,#49366b,#151b30)"><span class="material-symbols-outlined text-primary text-4xl">movie_filter</span></div>')+'</div>'}
 function calc(){var o=parseFloat(q('#op').value)||0,p=parseFloat(q('#ds').value)||0;q('#fa').textContent=inr(Math.min(p,o));q('#fs').textContent=inr(Math.max(o-p,0));q('#ticket-saved').textContent=inr(Math.max(o-p,0))}
 var tm;
+var autoPickTicketPoster=false;
 function search(){var t=q('#ti').value.trim(),r=q('#rs');if(t.length<2){r.innerHTML='';return}var k=localStorage.getItem('tmdb_key')||TMDB_KEY;if(!k){r.innerHTML='<p class="note">Tap ⚙️ Settings at the top and paste your key to get automatic posters.</p>';return}
 r.innerHTML='<p class="note">Searching…</p>';var h={},u='https://api.themoviedb.org/3/search/movie?include_adult=false&query='+encodeURIComponent(t);if(k.length>40)h.Authorization='Bearer '+k;else u+='&api_key='+encodeURIComponent(k);
 fetch(u,{headers:h}).then(function(x){if(x.status===401)throw new Error('TMDB rejected the key. Check it in ⚙️ Settings.');if(!x.ok)throw new Error('TMDB error '+x.status);return x.json()}).then(function(j){var a=j.results.slice(0,6);
 r.innerHTML=a.length?a.map(function(x,i){return'<div class="res" data-i="'+i+'">'+(x.poster_path?'<img src="https://image.tmdb.org/t/p/w92'+x.poster_path+'" alt="">':'<div class="nop">?</div>')+'<div><b>'+esc(x.title)+'</b><div class="note">'+(x.release_date?x.release_date.slice(0,4):'Year n/a')+'</div></div></div>'}).join(''):'<p class="note">No movies found.</p>';
-r.onclick=function(e){var it=e.target.closest('.res');if(!it)return;var x=a[+it.dataset.i];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}}).catch(function(e){r.innerHTML='<div class="err">'+esc(e.message==='Failed to fetch'?'Could not reach TMDB. Check your internet.':e.message)+'</div>'})}
+r.onclick=function(e){var it=e.target.closest('.res');if(!it)return;var x=a[+it.dataset.i];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()};
+if(autoPickTicketPoster&&a.length){autoPickTicketPoster=false;var x=a[0];q('#ti').value=x.title;img=x.poster_path?'https://image.tmdb.org/t/p/w342'+x.poster_path:null;var g=(x.genre_ids||[]).map(function(i){return TG[i]}).filter(Boolean)[0];if(g)q('#gn').value=g;r.innerHTML='';pv()}
+}).catch(function(e){r.innerHTML='<div class="err">'+esc(e.message==='Failed to fetch'?'Could not reach TMDB. Check your internet.':e.message)+'</div>'})}
 q('#ti').oninput=function(){pv();clearTimeout(tm);tm=setTimeout(search,400)};q('#op').oninput=q('#ds').oninput=calc;calc();pv();q('#x').onclick=close;
 q('#format-options').onclick=function(e){var b=e.target.closest('[data-format]');if(!b)return;q('#fm').value=b.dataset.format;q('#format-options').querySelectorAll('[data-format]').forEach(function(x){x.classList.toggle('active',x===b)})};
 q('#choose-poster').onclick=function(){q('#pf').click()};
@@ -1835,7 +1838,7 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*id|transaction\s*id)\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);if(bid)out.bookingId=bid[1];
   function amountFromLine(line){
    var matches=line.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)|(?:^|\s)([\d,]+\.\d{2})(?=\s|$)/ig);
-   if(matches&&matches.length){var raw=matches[matches.length-1].replace(/[^\d.,]/g,'').replace(/,/g,'');var n=Number(raw);if(isFinite(n)&&n>0)return n}
+   if(matches&&matches.length){var raw=matches[0].replace(/[^\d.,]/g,'').replace(/,/g,'');var n=Number(raw);if(isFinite(n)&&n>0)return n}
    var bare=line.match(/(?:price|amount|fare|total|paid|payable|value)\D{0,12}([\d,]+(?:\.\d{1,2})?)/i);
    if(bare){var v=Number(bare[1].replace(/,/g,''));if(isFinite(v)&&v>0)return v}
    return null
@@ -1869,7 +1872,7 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
    if(parsed.platform)setVal('#dct-ticket-platform',parsed.platform);
    if(parsed.format){var b=$('#format-options [data-format="'+parsed.format+'"]');if(b)b.click()}
    if(parsed.original!=null)setVal('#op',parsed.original);if(parsed.paid!=null)setVal('#ds',parsed.paid)
-   if($('#ti').value.trim().length>1){$('#ti').dispatchEvent(new Event('input',{bubbles:true}));setTimeout(function(){var posterResult=$('#rs .res');if(posterResult)posterResult.click()},1600)}
+   if($('#ti').value.trim().length>1){autoPickTicketPoster=true;$('#ti').dispatchEvent(new Event('input',{bubbles:true}))}
    var found=Object.keys(parsed).filter(function(k){return parsed[k]!=null&&parsed[k]!==''}).length;
    var priceSummary=(parsed.original!=null?'Original ₹'+parsed.original:'Original price not detected')+' · '+(parsed.paid!=null?'Paid ₹'+parsed.paid:'Paid amount not detected');
    if(found)status('Detected '+found+' details from '+(parsed.platform||'your ticket')+'. '+priceSummary+'. Check the movie title and poster, then review and save.');
