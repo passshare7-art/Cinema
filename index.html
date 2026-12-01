@@ -1788,7 +1788,7 @@ q('#masterpiece-switch').onclick=function(){var on=q('#mp').value!=='1';q('#mp')
 md.querySelectorAll('[data-cinema]').forEach(function(b){b.onclick=function(){q('#ci').value=b.dataset.cinema}});
 q('#fp').onclick=function(){window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent((q('#ti').value||'')+' movie poster'),'_blank','noopener')};q('#pf').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=180;c.height=Math.round(im.height*180/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.72);pv()};im.src=r.result};r.readAsDataURL(f)};md.onclick=function(e){if(e.target===md)close()};
 md.querySelector('form').onsubmit=function(e){e.preventDefault();var t=q('#ti').value.trim(),dt=q('#dt').value,o=parseFloat(q('#op').value),d=parseFloat(q('#ds').value||'0');
-var bad=!t?'Enter the movie name.':!dt?'Pick the date.':!(o>=0)?'Enter the original ticket price.':!(d>=0)?'Enter the actual amount paid.':d>o?'Actual paid cannot be more than the original ticket price.':'';if(bad){q('#er').textContent=bad;return}
+var bad=!t?'Enter the movie name.':!dt?'Pick the date.':!(o>=0)?'Enter the original ticket price.':!(d>=0)?'Enter the actual amount paid.':'';if(bad){q('#er').textContent=bad;return}
 var m=v||{id:Date.now()},changed=v&&v.title.toLowerCase()!==t.toLowerCase();m.title=t;m.date=dt;m.fmt=q('#fm').value;m.cin=q('#ci').value.trim();m.rating=q('#rt').value===''?null:Number(q('#rt').value);m.masterpiece=q('#mp').value==='1';m.price=Math.round(d*100)/100;m.disc=Math.round((o-d)*100)/100;m.img=img||null;m.time=q('#dct-show-time').value||'';m.seats=q('#dct-seats').value.trim();m.bookingId=q('#dct-booking-id').value.trim();m.ticketPlatform=q('#dct-ticket-platform').value||'';
 var g=q('#gn').value;if(g)m.g=g;else if(changed||!v){m.g=null}if(changed&&!m.img){m.c1=m.c2=m.em=m.tg=null}
 if(!v)movies.push(m);sv();push(m);close();period=dt.slice(0,7);view='home';render();toast(col?'Saved ✓':'Saved on this device ✓');}}
@@ -1833,9 +1833,20 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
   if(tm){var raw=tm[1].replace(/\s/g,'').toUpperCase(),p=raw.match(/^(\d{1,2}):(\d{2})(AM|PM)?$/);if(p){var hh=+p[1];if(p[3]==='PM'&&hh<12)hh+=12;if(p[3]==='AM'&&hh===12)hh=0;out.time=String(hh).padStart(2,'0')+':'+p[2]}}
   var seat=all.match(/(?:seat(?:s)?|seats? no\.?)\s*[:\-]\s*([A-Z0-9,\s-]{1,45})/i);if(seat)out.seats=clean(seat[1]).split(/\n|booking|ticket/i)[0].slice(0,80);
   var bid=all.match(/(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*id|transaction\s*id)\s*[:#\-]\s*([A-Z0-9-]{5,40})/i);if(bid)out.bookingId=bid[1];
-  var amounts=[],rx=/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/gi,am;while((am=rx.exec(all))!==null){var n=Number(am[1].replace(/,/g,''));if(isFinite(n)&&n>0)amounts.push(n)}
-  var paid=all.match(/(?:total\s*(?:amount\s*)?(?:paid|payable)|amount\s*paid|grand\s*total|paid)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-  if(paid)out.paid=Number(paid[1].replace(/,/g,''));else if(amounts.length)out.paid=Math.max.apply(Math,amounts);
+  function amountFromLine(line){
+   var matches=line.match(/(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)|(?:^|\s)([\d,]+\.\d{2})(?=\s|$)/ig);
+   if(matches&&matches.length){var raw=matches[matches.length-1].replace(/[^\d.,]/g,'').replace(/,/g,'');var n=Number(raw);if(isFinite(n)&&n>0)return n}
+   var bare=line.match(/(?:price|amount|fare|total|paid|payable|value)\D{0,12}([\d,]+(?:\.\d{1,2})?)/i);
+   if(bare){var v=Number(bare[1].replace(/,/g,''));if(isFinite(v)&&v>0)return v}
+   return null
+  }
+  function labeledAmount(pattern){
+   for(var j=0;j<lines.length;j++){if(pattern.test(lines[j])){var n=amountFromLine(lines[j]);if(n!=null)return n;if(j+1<lines.length){n=amountFromLine(lines[j+1]);if(n!=null)return n}}}
+   return null
+  }
+  out.original=labeledAmount(/\b(original\s*(?:ticket\s*)?price|ticket\s*(?:price|amount)|base\s*fare|face\s*value|sub\s*total|subtotal|total\s*ticket\s*(?:price|amount))\b/i);
+  out.paid=labeledAmount(/\b(total\s*amount\s*paid|amount\s*paid|grand\s*total|net\s*payable|total\s*payable|booking\s*amount|final\s*amount|paid\s*amount|total\s*paid)\b/i);
+  if(out.paid==null){var generic=labeledAmount(/^\s*(?:total|amount payable)\b/i);if(generic!=null)out.paid=generic}
   return out
  }
  function setVal(sel,val){var el=$(sel);if(!el||val==null||val==='')return;el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -1857,10 +1868,11 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
    if(parsed.bookingId)setVal('#dct-booking-id',parsed.bookingId);
    if(parsed.platform)setVal('#dct-ticket-platform',parsed.platform);
    if(parsed.format){var b=$('#format-options [data-format="'+parsed.format+'"]');if(b)b.click()}
-   if(parsed.paid!=null){setVal('#ds',parsed.paid);var original=$('#op');if(original&&(!original.value||Number(original.value)<parsed.paid))setVal('#op',parsed.paid)}
+   if(parsed.original!=null)setVal('#op',parsed.original);if(parsed.paid!=null)setVal('#ds',parsed.paid)
    if($('#ti').value.trim().length>1){$('#ti').dispatchEvent(new Event('input',{bubbles:true}));setTimeout(function(){var posterResult=$('#rs .res');if(posterResult)posterResult.click()},1600)}
    var found=Object.keys(parsed).filter(function(k){return parsed[k]!=null&&parsed[k]!==''}).length;
-   if(found)status('Detected '+found+' details from '+(parsed.platform||'your ticket')+'. Review everything, then save.');
+   var priceSummary=(parsed.original!=null?'Original ₹'+parsed.original:'Original price not detected')+' · '+(parsed.paid!=null?'Paid ₹'+parsed.paid:'Paid amount not detected');
+   if(found)status('Detected '+found+' details from '+(parsed.platform||'your ticket')+'. '+priceSummary+'. Check the movie title and poster, then review and save.');
    else status('Text was read, but no reliable fields were detected. You can still fill the form manually.',true);
   }catch(e){status('Could not scan this file. Try a clearer screenshot or PDF.',true);console.error('DCT ticket scan',e)}
  }
