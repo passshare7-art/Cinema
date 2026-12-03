@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,71 +8,71 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
-  if (req.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, {
-      status: 405,
-      headers: corsHeaders,
-    });
-  }
-
-  const apiKey = Deno.env.get("TMDB_API_KEY");
-  if (!apiKey) {
-    return Response.json({ error: "Movie catalogue is temporarily unavailable" }, {
-      status: 503,
-      headers: corsHeaders,
-    });
-  }
-
-  let body: { query?: unknown; year?: unknown } = {};
-  try {
-    body = await req.json();
-  } catch {
-    return Response.json({ error: "Invalid request body" }, {
-      status: 400,
-      headers: corsHeaders,
-    });
-  }
-
-  const query = typeof body.query === "string" ? body.query.trim() : "";
-  if (query.length < 2 || query.length > 100) {
-    return Response.json({ error: "Search text must be between 2 and 100 characters" }, {
-      status: 400,
-      headers: corsHeaders,
-    });
-  }
-
-  const url = new URL("https://api.themoviedb.org/3/search/movie");
-  url.searchParams.set("query", query);
-  url.searchParams.set("include_adult", "false");
-
-  if (Number.isInteger(body.year) && Number(body.year) >= 1870 && Number(body.year) <= 2100) {
-    url.searchParams.set("primary_release_year", String(body.year));
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const upstream = await fetch(url, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-    });
-    const payload = await upstream.json();
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json({ error: "Sign in to use TMDB search." }, 401);
 
-    if (!upstream.ok) {
-      return Response.json({ error: "Movie catalogue request failed" }, {
-        status: upstream.status === 429 ? 429 : 502,
-        headers: corsHeaders,
-      });
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      {
+        global: { headers: { Authorization: authHeader } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      },
+    );
+
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return json({ error: "Your session has expired. Sign in again." }, 401);
+
+    const { data: settings, error: settingsError } = await supabase
+      .from("tmdb_settings")
+      .select("api_key")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+
+    if (settingsError) return json({ error: "Could not load your TMDB settings." }, 500);
+    if (!settings?.api_key) return json({ error: "Add your TMDB API Key in Account → TMDB first." }, 400);
+
+    const body = await req.json().catch(() => ({}));
+    const query = typeof body.query === "string" ? body.query.trim() : "";
+    if (query.length < 2 || query.length > 100) return json({ results: [] });
+
+    const params = new URLSearchParams({
+      api_key: settings.api_key,
+      query,
+      include_adult: "false",
+      language: "en-US",
+      page: "1",
+    });
+    if (Number.isInteger(body.year) && Number(body.year) >= 1870 && Number(body.year) <= 2100) {
+      params.set("primary_release_year", String(body.year));
     }
 
-    return Response.json({
+    const upstream = await fetch(`https://api.themoviedb.org/3/search/movie?${params.toString()}`);
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      const message = upstream.status === 401
+        ? "TMDB rejected this API key. Enter the API Key (v3 auth), not the v4 Read Access Token."
+        : String(payload.status_message || "TMDB request failed.");
+      return json({ error: message }, upstream.status === 401 ? 401 : 502);
+    }
+
+    return json({
       results: Array.isArray(payload.results) ? payload.results.slice(0, 8) : [],
-    }, { headers: { ...corsHeaders, "Cache-Control": "public, max-age=60" } });
-  } catch {
-    return Response.json({ error: "Could not reach the movie catalogue" }, {
-      status: 502,
-      headers: corsHeaders,
+      page: payload.page || 1,
+      total_results: payload.total_results || 0,
     });
+  } catch (_error) {
+    return json({ error: "TMDB search is temporarily unavailable. Try again." }, 500);
   }
 });
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
