@@ -45,7 +45,7 @@
     '#nav.glass-nav .bubble .lens{z-index:2!important;filter:drop-shadow(0 0 5px rgba(255,255,255,.12))}',
     '#nav.glass-nav .bubble .lens .tab.active{ text-shadow:0 1px 8px rgba(255,255,255,.34),0 0 14px rgba(197,173,255,.24)!important}',
     '@media(prefers-reduced-motion:reduce){#nav.glass-nav .bubble:after{animation:none!important}#nav.glass-nav .tab,#nav.glass-nav .plus-btn{transition:none!important}}'
-  ].join('\\n');
+  ].join('\n');
   var style = document.createElement("style");
   style.id = "dct-bitchord-liquid-tabs";
   style.textContent = css;
