@@ -38,8 +38,14 @@
     '#nav.glass-nav .lens .tab.active{color:#fff!important;font-weight:750!important;text-shadow:0 1px 7px rgba(255,255,255,.22)}',
     '#nav.glass-nav .lens .plus-btn{visibility:hidden!important}',
     '@media(max-width:370px){#nav.glass-nav{width:calc(100vw - 20px)!important;height:62px!important}#nav.glass-nav .row{padding-left:4px!important;padding-right:4px!important}#nav.glass-nav .tab{font-size:8.4px!important;gap:2px!important}#nav.glass-nav .plus-btn{width:38px!important;height:38px!important;min-width:38px!important}#nav.glass-nav .lens .row{height:62px!important;padding-left:4px!important;padding-right:4px!important}}',
-    '@media(prefers-reduced-motion:reduce){#nav.glass-nav .tab,#nav.glass-nav .plus-btn{transition:none!important}}'
-  ].join('\n');
+    '#nav.glass-nav .bubble{isolation:isolate!important;background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(190,205,255,.035) 48%,rgba(255,255,255,.065))!important;-webkit-backdrop-filter:blur(2.2px) saturate(245%) contrast(1.16) brightness(1.13)!important;backdrop-filter:blur(2.2px) saturate(245%) contrast(1.16) brightness(1.13)!important;border:1px solid rgba(255,255,255,.38)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.52),inset 0 -9px 16px rgba(8,10,24,.13),inset 1px 0 0 rgba(255,255,255,.14),0 5px 18px rgba(0,0,0,.24),0 0 16px rgba(177,158,255,.10)!important}',
+    '#nav.glass-nav .bubble:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 22% -18%,rgba(255,255,255,.52),transparent 52%),linear-gradient(165deg,rgba(255,255,255,.24) 0%,rgba(255,255,255,.075) 24%,transparent 53%,rgba(126,190,255,.055) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.54),inset 0 -1px 0 rgba(255,255,255,.12)}',
+    '#nav.glass-nav .bubble:after{content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:5;background:linear-gradient(112deg,transparent 4%,rgba(255,255,255,.04) 18%,rgba(255,255,255,.28) 29%,rgba(255,255,255,.035) 39%,transparent 53%,rgba(151,190,255,.09) 72%,transparent 88%),linear-gradient(180deg,rgba(255,255,255,.12),transparent 34%,transparent 72%,rgba(255,255,255,.035));mix-blend-mode:screen;opacity:.9;animation:dctLiquidReflection 5.8s ease-in-out infinite}',
+    '@keyframes dctLiquidReflection{0%,100%{background-position:-120% 0,0 0;opacity:.64}50%{background-position:220% 0,0 0;opacity:1}}',
+    '#nav.glass-nav .bubble .lens{z-index:2!important;filter:drop-shadow(0 0 5px rgba(255,255,255,.12))}',
+    '#nav.glass-nav .bubble .lens .tab.active{ text-shadow:0 1px 8px rgba(255,255,255,.34),0 0 14px rgba(197,173,255,.24)!important}',
+    '@media(prefers-reduced-motion:reduce){#nav.glass-nav .bubble:after{animation:none!important}#nav.glass-nav .tab,#nav.glass-nav .plus-btn{transition:none!important}}'
+  ].join('\\n');
   var style = document.createElement("style");
   style.id = "dct-bitchord-liquid-tabs";
   style.textContent = css;
