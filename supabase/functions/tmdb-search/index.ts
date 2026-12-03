@@ -41,7 +41,7 @@ Deno.serve(async (req: Request) => {
     if (query.length < 2 || query.length > 100) return json({ results: [] });
 
     const params = new URLSearchParams({
-      api_key: settings.api_key,
+      api_key: settings.api_key.trim(),
       query,
       include_adult: "false",
       language: "en-US",
@@ -54,10 +54,13 @@ Deno.serve(async (req: Request) => {
     const upstream = await fetch(`https://api.themoviedb.org/3/search/movie?${params.toString()}`);
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const message = upstream.status === 401
-        ? "TMDB rejected this API key. Enter the API Key (v3 auth), not the v4 Read Access Token."
-        : String(payload.status_message || "TMDB request failed.");
-      return json({ error: message }, upstream.status === 401 ? 401 : 502);
+      const message = String(payload.status_message || "TMDB request failed.");
+      // Return an application-level error so the client can display TMDB's actual reason.
+      return json({
+        error: `TMDB API error (${upstream.status}): ${message}`,
+        tmdb_status: upstream.status,
+        tmdb_code: payload.status_code || null,
+      });
     }
 
     return json({
