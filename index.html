@@ -1386,9 +1386,9 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 <p class="font-label-sm text-label-sm text-outline/70 text-center mt-6 px-2">Your private theatrical diary · This product uses TMDB and is not endorsed or certified by TMDB.</p></main>
 <nav class="glass-nav" id="nav">
   <div class="row" id="row">
-    <button class="tab active" data-tab="home"><span class="ico">🏠</span>Home</button>
+    <button class="tab" data-tab="dashboard"><span class="ico">📊</span>Dashboard</button>
     <button class="tab plus" data-tab="add"><span class="plus-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
-    <button class="tab" data-tab="cinema"><span class="ico">🎞️</span>My Cinema</button>
+    <button class="tab active" data-tab="home"><span class="ico">🎞️</span>Home</button>
     <button class="tab" data-tab="masterpiece"><span class="ico"><svg viewBox="0 0 24 24"><path fill="#d9b26a" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></span>Masterpiece</button>
     <button class="tab" data-tab="insights"><span class="ico">📊</span>Insights</button>
   </div>
@@ -1627,17 +1627,17 @@ function myCinema(){
 }
 
 function render(){
-document.body.classList.toggle('dct-home-view',view==='home');
+document.body.classList.toggle('dct-home-view',view==='dashboard');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='home'?home():view==='cinema'?myCinema():view==='masterpiece'?masterpiece():ins();
-var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
+$('#main').innerHTML=view==='home'?myCinema():view==='dashboard'?home():view==='masterpiece'?masterpiece():ins();
+var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='dashboard';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
 var s=$('#scope-btn-2026');if(s)s.onclick=function(){insightsScope='year';render()};
 var all=$('#scope-btn-all');if(all)all.onclick=function(){insightsScope='all';render()};
 document.querySelectorAll('#main [data-filter]').forEach(function(b){b.onclick=function(){var f=b.dataset.filter;document.querySelectorAll('#main [data-filter]').forEach(function(x){x.classList.toggle('active',x===b)});document.querySelectorAll('#main [data-mp-card]').forEach(function(c){c.hidden=!(f==='all'||(f==='highest'?Number(c.dataset.rating)>=4:c.dataset.genre===f))})}});
-var browse=$('#main [data-browse-all]');if(browse)browse.onclick=function(){view='home';render();window.scrollTo(0,0)};
+var browse=$('#main [data-browse-all]');if(browse)browse.onclick=function(){view='dashboard';render();window.scrollTo(0,0)};
 document.querySelectorAll('#main [data-cinema-movie]').forEach(function(b){b.onclick=function(){var m=movies.find(function(x){return String(x.id)===String(b.dataset.cinemaMovie)});if(m)showMovieDetails(m)}});
 
 }
@@ -1646,7 +1646,7 @@ document.addEventListener('tabchange',function(e){
  var tab=e.detail;
  if(tab==='add'){form();return}
  if(tab==='home')view='home';
- else if(tab==='cinema')view='cinema';
+ else if(tab==='dashboard')view='dashboard';
  else if(tab==='masterpiece')view='masterpiece';
  else if(tab==='insights')view='ins';
  else return;
