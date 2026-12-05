@@ -1631,7 +1631,7 @@ function spotlightDetails(m){
  var fields=Object.keys(m).filter(function(k){return !skip[k]&&spotlightValue(m[k])!==''&&m[k]!==null});
  var html=fields.map(function(k){
   var val=spotlightValue(m[k]);
-  if(/^https?:\\/\\//i.test(val))return '<div class="sp-detail-row"><span>'+esc(spotlightLabel(k))+'</span><a href="'+esc(val)+'" target="_blank" rel="noopener">Open link ↗</a></div>';
+  if(val.indexOf('https://')===0||val.indexOf('http://')===0)return '<div class="sp-detail-row"><span>'+esc(spotlightLabel(k))+'</span><a href="'+esc(val)+'" target="_blank" rel="noopener">Open link ↗</a></div>';
   return '<div class="sp-detail-row"><span>'+esc(spotlightLabel(k))+'</span><b>'+esc(val)+'</b></div>';
  }).join('');
  var sheet=document.createElement('div');sheet.className='sp-sheet-overlay';sheet.innerHTML='<div class="sp-sheet-scrim" data-sp-close></div><section class="sp-sheet" role="dialog" aria-modal="true" aria-label="'+esc(m.title)+' details"><div class="sp-grabber"></div><button class="sp-sheet-close" type="button" data-sp-close aria-label="Close">×</button><div class="sp-sheet-head">'+gPoster(m)+'<div><small>YOUR SCREENING RECORD</small><h2>'+esc(m.title)+'</h2><p>'+esc(m.date?fd(m.date):'')+'</p></div></div><div class="sp-detail-list">'+(html||'<p class="sp-no-details">No additional details have been saved for this movie yet.</p>')+'</div><button type="button" class="sp-edit" data-sp-edit="'+esc(m.id)+'">Edit movie details</button></section>';
@@ -1671,7 +1671,7 @@ function bindSpotlight(){
  }
  rail.addEventListener('scroll',function(){if(!frame)frame=requestAnimationFrame(measure)},{passive:true});
  items.forEach(function(el,i){el.addEventListener('click',function(){items[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});setCurrent(i)})});
- function openSelected(){var list=sorted(movies.filter(function(m){return !!m.title&&!!m.date})),m=list[current];if(!m)return;var link=m.trailerUrl||m.trailer_url||m.trailer||m.youtubeTrailer;if(link&&/^https?:\\/\\//i.test(String(link)))window.open(link,'_blank','noopener');else spotlightDetails(m)}
+ function openSelected(){var list=sorted(movies.filter(function(m){return !!m.title&&!!m.date})),m=list[current];if(!m)return;var link=m.trailerUrl||m.trailer_url||m.trailer||m.youtubeTrailer;if(link&&(String(link).indexOf('https://')===0||String(link).indexOf('http://')===0))window.open(link,'_blank','noopener');else spotlightDetails(m)}
  page.querySelector('[data-sp-play]').addEventListener('click',openSelected);title.addEventListener('click',openSelected);
  setTimeout(function(){if(items[0])items[0].scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});measure()},40);
 }
