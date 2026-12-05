@@ -1670,7 +1670,7 @@ function bindSpotlight(){
   setCurrent(best);
  }
  rail.addEventListener('scroll',function(){if(!frame)frame=requestAnimationFrame(measure)},{passive:true});
- items.forEach(function(el,i){el.addEventListener('click',function(){items[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});setCurrent(i)})});
+ items.forEach(function(el,i){el.addEventListener('click',function(){if(i===current){var list=sorted(movies.filter(function(m){return !!m.title&&!!m.date}));if(list[i])spotlightDetails(list[i]);return}items[i].scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});setCurrent(i)})});
  function openSelected(){var list=sorted(movies.filter(function(m){return !!m.title&&!!m.date})),m=list[current];if(!m)return;var link=m.trailerUrl||m.trailer_url||m.trailer||m.youtubeTrailer;if(link&&(String(link).indexOf('https://')===0||String(link).indexOf('http://')===0))window.open(link,'_blank','noopener');else spotlightDetails(m)}
  page.querySelector('[data-sp-play]').addEventListener('click',openSelected);title.addEventListener('click',openSelected);
  setTimeout(function(){if(items[0])items[0].scrollIntoView({behavior:'auto',block:'nearest',inline:'center'});measure()},40);
