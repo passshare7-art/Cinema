@@ -3133,4 +3133,39 @@ body.dct-home-view #main{padding-bottom:4px!important}
  filter:none!important;text-shadow:none!important;
 }
 </style>
+
+<style id="dct-single-pill-input-fix">
+/* Add Movie fields: keep the wrapper as the only visible pill; inputs stay transparent. */
+.movie-form-modal .cm-title-input>input,
+.movie-form-modal .cm-venue-wrap>input,
+.movie-form-modal .cm-date-wrap>input,
+.movie-form-modal .cm-money-input>input{
+  box-sizing:border-box!important;
+  width:100%!important;min-width:0!important;
+  min-height:0!important;height:48px!important;
+  margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;outline:0!important;
+  -webkit-appearance:none!important;appearance:none!important;
+}
+.movie-form-modal .cm-date-wrap>input[type="date"]{
+  color-scheme:dark!important;
+  -webkit-appearance:auto!important;appearance:auto!important;
+}
+.movie-form-modal .cm-title-input:focus-within,
+.movie-form-modal .cm-venue-wrap:focus-within,
+.movie-form-modal .cm-date-wrap:focus-within,
+.movie-form-modal .cm-money-input:focus-within{
+  border-color:#fbbf2480!important;
+  box-shadow:0 0 0 3px #f59e0b1c,0 0 22px #f59e0b16!important;
+}
+.movie-form-modal .cm-title-input>input:focus,
+.movie-form-modal .cm-venue-wrap>input:focus,
+.movie-form-modal .cm-date-wrap>input:focus,
+.movie-form-modal .cm-money-input>input:focus{
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;outline:0!important;
+}
+</style>
 </body></html>
