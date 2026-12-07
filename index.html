@@ -1752,7 +1752,7 @@ md.innerHTML=`
 
   <section class="cm-rating-card">
     <div class="cm-rating-head"><div><span class="material-symbols-outlined">hotel_class</span><b>Personal Rating</b></div><span id="rating-val">${v&&v.rating?Number(v.rating).toFixed(1)+' / 5.0':'Not rated'}</span></div>
-    <div id="star-container" class="cm-stars">${[1,2,3,4,5].map(function(n){return '<button type="button" class="g-rating-star '+(v&&Number(v.rating)>=n?'selected':'')+'" data-rating="'+n+'">★</button>'}).join('')}</div>
+    <div id="star-container" class="cm-stars">${[1,2,3,4,5].map(function(n){var r=Number(v&&v.rating)||0;return '<button type="button" aria-label="Rate '+n+' stars; tap left half for '+(n-.5)+'" class="g-rating-star '+(r>=n?'selected':r>=n-.5?'half-selected':'')+'" data-rating="'+n+'">★</button>'}).join('')}</div>
     <select id="rt" class="hidden"><option value="">Not rated</option>${[0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(function(n){return '<option value="'+n+'"'+(v&&Number(v.rating)===n?' selected':'')+'>'+n+'</option>'}).join('')}</select>
   </section>
 
@@ -1788,7 +1788,7 @@ if(autoPickTicketPoster){autoPickTicketPoster=false;if(a.length){var wanted=q('#
 q('#ti').oninput=function(){pv();clearTimeout(tm);tm=setTimeout(search,400)};q('#op').oninput=q('#ds').oninput=calc;calc();pv();q('#x').onclick=close;
 q('#format-options').onclick=function(e){var b=e.target.closest('[data-format]');if(!b)return;q('#fm').value=b.dataset.format;q('#format-options').querySelectorAll('[data-format]').forEach(function(x){x.classList.toggle('active',x===b)})};
 q('#choose-poster').onclick=function(){q('#pf').click()};
-q('#star-container').onclick=function(e){var b=e.target.closest('[data-rating]');if(!b)return;var val=Number(b.dataset.rating);q('#rt').value=String(val);q('#rating-val').textContent=val.toFixed(1)+' / 5.0';q('#star-container').querySelectorAll('[data-rating]').forEach(function(x){x.classList.toggle('selected',Number(x.dataset.rating)<=val)})};
+q('#star-container').onclick=function(e){var b=e.target.closest('[data-rating]');if(!b)return;var rect=b.getBoundingClientRect();var val=Number(b.dataset.rating)-(e.clientX>0&&e.clientX<rect.left+rect.width/2?.5:0);val=Math.max(.5,Math.min(5,val));q('#rt').value=String(val);q('#rating-val').textContent=val.toFixed(1)+' / 5.0';q('#star-container').querySelectorAll('[data-rating]').forEach(function(x){var n=Number(x.dataset.rating);x.classList.toggle('selected',val>=n);x.classList.toggle('half-selected',val>=n-.5&&val<n)})};
 q('#masterpiece-switch').onclick=function(){var on=q('#mp').value!=='1';q('#mp').value=on?'1':'0';q('#masterpiece-switch').classList.toggle('on',on)};
 md.querySelectorAll('[data-cinema]').forEach(function(b){b.onclick=function(){q('#ci').value=b.dataset.cinema}});
 q('#fp').onclick=function(){window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent((q('#ti').value||'')+' movie poster'),'_blank','noopener')};q('#pf').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=180;c.height=Math.round(im.height*180/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.72);pv()};im.src=r.result};r.readAsDataURL(f)};md.onclick=function(e){if(e.target===md)close()};
@@ -3121,4 +3121,16 @@ body.dct-home-view #main{padding-bottom:4px!important}
 #dct-intro .di-cb,#dct-intro .di-arm,#dct-intro .di-all{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 </style>
 <script src="./bitchord-liquid-tabs.js?v=3"></script>
+
+
+<style id="dct-half-star-rating">
+/* Half-star selection: left half selects .5, right half selects the full star. */
+#star-container .g-rating-star{position:relative;touch-action:manipulation}
+#star-container .g-rating-star.half-selected{
+ background:linear-gradient(90deg,#e9c477 0 50%,rgba(255,255,255,.34) 50% 100%)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;
+ color:transparent!important;-webkit-text-fill-color:transparent!important;
+ filter:none!important;text-shadow:none!important;
+}
+</style>
 </body></html>
