@@ -7,8 +7,9 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">#0B0B14</item>
         <item name="android:windowSplashScreenBackground">#0B0B14</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
-        <item name="android:windowSplashScreenAnimationDuration">500</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/transparent_splash_icon</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
+        <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
