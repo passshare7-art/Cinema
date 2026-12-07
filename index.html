@@ -1410,9 +1410,58 @@ function sv(){try{localStorage.setItem(KEY,JSON.stringify(movies))}catch(e){toas
 function setSync(t){$('#sync').textContent=t}
 var sb=null,uid=null,mail='',sbUrl='';
 function cfgGet(){try{return JSON.parse(localStorage.getItem('sb_cfg')||'null')}catch(e){return null}}
-function push(m){if(!sb||!uid)return;sb.from('movies').upsert({id:m.id,user_id:uid,data:m,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(function(r){setSync(r.error?'⚠️ Not synced: '+r.error.message:'☁️ Synced · '+mail)})}
-function cdel(id){if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});var owner=uid;return sb.from('movies').delete().eq('id',id).eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Delete not synced: '+r.error.message);return{ok:false,error:r.error}}var key=KEY+'_cloud_deleted_'+owner,removed={};try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}removed[String(id)]=1;try{localStorage.setItem(key,JSON.stringify(removed))}catch(e){}return{ok:true}}).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}})}
-function pull(){setSync('Syncing…');var owner=uid,removed={};try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}sb.from('movies').select('id,data').eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}if(uid!==owner)return;var cl=r.data.map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return!gone[m.id]&&!removed[String(m.id)]}),ids={};cl.forEach(function(m){ids[m.id]=1});var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]});loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail)})}
+function push(m){
+ if(!sb||!uid)return;
+ var owner=uid;
+ sb.from('movie_deletions').delete().eq('user_id',owner).eq('movie_id',m.id).then(function(d){
+  if(d.error){setSync('⚠️ Could not sync movie: '+d.error.message);return}
+  return sb.from('movies').upsert({id:m.id,user_id:owner,data:m,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(function(r){setSync(r.error?'⚠️ Not synced: '+r.error.message:'☁️ Synced · '+mail)});
+ }).catch(function(e){setSync('⚠️ Not synced: '+(e.message||e))});
+}
+function cdel(id){
+ if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});
+ var owner=uid,nid=Number(id);
+ if(!Number.isSafeInteger(nid))return Promise.resolve({ok:false,error:new Error('Invalid movie ID')});
+ return sb.from('movie_deletions').upsert({user_id:owner,movie_id:nid,deleted_at:new Date().toISOString()},{onConflict:'user_id,movie_id'}).then(function(mark){
+  if(mark.error){setSync('⚠️ Delete not synced: '+mark.error.message);return{ok:false,error:mark.error}}
+  var key=KEY+'_cloud_deleted_'+owner,removed={},seed={};
+  try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+  try{seed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
+  removed[String(nid)]=1;seed[String(nid)]=1;
+  try{localStorage.setItem(key,JSON.stringify(removed));localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(seed))}catch(e){}
+  return sb.from('movies').delete().eq('id',nid).eq('user_id',owner).then(function(r){
+   if(r.error){setSync('⚠️ Movie hidden; cloud cleanup will retry: '+r.error.message);return{ok:true,cleanupPending:true}}
+   return{ok:true};
+  });
+ }).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}});
+}
+function pull(){
+ setSync('Syncing…');
+ var owner=uid,removed={},serverRemoved={};
+ try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}
+ Promise.all([
+  sb.from('movie_deletions').select('movie_id').eq('user_id',owner),
+  sb.from('movies').select('id,data').eq('user_id',owner)
+ ]).then(function(results){
+  var dr=results[0],r=results[1];
+  if(dr.error){setSync('⚠️ Deletion sync failed: '+dr.error.message);return}
+  if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}
+  if(uid!==owner)return;
+  (dr.data||[]).forEach(function(x){serverRemoved[String(x.movie_id)]=1;removed[String(x.movie_id)]=1});
+  var legacy=Object.keys(removed).filter(function(id){return!serverRemoved[id]});
+  var saveLegacy=legacy.length?sb.from('movie_deletions').upsert(legacy.map(function(id){return{user_id:owner,movie_id:Number(id)}}),{onConflict:'user_id,movie_id'}):Promise.resolve({error:null});
+  return saveLegacy.then(function(migrated){
+   if(migrated.error){setSync('⚠️ Could not preserve old deletions: '+migrated.error.message);return}
+   var seed={};try{seed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
+   Object.keys(removed).forEach(function(id){seed[id]=1});
+   try{localStorage.setItem(KEY+'_cloud_deleted_'+owner,JSON.stringify(removed));localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(seed))}catch(e){}
+   var cl=(r.data||[]).map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return!gone[m.id]&&!removed[String(m.id)]}),ids={};
+   cl.forEach(function(m){ids[m.id]=1});
+   var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]});
+   loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail);
+  });
+ }).catch(function(e){setSync('⚠️ Sync failed: '+(e.message||e))});
+}
 var sbInitPromise=null;
 function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(_e,se){var u=se&&se.user?se.user:null;if(u){if(uid!==u.id){uid=u.id;mail=u.email||'';setTimeout(pull,0)}}else{uid=null;mail='';setSync('Saved on this device (not signed in)')}});return sb})}
 var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
