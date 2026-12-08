@@ -1,5 +1,6 @@
 package com.dctcinema
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -8,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -18,6 +20,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -36,6 +39,9 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val updatePrefs by lazy { getSharedPreferences("dct_updates", MODE_PRIVATE) }
     private var updateReceiverRegistered = false
+    private var pendingMovieAlert: String? = null
+    private var pendingMovieOpenId: String? = null
+    private val notificationPermissionRequest = 2107
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -75,6 +81,8 @@ class MainActivity : Activity() {
             android.widget.FrameLayout.LayoutParams.MATCH_PARENT
         ))
         setContentView(root)
+        pendingMovieOpenId = intent?.getStringExtra("dct_alert_movie_id")
+        MovieReleaseAlertReceiver.createNotificationChannel(this)
 
         registerUpdateReceiver()
         configureWebView()
@@ -91,7 +99,72 @@ class MainActivity : Activity() {
         checkForAppUpdate()
     }
 
-    private fun registerUpdateReceiver() {
+    private inner class DctAlertBridge {
+        @JavascriptInterface
+        fun scheduleAlert(payload: String): String {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                pendingMovieAlert = payload
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+                    }
+                }
+                return "permission_requested"
+            }
+            return try { MovieAlertScheduler.schedule(this@MainActivity, JSONObject(payload)) }
+            catch (_: Exception) { "invalid" }
+        }
+
+        @JavascriptInterface
+        fun cancelAlert(key: String): String {
+            MovieAlertScheduler.cancel(this@MainActivity, key)
+            return "cancelled"
+        }
+    }
+
+    private fun openPendingMovieAlert() {
+        val movieId = pendingMovieOpenId ?: return
+        pendingMovieOpenId = null
+        val quotedId = JSONObject.quote(movieId)
+        mainHandler.postDelayed({
+            if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                webView.evaluateJavascript(
+                    "if(window.dctOpenCalendarMovie){window.dctOpenCalendarMovie($quotedId);}else{window.__dctPendingAlertMovie=$quotedId;}",
+                    null
+                )
+            }
+        }, 350)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingMovieOpenId = intent.getStringExtra("dct_alert_movie_id")
+        openPendingMovieAlert()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != notificationPermissionRequest) return
+        val payload = pendingMovieAlert ?: return
+        pendingMovieAlert = null
+        val data = try { JSONObject(payload) } catch (_: Exception) { JSONObject() }
+        val key = data.optString("key")
+        val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        val result = if (granted) MovieAlertScheduler.schedule(this, data) else "denied"
+        val success = result == "scheduled"
+        val message = when {
+            success -> "Notifications allowed. Your movie reminder is set."
+            !granted -> "Notification permission was not granted. The movie alert is off."
+            result == "past" -> "The reminder time has already passed."
+            else -> "Could not schedule this movie reminder."
+        }
+        val script = "if(window.dctNativeAlertResult){window.dctNativeAlertResult($success,\${JSONObject.quote(message)},\${JSONObject.quote(key)});}"
+        if (::webView.isInitialized) webView.post { webView.evaluateJavascript(script, null) }
+    }
+
+    private fun registerUpdateReceiver()
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -230,6 +303,7 @@ class MainActivity : Activity() {
         webView.settings.allowContentAccess = true
         webView.settings.javaScriptCanOpenWindowsAutomatically = true
         webView.settings.setSupportMultipleWindows(false)
+        webView.addJavascriptInterface(DctAlertBridge(), "DCTAlerts")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -242,6 +316,7 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                if (url.startsWith(siteUrl)) openPendingMovieAlert()
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
