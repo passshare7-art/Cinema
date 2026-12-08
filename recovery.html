@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DCT Cinema · Local Recovery</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b0b14;color:#f4f1ff;font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 16px 48px}.wrap{max-width:720px;margin:auto}.card{background:#171725;border:1px solid #343348;border-radius:18px;padding:20px;margin:14px 0}h1{font-size:25px;margin:0 0 8px}p{color:#c4bfd4;line-height:1.55}.muted{color:#9b96ad;font-size:13px}.count{font-size:42px;font-weight:750;letter-spacing:-1px}.btn{display:block;width:100%;border:0;border-radius:13px;padding:15px 16px;margin-top:12px;background:#a78bfa;color:#171225;font-weight:750;font-size:15px}.btn.secondary{background:#29283b;color:#f4f1ff;border:1px solid #514c68}.status{padding:12px;border-radius:12px;background:#222137;color:#d8d1ef;white-space:pre-wrap;overflow-wrap:anywhere}.warn{border-color:#735b31}.ok{color:#a9e7bd}code{color:#d9c7ff}
+</style>
+</head>
+<body><main class="wrap">
+<h1>DCT Cinema · Local Recovery</h1>
+<p>This page checks this browser's local DCT Cinema storage only. It does not sign in, contact Supabase, sync, delete, or modify your diary.</p>
+<div class="card">
+<div class="muted">Movie records found in this browser</div>
+<div class="count" id="count">Checking…</div>
+<div class="muted" id="detail"></div>
+</div>
+<div class="card">
+<h3>Backup this browser's data</h3>
+<p>If this browser contains an older copy of your diary, download it before opening the main app. The backup stays on your device.</p>
+<button class="btn" id="save" disabled>Download local recovery backup</button>
+<button class="btn secondary" id="copy" disabled>Copy backup JSON</button>
+<div class="status" id="status" style="margin-top:12px">Reading local storage…</div>
+</div>
+<div class="card warn">
+<h3>Important</h3>
+<p>Chrome and the installed Android app use separate WebView/browser storage. This page can recover a Chrome copy only if DCT Cinema was previously opened in Chrome on this phone and that browser data still exists.</p>
+<p class="muted">Do not clear browser data, uninstall the app, or open the main DCT Cinema app for this check.</p>
+</div>
+</main>
+<script>
+(function(){
+  var keys=[];
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)keys.push(k)}}catch(e){}
+  var payload={app:'dct-cinema-local-recovery',createdAt:new Date().toISOString(),origin:location.origin,keys:{}};
+  var movieKey='mt_movies_v2',movies=null,other=[];
+  keys.forEach(function(k){
+    try{
+      var raw=localStorage.getItem(k);
+      if(k===movieKey){movies=JSON.parse(raw||'null');payload.keys[k]=movies}
+      else if(/mt_movies|dct|cinema|movie/i.test(k)){payload.keys[k]=raw;other.push(k)}
+    }catch(e){payload.keys[k]={unreadable:true,error:String(e)}}
+  });
+  var valid=Array.isArray(movies)?movies:[];
+  var ratings=valid.filter(function(m){return m&&m.rating!=null&&m.rating!==''}).length;
+  var masterpieces=valid.filter(function(m){return m&&(m.masterpiece===true||m.masterpiece==='true')}).length;
+  var priced=valid.filter(function(m){return m&&Number(m.price||0)>0}).length;
+  var posters=valid.filter(function(m){return m&&m.img}).length;
+  document.getElementById('count').textContent=String(valid.length);
+  document.getElementById('detail').textContent='Ratings: '+ratings+' · Masterpieces: '+masterpieces+' · Paid prices: '+priced+' · Posters: '+posters+' · Other DCT keys: '+other.length;
+  var status=document.getElementById('status'),save=document.getElementById('save'),copy=document.getElementById('copy');
+  if(valid.length||other.length){status.textContent='Found local data in this browser. Nothing has been changed. Download the backup now.';save.disabled=false;copy.disabled=false}
+  else{status.textContent='No DCT Cinema records were found in this browser profile. This does not check the installed app’s separate WebView storage.'}
+  function download(){
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='dct-cinema-local-recovery-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1500);
+    status.textContent='Backup download requested. Keep this JSON file safe; do not import it until it has been checked.';
+  }
+  save.addEventListener('click',download);
+  copy.addEventListener('click',function(){
+    var txt=JSON.stringify(payload,null,2);
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){status.textContent='Backup JSON copied to clipboard.'}).catch(function(){status.textContent='Clipboard unavailable. Use the download button.'})}
+    else{status.textContent='Clipboard unavailable. Use the download button.'}
+  });
+})();
+</script>
+</body></html>
