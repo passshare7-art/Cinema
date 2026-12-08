@@ -1703,7 +1703,43 @@ $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 $('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctHubPlaceholder('Personal Movie Reviews','rate_review','Your personal thoughts, ratings and reviews for every theatrical experience.'):view==='achievements'?dctHubPlaceholder('Cinema Achievements','trophy','Milestones and achievements from your cinema journey.'):view==='memories'?dctHubPlaceholder('My Cinema Memories','photo_library','A place for your favourite cinema moments and memories.'):view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
 if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
-if(view==='budget'){var bm=$('#dct-budget-month'),by=$('#dct-budget-year'),ys=$('#dct-budget-year-select');if(bm)bm.onclick=function(){dctBudgetScope='month';render()};if(by)by.onclick=function(){dctBudgetScope='year';budgetYear=String(period).slice(0,4);render()};if(ys)ys.onchange=function(){budgetYear=ys.value;render()};}
+if(view==='budget'){
+ var bm=$('#dct-budget-month'),by=$('#dct-budget-year'),ys=$('#dct-budget-year-select');
+ if(bm)bm.onclick=function(){dctBudgetScope='month';render()};
+ if(by)by.onclick=function(){dctBudgetScope='year';budgetYear=String(period).slice(0,4);render()};
+ if(ys)ys.onchange=function(){budgetYear=ys.value;render()};
+ var goalSave=$('#dct-spend-goal-save'),goalInput=$('#dct-spend-goal-input');
+ if(goalSave)goalSave.onclick=function(){
+  var val=Number(goalInput&&goalInput.value||0),key='dct_spending_goal_v1_'+(dctBudgetScope==='year'?'y_'+budgetYear:'m_'+period);
+  if(!Number.isFinite(val)||val<0){toast('Enter a valid spending limit',1);return}
+  try{if(val>0)localStorage.setItem(key,String(val));else localStorage.removeItem(key);toast(val>0?'Spending limit saved':'Spending limit cleared');render()}catch(e){toast('Could not save spending limit',1)}
+ };
+ var search=$('#dct-spend-search'),sort=$('#dct-spend-sort'),history=$('#dct-spend-history');
+ function filterSpendHistory(){
+  if(!history)return;
+  var q=(search&&search.value||'').toLowerCase(),nodes=Array.from(history.querySelectorAll('.dct-spend-ticket'));
+  nodes.forEach(function(n){n.hidden=!(n.dataset.title+' '+n.dataset.cinema).includes(q)});
+  var mode=sort&&sort.value||'new';
+  nodes.sort(function(a,b){
+   if(mode==='old')return a.dataset.date.localeCompare(b.dataset.date);
+   if(mode==='high')return Number(b.dataset.paid)-Number(a.dataset.paid);
+   if(mode==='low')return Number(a.dataset.paid)-Number(b.dataset.paid);
+   return b.dataset.date.localeCompare(a.dataset.date);
+  }).forEach(function(n){history.appendChild(n)});
+ }
+ if(search)search.oninput=filterSpendHistory;
+ if(sort)sort.onchange=filterSpendHistory;
+ var exportBtn=$('#dct-spend-export');
+ if(exportBtn)exportBtn.onclick=function(){
+  var rows=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&(dctBudgetScope==='year'?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period)});
+  function csv(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var lines=[['Movie','Watch date','Cinema','Format','Original ticket value','Savings','Actual paid'].map(csv).join(',')];
+  rows.forEach(function(m){var paid=Number(m.price)||0,saved=Number(m.disc)||0;lines.push([m.title,m.date,m.cin,m.fmt,paid+saved,saved,paid].map(csv).join(','))});
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='DCT-Cinema-Spending-'+(dctBudgetScope==='year'?budgetYear:period)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('Spending report exported');
+ };
+}
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
