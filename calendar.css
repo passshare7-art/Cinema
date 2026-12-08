@@ -62,3 +62,41 @@
 @media(min-width:600px){.cinema-calendar{padding-bottom:60px}.cal-day{min-height:58px}.cal-poster{width:55px;height:78px}}
 @media(max-width:390px){.cal-heading h1{font-size:22px}.cal-panel{padding:10px}.cal-day{min-height:43px}.cal-weekdays,.cal-grid{gap:3px}.cal-day-number{font-size:11px}.cal-list-head h2{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.cal-spinner{animation:none}}
+
+
+/* Poster containment fix: keep artwork fully inside each rounded release pill. */
+.cal-release{
+  min-width:0;
+  min-height:87px;
+  overflow:hidden;
+  box-sizing:border-box;
+}
+.cal-release .cal-poster{
+  display:block;
+  flex:0 0 48px;
+  width:48px;
+  min-width:48px;
+  max-width:48px;
+  height:69px;
+  min-height:69px;
+  max-height:69px;
+  object-fit:cover;
+  border-radius:8px;
+  overflow:hidden;
+}
+.cal-release .cal-poster-empty{
+  display:grid;
+  place-items:center;
+}
+@media(min-width:600px){
+  .cal-release .cal-poster{
+    flex-basis:55px;
+    width:55px;
+    min-width:55px;
+    max-width:55px;
+    height:78px;
+    min-height:78px;
+    max-height:78px;
+  }
+  .cal-release{min-height:96px}
+}
