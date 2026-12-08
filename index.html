@@ -1453,6 +1453,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
  #nav.glass-nav>.row>.tab.plus .plus-btn{width:36px!important;height:36px!important;min-width:36px!important}
 }
 </style>
+<link rel="stylesheet" href="calendar.css?v=1">
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
 
@@ -1485,6 +1486,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
     <button class="tab plus" data-tab="add"><span class="plus-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
     <button class="tab" data-tab="masterpiece"><span class="ico"><svg viewBox="0 0 24 24"><path fill="#d9b26a" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></span>Masterpiece</button>
     <button class="tab" data-tab="giftcards"><span class="ico">🎟️</span>Gift Cards</button>
+    <button class="tab" data-tab="calendar"><span class="ico">🗓️</span>Calendar</button>
     <button class="tab" data-tab="insights"><span class="ico">📊</span>Insights</button>
   </div>
   <div class="bubble" id="bubble"><div class="lens" id="lens"></div></div>
@@ -1715,7 +1717,8 @@ function render(){
 document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():ins();
+$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?cinemaCalendarPage():ins();
+if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
@@ -1732,6 +1735,7 @@ document.addEventListener('tabchange',function(e){
  if(tab==='giftcards'){view='giftcards';var activeModal=document.querySelector('.mod');if(activeModal)activeModal.remove();render();gcShow();window.scrollTo(0,0);return}
  if(tab==='home')view='home';
  else if(tab==='masterpiece')view='masterpiece';
+ else if(tab==='calendar')view='calendar';
  else if(tab==='insights')view='ins';
  else return;
  var open=document.querySelector('.mod');if(open)open.remove();
@@ -2135,7 +2139,8 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
  document.addEventListener('change',function(e){if(e.target&&e.target.id==='dct-ticket-file'){readFile(e.target.files&&e.target.files[0]);e.target.value=''}});
 })();
 ld();render();sbInit().catch(function(){});
-</script><script>
+</script><script src="calendar.js?v=1"></script>
+<script>
 (function(){
 const nav=document.getElementById('nav');
 const row=document.getElementById('row');
@@ -3583,5 +3588,13 @@ html body .app-main:has(#main>.home-swipe):after{
   box-shadow:none!important;filter:none!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
+</style>
+<style id="dct-six-tab-calendar-layout">
+#nav.glass-nav .row{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:0!important;padding:0 5px!important}
+#nav.glass-nav .row>.tab{width:100%!important;min-width:0!important;flex:initial!important;white-space:nowrap!important;font-size:8px!important;letter-spacing:-.25px!important}
+#nav.glass-nav .row>.tab.plus{width:100%!important;min-width:0!important;flex:initial!important}
+#nav.glass-nav .row>.tab .ico{font-size:17px!important;height:19px!important}
+#nav.glass-nav .row>.tab .ico svg{width:17px!important;height:17px!important}
+@media(max-width:390px){#nav.glass-nav .row>.tab{font-size:7.2px!important;letter-spacing:-.35px!important}#nav.glass-nav .row>.tab .ico{font-size:16px!important}}
 </style>
 </body></html>
