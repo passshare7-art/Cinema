@@ -1,0 +1,46 @@
+/* DCT Cinema — minimal per-movie reminder controls */
+.cinema-calendar .cal-heading-actions{display:flex;align-items:center;gap:6px}
+.cinema-calendar .cal-my-alerts{
+  min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:0 9px;border-radius:11px;border:1px solid rgba(255,255,255,.14);
+  background:#1b1b20;color:#ddd;font:600 9px/1 system-ui;white-space:nowrap;
+}
+.cinema-calendar .cal-my-alerts .material-symbols-outlined{font-size:15px}
+.cinema-calendar .cal-my-alerts b{min-width:15px;height:15px;display:grid;place-items:center;border-radius:99px;background:#d9a44120;color:#e9c982;font-size:8px}
+.cinema-calendar .cal-release{position:relative}
+.cinema-calendar .cal-alert-toggle{
+  flex:none;width:29px;height:29px;display:grid;place-items:center;padding:0;
+  border:1px solid rgba(255,255,255,.12);border-radius:50%;
+  color:#aeb0ba;background:rgba(255,255,255,.045);
+}
+.cinema-calendar .cal-alert-toggle .material-symbols-outlined{font-size:17px}
+.cinema-calendar .cal-alert-toggle.is-on{
+  color:#edc779;border-color:rgba(217,164,65,.34);background:rgba(217,164,65,.11);
+}
+.cinema-calendar .cal-alert-settings{
+  display:flex;flex-direction:column;gap:10px;padding:13px;
+  border:1px solid rgba(217,164,65,.24);border-radius:16px;
+  background:linear-gradient(145deg,#211e19,#17171a);
+}
+.cinema-calendar .cal-alert-settings[hidden]{display:none}
+.cal-alert-settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-alert-settings-head>div{display:flex;flex-direction:column;gap:3px}
+.cal-alert-settings-head strong{font-size:12px;color:#f3eee4}
+.cal-alert-settings-head small,.cal-alert-footnote{font-size:9px;color:#aaa49a;line-height:1.45}
+.cal-alert-close{width:27px;height:27px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff08;color:#eee;font-size:18px}
+.cal-alert-time-label{font-size:9px;color:#c6b18b;font-weight:750}
+.cal-alert-time{width:100%;max-width:150px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff22;background:#111;color:#f4eee2;color-scheme:dark;font:600 12px system-ui}
+.cal-alert-manage-list{display:flex;flex-direction:column;gap:7px}
+.cal-alert-manage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:11px;background:#ffffff06;border:1px solid #ffffff0c}
+.cal-alert-manage-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-alert-manage-copy strong{font-size:10px;color:#eee;overflow-wrap:anywhere}
+.cal-alert-manage-copy small{font-size:9px;color:#aaa49a}
+.cal-alert-off{flex:none;padding:6px 8px;border:1px solid #d9a44133;border-radius:99px;background:#d9a44112;color:#e8c77f;font-size:8px;font-weight:750}
+.cal-alert-empty{margin:0;padding:8px 2px;color:#aaa49a;font-size:10px;line-height:1.5}
+.cal-alert-footnote{margin:0}
+@media(max-width:390px){
+ .cinema-calendar .cal-my-alerts{padding:0 7px;font-size:8px}
+ .cinema-calendar .cal-my-alerts span:nth-child(2){display:none}
+ .cinema-calendar .cal-release{gap:7px}
+ .cinema-calendar .cal-alert-toggle{width:27px;height:27px}
+}
