@@ -199,3 +199,24 @@
     -webkit-clip-path:inset(0 round 11px);
   }
 }
+
+
+/* Explicitly round the poster's RIGHT corners to match its LEFT corners. */
+.cinema-calendar .cal-release img.cal-poster{
+  border-top-left-radius:12px !important;
+  border-bottom-left-radius:12px !important;
+  border-top-right-radius:12px !important;
+  border-bottom-right-radius:12px !important;
+  -webkit-border-top-left-radius:12px !important;
+  -webkit-border-bottom-left-radius:12px !important;
+  -webkit-border-top-right-radius:12px !important;
+  -webkit-border-bottom-right-radius:12px !important;
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release img.cal-poster{
+    border-radius:13px !important;
+    -webkit-border-radius:13px !important;
+  }
+}
