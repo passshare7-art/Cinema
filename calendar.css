@@ -1,0 +1,388 @@
+/* DCT Cinema — Cinema Calendar */
+.cinema-calendar{display:flex;flex-direction:column;gap:14px;padding:4px 0 130px;min-width:0}
+.cal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cal-eyebrow{display:block;font-size:9px;letter-spacing:1.7px;font-weight:800;color:#d8ad63}
+.cal-heading h1{font-size:25px;line-height:1.15;margin:5px 0 4px;font-weight:850;letter-spacing:-.7px}
+.cal-heading p{margin:0;color:var(--mu);font-size:12px}
+.cal-refresh{width:42px;height:42px;flex:none;border-radius:14px;border:1px solid var(--bd);background:var(--s1);font-size:25px;color:#e4c17f}
+.cal-toolbar{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:10px}
+.cal-region{padding:5px 9px;border-radius:99px;background:#d9a44118;color:#e7c37e;border:1px solid #d9a44133;font-weight:700}
+.cal-panel{border:1px solid var(--bd);border-radius:20px;background:linear-gradient(150deg,#211e19,#17171a 65%);padding:13px;box-shadow:0 12px 30px #0003}
+.cal-monthbar{display:flex;align-items:center;gap:8px;margin-bottom:15px}
+.cal-monthbar strong{flex:1;text-align:center;font-size:15px}
+.cal-monthbar button{border:1px solid var(--bd);background:#ffffff08;border-radius:10px;color:var(--tx);min-width:34px;height:34px;font-size:20px}
+.cal-monthbar .cal-today{font-size:10px;font-weight:750;padding:0 10px;color:#e5c17f}
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-weekdays{margin-bottom:7px}
+.cal-weekdays span{text-align:center;font-size:9px;color:var(--mu);font-weight:750}
+.cal-day-empty{min-height:47px}
+.cal-day{position:relative;min-width:0;min-height:47px;border:1px solid transparent;border-radius:11px;background:#ffffff06;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px}
+.cal-day-number{font-size:12px;font-weight:650}
+.cal-day.has-release{background:#d9a44112;border-color:#d9a44133}
+.cal-day.is-selected{background:linear-gradient(145deg,#d9a44144,#9d702a33);border-color:#e3bd78;box-shadow:inset 0 1px 0 #ffffff22}
+.cal-day-count{font-size:8px;line-height:1;color:#f1cc81;font-weight:850}
+.cal-day-watched{font-size:7px;line-height:1;color:#82c9a2}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:var(--mu);font-size:9px}
+.cal-legend span{display:flex;align-items:center;gap:6px}
+.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.cal-legend-release{background:#e0b96f}.cal-legend-watched{background:#82c9a2}
+.cal-list-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:4px}
+.cal-list-head h2{font-size:16px;line-height:1.25;margin:4px 0 0;font-weight:800}
+.cal-language{max-width:148px;width:auto;padding:9px 25px 9px 10px;border-radius:11px;font-size:10px}
+.cal-section-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;margin:2px 0 -7px}
+.cal-section-title span{font-size:9px;color:#e5c17f;background:#d9a4411a;border-radius:99px;padding:3px 7px}
+.cal-release-list{display:flex;flex-direction:column;gap:8px}
+.cal-release{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:9px;border-radius:15px;border:1px solid var(--bd);background:linear-gradient(120deg,#ffffff09,#ffffff04);color:var(--tx)}
+.cal-poster{width:48px;height:69px;object-fit:cover;flex:none;border-radius:8px;background:#29272a}
+.cal-poster-empty{display:grid;place-items:center;font-size:20px}
+.cal-release-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.cal-release-copy strong{font-size:12px;line-height:1.25;font-weight:800}
+.cal-release-copy span{font-size:10px;color:#d8bd8a}
+.cal-release-copy small{font-size:9px;color:var(--mu)}
+.cal-release-arrow{font-size:22px;color:#bfa36e}
+.cal-watched{border-color:#82c9a233}
+.cal-error{padding:11px 12px;border:1px solid #ff9b8c55;background:#ff6b6b12;border-radius:12px;color:#ffc1b7;font-size:11px;line-height:1.5}
+.cal-loading{display:flex;align-items:center;gap:9px;color:var(--mu);font-size:11px;padding:10px 2px}
+.cal-spinner{width:15px;height:15px;border:2px solid #ffffff22;border-top-color:#e3bd78;border-radius:50%;animation:cal-spin .8s linear infinite}
+@keyframes cal-spin{to{transform:rotate(360deg)}}
+.cal-empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 14px;border:1px dashed var(--bd);border-radius:16px;color:var(--mu);gap:7px}
+.cal-empty-state>span{font-size:27px}.cal-empty-state strong{font-size:12px;color:var(--tx)}.cal-empty-state small{font-size:10px;max-width:240px;line-height:1.5}
+.cal-load-more{width:100%;border:1px solid #d9a44155;background:#d9a44112;color:#e9c982;border-radius:12px;padding:11px;font-size:11px;font-weight:800}
+.cal-load-more:disabled{opacity:.5}
+.cal-coverage{font-size:9px;color:var(--mu);line-height:1.5}
+.cal-note{border-radius:13px;padding:11px 12px;background:#ffffff07;border:1px solid var(--bd);font-size:10px;line-height:1.55;color:var(--mu)}
+.cal-note strong{color:#e4c17f}
+.cal-detail-overlay{position:fixed;inset:0;z-index:2000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(10px)}
+.cal-detail-panel{position:relative;width:min(100%,420px);max-height:85vh;overflow:auto;background:#1b1a1c;border:1px solid #ffffff22;border-radius:22px;padding:20px;color:var(--tx);box-shadow:0 20px 70px #0009}
+.cal-detail-close{position:absolute;right:12px;top:10px;width:34px;height:34px;border:1px solid var(--bd);border-radius:50%;background:#ffffff10;color:white;font-size:22px}
+.cal-detail-poster{width:104px;height:150px;object-fit:cover;border-radius:11px;margin:4px 0 13px;background:#29272a}
+.cal-detail-panel h2{font-size:20px;line-height:1.2;margin:0 0 8px}
+.cal-detail-panel p{font-size:11px;line-height:1.55;color:#c4c0ba;margin:7px 0}
+.cal-detail-panel small{display:block;color:var(--mu);font-size:9px;margin-top:12px}
+@media(min-width:600px){.cinema-calendar{padding-bottom:60px}.cal-day{min-height:58px}.cal-poster{width:55px;height:78px}}
+@media(max-width:390px){.cal-heading h1{font-size:22px}.cal-panel{padding:10px}.cal-day{min-height:43px}.cal-weekdays,.cal-grid{gap:3px}.cal-day-number{font-size:11px}.cal-list-head h2{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.cal-spinner{animation:none}}
+
+
+/* Balanced release cards: give the poster proper breathing room inside the pill. */
+.cal-release{
+  min-width:0;
+  min-height:98px;
+  padding:10px 11px;
+  align-items:center;
+  overflow:hidden;
+  box-sizing:border-box;
+  border-radius:18px;
+}
+.cal-release .cal-poster{
+  display:block;
+  flex:0 0 52px;
+  width:52px;
+  min-width:52px;
+  max-width:52px;
+  height:76px;
+  min-height:76px;
+  max-height:76px;
+  object-fit:cover;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 4px 12px rgba(0,0,0,.36);
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.cal-release .cal-poster-empty{
+  display:grid;
+  place-items:center;
+}
+@media(min-width:600px){
+  .cal-release .cal-poster{
+    flex-basis:58px;
+    width:58px;
+    min-width:58px;
+    max-width:58px;
+    height:84px;
+    min-height:84px;
+    max-height:84px;
+    border-radius:11px;
+  }
+  .cal-release{min-height:106px}
+}
+
+
+/* Calendar-only refreshed layout. All selectors stay inside .cinema-calendar. */
+.cinema-calendar{gap:12px;padding:0 0 130px}
+.cinema-calendar .cal-heading{
+  position:sticky;top:0;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 -2px;padding:10px 2px 12px;
+  background:#0e0e10!important;
+  border:0;border-radius:0;
+  box-shadow:0 8px 18px rgba(0,0,0,.28);
+}
+.cal-heading-title{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cinema-calendar .cal-heading h1{font-size:25px;line-height:1.1;margin:0;font-weight:850;letter-spacing:-.7px}
+.cinema-calendar .cal-heading .cal-sync{font-size:9px;color:#898891;white-space:nowrap}
+.cal-heading-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.cinema-calendar .cal-language{max-width:132px;min-width:0;width:132px;padding:9px 22px 9px 9px;border-radius:11px;font-size:10px;background:#1b1b20;color:#eee;border:1px solid #ffffff20}
+.cinema-calendar .cal-refresh{width:38px;height:38px;border-radius:12px;background:#1b1b20;border:1px solid #ffffff20;font-size:23px}
+.cal-next-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border:1px solid rgba(217,164,65,.28);border-radius:19px;background:linear-gradient(115deg,#292116 0%,#1c1a18 55%,#17171a 100%);box-shadow:0 10px 26px #0003}
+.cal-next-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.cal-next-copy>strong{font-size:15px;line-height:1.25;color:#f5eee2;font-weight:800}
+.cal-next-copy>span:last-child{font-size:10px;color:#c6b18b}
+.cal-days-left{flex:none;min-width:64px;text-align:center;padding:7px 9px;border-radius:14px;background:#d9a44116;border:1px solid #d9a44135;display:flex;flex-direction:column;gap:1px}
+.cal-days-left strong{font-size:24px;line-height:1;color:#edc779;font-weight:850;font-variant-numeric:tabular-nums}
+.cal-days-left span{font-size:8px;letter-spacing:.6px;color:#d8bd8a;font-weight:800}
+.cinema-calendar .cal-panel{padding:11px 12px;border-radius:18px;background:#17171a;border-color:#ffffff16;box-shadow:0 8px 22px #0002}
+.cinema-calendar .cal-monthbar{margin-bottom:10px}
+.cinema-calendar .cal-monthbar strong{font-size:14px}
+.cinema-calendar .cal-monthbar button{height:30px;min-width:31px;border-radius:9px}
+.cinema-calendar .cal-monthbar .cal-today{font-size:9px}
+.cinema-calendar .cal-weekdays,.cinema-calendar .cal-grid{gap:4px}
+.cinema-calendar .cal-weekdays{margin-bottom:5px}
+.cinema-calendar .cal-weekdays span{font-size:8px}
+.cinema-calendar .cal-day-empty{min-height:38px}
+.cinema-calendar .cal-day{min-height:38px;padding:3px 1px;border-radius:9px;gap:2px;background:#ffffff04}
+.cal-day-number{font-size:11px}
+.cal-day-markers{height:9px;display:flex;align-items:center;justify-content:center;gap:3px}
+.cinema-calendar .cal-day-count{font-size:8px;color:#efc46f}
+.cinema-calendar .cal-day-watched{font-size:7px;color:#70d69b}
+.cinema-calendar .cal-day.has-watched:not(.has-release){border-color:#70d69b20}
+.cinema-calendar .cal-day.is-selected{background:linear-gradient(145deg,#d9a44138,#9d702a26);border-color:#e3bd78}
+.cinema-calendar .cal-legend{margin-top:9px;font-size:8px;gap:12px}
+.cinema-calendar .cal-list-head{align-items:center;margin-top:0}
+.cinema-calendar .cal-list-head h2{font-size:14px;margin:3px 0 0}
+.cal-info-button{width:27px;height:27px;flex:none;border:1px solid #ffffff28;border-radius:50%;background:#ffffff0a;color:#d9bd85;font-size:13px;font-weight:800}
+.cal-info-panel{padding:11px 13px;border:1px solid #d9a44130;border-radius:13px;background:#211e19;color:#bcb6ad;font-size:10px;line-height:1.5}
+.cal-info-panel[hidden]{display:none}
+.cal-info-panel strong{display:block;color:#e7c37e;margin-bottom:4px;font-size:11px}
+.cal-info-panel p{margin:4px 0}
+.cinema-calendar .cal-release{min-height:88px;padding:8px 10px;gap:11px;border-radius:16px}
+.cinema-calendar .cal-release .cal-poster{flex:0 0 49px;width:49px;min-width:49px;max-width:49px;height:70px;min-height:70px;max-height:70px;border-radius:9px}
+.cinema-calendar .cal-release-copy strong{font-size:12px}
+.cinema-calendar .cal-release-copy span{font-size:10px}
+.cinema-calendar .cal-release-copy small{font-size:9px}
+.cinema-calendar .cal-release-arrow{font-size:23px}
+.cinema-calendar .cal-load-more{margin-top:2px}
+.cinema-calendar .cal-coverage{display:block}
+@media(min-width:600px){
+  .cinema-calendar .cal-day-empty{min-height:45px}
+  .cinema-calendar .cal-day{min-height:45px}
+  .cinema-calendar .cal-release .cal-poster{flex-basis:54px;width:54px;min-width:54px;max-width:54px;height:77px;min-height:77px;max-height:77px}
+}
+@media(max-width:390px){
+  .cinema-calendar .cal-heading h1{font-size:23px}
+  .cinema-calendar .cal-language{width:116px;max-width:116px;font-size:9px}
+  .cal-next-card{padding:13px;border-radius:16px}
+  .cal-next-copy>strong{font-size:13px}
+  .cal-days-left{min-width:58px}
+  .cinema-calendar .cal-panel{padding:9px}
+  .cinema-calendar .cal-weekdays,.cinema-calendar .cal-grid{gap:3px}
+  .cinema-calendar .cal-day-empty,.cinema-calendar .cal-day{min-height:35px}
+}
+
+
+/* Calendar poster: consistently rounded on all four corners. */
+.cinema-calendar .cal-release .cal-poster{
+  border-radius:10px !important;
+  -webkit-border-radius:10px !important;
+  clip-path:inset(0 round 10px);
+  -webkit-clip-path:inset(0 round 10px);
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.20);
+  box-sizing:border-box;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster{
+    border-radius:11px !important;
+    -webkit-border-radius:11px !important;
+    clip-path:inset(0 round 11px);
+    -webkit-clip-path:inset(0 round 11px);
+  }
+}
+
+
+/* Explicitly round the poster's RIGHT corners to match its LEFT corners. */
+.cinema-calendar .cal-release img.cal-poster{
+  border-top-left-radius:12px !important;
+  border-bottom-left-radius:12px !important;
+  border-top-right-radius:12px !important;
+  border-bottom-right-radius:12px !important;
+  -webkit-border-top-left-radius:12px !important;
+  -webkit-border-bottom-left-radius:12px !important;
+  -webkit-border-top-right-radius:12px !important;
+  -webkit-border-bottom-right-radius:12px !important;
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release img.cal-poster{
+    border-radius:13px !important;
+    -webkit-border-radius:13px !important;
+  }
+}
+
+
+/* Give Calendar posters a little more presence and keep them inset from the card edge. */
+.cinema-calendar .cal-release{
+  padding-left:10px;
+  padding-right:10px;
+  gap:10px;
+}
+.cinema-calendar .cal-release .cal-poster{
+  flex:0 0 53px !important;
+  width:53px !important;
+  min-width:53px !important;
+  max-width:53px !important;
+  height:76px !important;
+  min-height:76px !important;
+  max-height:76px !important;
+  margin-left:3px;
+  border-radius:12px !important;
+  -webkit-border-radius:12px !important;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster{
+    flex-basis:58px !important;
+    width:58px !important;
+    min-width:58px !important;
+    max-width:58px !important;
+    height:83px !important;
+    min-height:83px !important;
+    max-height:83px !important;
+    border-radius:13px !important;
+    -webkit-border-radius:13px !important;
+  }
+}
+
+
+/* Subtle poster light spill inside each individual Calendar release pill. */
+.cinema-calendar .cal-release{
+  padding-left:10px;
+  background:
+    radial-gradient(ellipse 115px 72px at 19% 50%, rgba(214,169,91,.16) 0%, rgba(214,169,91,.065) 42%, transparent 78%),
+    linear-gradient(120deg, rgba(255,255,255,.055), rgba(255,255,255,.018)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045), 0 5px 16px rgba(0,0,0,.16);
+}
+.cinema-calendar .cal-release .cal-poster{
+  margin-left:6px !important;
+  filter:drop-shadow(0 3px 7px rgba(0,0,0,.38)) drop-shadow(0 0 7px rgba(214,169,91,.18));
+}
+
+
+/* Artwork-derived ambient reflection: the poster's own colours softly spill into its card. */
+.cinema-calendar .cal-release .cal-poster-wrap{
+  position:relative;
+  isolation:isolate;
+  display:block;
+  flex:0 0 53px;
+  width:53px;
+  min-width:53px;
+  height:76px;
+  margin-left:6px;
+  border-radius:12px;
+  z-index:0;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-9px -13px;
+  background-image:var(--poster-art);
+  background-size:cover;
+  background-position:center;
+  filter:blur(13px) saturate(1.5);
+  opacity:.48;
+  transform:scale(.94);
+  border-radius:18px;
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-3px -6px;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.15),transparent 72%);
+  filter:blur(7px);
+  opacity:.5;
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap .cal-poster{
+  position:relative;
+  display:block;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  object-fit:cover;
+  border-radius:12px !important;
+  -webkit-border-radius:12px !important;
+  box-shadow:0 3px 9px rgba(0,0,0,.38),0 0 1px rgba(255,255,255,.55);
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster-wrap{flex-basis:58px;width:58px;height:83px;border-radius:13px}
+  .cinema-calendar .cal-release .cal-poster-wrap .cal-poster{border-radius:13px !important;-webkit-border-radius:13px !important}
+}
+
+
+/* Softer artwork capsule: keep the poster clear and let its colours sit in a quiet pill-shaped wash. */
+.cinema-calendar .cal-release{
+  background:linear-gradient(115deg,rgba(255,255,255,.045),rgba(255,255,255,.018)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 4px 12px rgba(0,0,0,.13) !important;
+}
+.cinema-calendar .cal-release .cal-poster-wrap{
+  position:relative;
+  isolation:isolate;
+  overflow:visible;
+  flex:0 0 53px;
+  width:53px;
+  height:76px;
+  margin-left:6px;
+  border-radius:15px;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  left:-9px;
+  right:-15px;
+  top:-5px;
+  bottom:-5px;
+  border-radius:999px;
+  background-image:var(--poster-art);
+  background-size:cover;
+  background-position:center;
+  filter:blur(12px) saturate(1.2);
+  opacity:.16;
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-3px -5px;
+  border:1px solid rgba(255,255,255,.10);
+  border-radius:999px;
+  background:rgba(255,255,255,.018);
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap .cal-poster{
+  position:relative;
+  z-index:1;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-width:none !important;
+  max-height:none !important;
+  margin:0 !important;
+  border-radius:12px !important;
+  -webkit-border-radius:12px !important;
+  box-shadow:0 2px 6px rgba(0,0,0,.30) !important;
+  filter:none !important;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster-wrap{flex-basis:58px;width:58px;height:83px}
+}
