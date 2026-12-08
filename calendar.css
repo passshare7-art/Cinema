@@ -179,3 +179,23 @@
   .cinema-calendar .cal-weekdays,.cinema-calendar .cal-grid{gap:3px}
   .cinema-calendar .cal-day-empty,.cinema-calendar .cal-day{min-height:35px}
 }
+
+
+/* Calendar poster: consistently rounded on all four corners. */
+.cinema-calendar .cal-release .cal-poster{
+  border-radius:10px !important;
+  -webkit-border-radius:10px !important;
+  clip-path:inset(0 round 10px);
+  -webkit-clip-path:inset(0 round 10px);
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.20);
+  box-sizing:border-box;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster{
+    border-radius:11px !important;
+    -webkit-border-radius:11px !important;
+    clip-path:inset(0 round 11px);
+    -webkit-clip-path:inset(0 round 11px);
+  }
+}
