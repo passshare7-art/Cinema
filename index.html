@@ -1717,7 +1717,7 @@ function render(){
 document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?cinemaCalendarPage():ins();
+$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():ins();
 if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
