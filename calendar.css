@@ -267,3 +267,61 @@
   margin-left:6px !important;
   filter:drop-shadow(0 3px 7px rgba(0,0,0,.38)) drop-shadow(0 0 7px rgba(214,169,91,.18));
 }
+
+
+/* Artwork-derived ambient reflection: the poster's own colours softly spill into its card. */
+.cinema-calendar .cal-release .cal-poster-wrap{
+  position:relative;
+  isolation:isolate;
+  display:block;
+  flex:0 0 53px;
+  width:53px;
+  min-width:53px;
+  height:76px;
+  margin-left:6px;
+  border-radius:12px;
+  z-index:0;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-9px -13px;
+  background-image:var(--poster-art);
+  background-size:cover;
+  background-position:center;
+  filter:blur(13px) saturate(1.5);
+  opacity:.48;
+  transform:scale(.94);
+  border-radius:18px;
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-3px -6px;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,.15),transparent 72%);
+  filter:blur(7px);
+  opacity:.5;
+  pointer-events:none;
+}
+.cinema-calendar .cal-release .cal-poster-wrap .cal-poster{
+  position:relative;
+  display:block;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  object-fit:cover;
+  border-radius:12px !important;
+  -webkit-border-radius:12px !important;
+  box-shadow:0 3px 9px rgba(0,0,0,.38),0 0 1px rgba(255,255,255,.55);
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster-wrap{flex-basis:58px;width:58px;height:83px;border-radius:13px}
+  .cinema-calendar .cal-release .cal-poster-wrap .cal-poster{border-radius:13px !important;-webkit-border-radius:13px !important}
+}
