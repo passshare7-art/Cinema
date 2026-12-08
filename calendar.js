@@ -9,7 +9,7 @@ var dctCalendarLastSync = "";
 var dctCalendarFilter = "all";
 var dctCalendarHasMore = false;
 var dctCalendarNextPage = null;
-var dctCalendarCachePrefix = "dct_india_theatrical_calendar_v1";
+var dctCalendarCachePrefix = "dct_india_high_buzz_calendar_v2";
 
 function dctCalendarISO(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
