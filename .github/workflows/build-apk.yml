@@ -74,7 +74,7 @@ jobs:
           name: DCT Cinema 1.8
           body: |
             DCT Cinema version 1.8 (Android version code 9).
-Adds per-movie India theatrical release reminders with Android notifications.
+            Adds per-movie India theatrical release reminders with Android notifications.
             Removes only the Android startup splash logo; preserves the DCT Cinema clapperboard intro.
             Install over your existing app; do not uninstall first.
           files: app/build/outputs/apk/release/app-release.apk
