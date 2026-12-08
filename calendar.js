@@ -36,7 +36,7 @@ function dctCalendarIsHighAnticipation(movie) {
   // Release records are sourced only from the India theatrical TMDB endpoint.
   // Keep past dates in the current month so a release on (for example) Dec 4
   // remains visible even when the user watches it on Dec 7.
-  if (!movie || movie.adult || !/^\\d{4}-\\d{2}-\\d{2}$/.test(movie.release_date || "")) return false;
+  if (!movie || movie.adult || !/^\d{4}-\d{2}-\d{2}$/.test(movie.release_date || "")) return false;
   var date = new Date(movie.release_date + "T00:00:00");
   if (isNaN(date.getTime())) return false;
 
