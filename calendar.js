@@ -191,6 +191,13 @@ function bindCinemaCalendar() {
   var refresh = root.querySelector("[data-cal-refresh]");
   var language = root.querySelector("[data-cal-language]");
   var more = root.querySelector("[data-cal-more]");
+  var infoButton = root.querySelector("[data-cal-info]");
+  var infoPanel = root.querySelector("[data-cal-info-panel]");
+  if (infoButton && infoPanel) infoButton.onclick = function () {
+    var opening = infoPanel.hidden;
+    infoPanel.hidden = !opening;
+    infoButton.setAttribute("aria-expanded", opening ? "true" : "false");
+  };
   if (prev) prev.onclick = function () {
     dctCalendarMonth = new Date(dctCalendarMonth.getFullYear(), dctCalendarMonth.getMonth() - 1, 1);
     dctCalendarSelected = dctCalendarISO(dctCalendarMonth);
