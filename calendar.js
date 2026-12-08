@@ -127,7 +127,7 @@ function dctCalendarPage() {
     var idx = dctCalendarItems.indexOf(m);
     var poster = dctCalendarPoster(m.poster_path);
     return '<button type="button" class="cal-release" data-cal-movie="' + idx + '">' +
-      (poster ? '<img class="cal-poster" src="' + poster + '" alt="" loading="lazy">' : '<span class="cal-poster cal-poster-empty">🎬</span>') +
+      (poster ? '<span class="cal-poster-wrap" style="--poster-art:url(&quot;' + esc(poster) + '&quot;)"><img class="cal-poster" src="' + poster + '" alt="" loading="lazy"></span>' : '<span class="cal-poster cal-poster-empty">🎬</span>') +
       '<span class="cal-release-copy"><strong>' + esc(m.title) + '</strong><span>' + esc(dctCalendarLanguage(m.original_language)) +
       ' · ' + esc(dctCalendarIndustry(m.original_language)) + '</span><small>India theatrical release · ' + esc(m.release_date) + '</small></span>' +
       '<span class="cal-release-arrow" aria-hidden="true">›</span></button>';
@@ -135,7 +135,7 @@ function dctCalendarPage() {
   var watchedRows = watched.map(function (m, index) {
     var poster = dctCalendarPoster(m.img || m.poster || "");
     return '<button type="button" class="cal-release cal-watched" data-cal-watched="' + index + '">' +
-      (poster ? '<img class="cal-poster" src="' + poster + '" alt="" loading="lazy">' : '<span class="cal-poster cal-poster-empty">🎟️</span>') +
+      (poster ? '<span class="cal-poster-wrap" style="--poster-art:url(&quot;' + esc(poster) + '&quot;)"><img class="cal-poster" src="' + poster + '" alt="" loading="lazy"></span>' : '<span class="cal-poster cal-poster-empty">🎟️</span>') +
       '<span class="cal-release-copy"><strong>' + esc(m.title || "Watched movie") + '</strong><span>' +
       esc([m.cin, m.fmt].filter(Boolean).join(" · ") || "Your movie diary") +
       '</span><small>Watched · ' + esc(m.date || dctCalendarSelected) + '</small></span><span class="cal-release-arrow" aria-hidden="true">›</span></button>';
