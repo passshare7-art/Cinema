@@ -1,0 +1,64 @@
+/* DCT Cinema — Cinema Calendar */
+.cinema-calendar{display:flex;flex-direction:column;gap:14px;padding:4px 0 130px;min-width:0}
+.cal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cal-eyebrow{display:block;font-size:9px;letter-spacing:1.7px;font-weight:800;color:#d8ad63}
+.cal-heading h1{font-size:25px;line-height:1.15;margin:5px 0 4px;font-weight:850;letter-spacing:-.7px}
+.cal-heading p{margin:0;color:var(--mu);font-size:12px}
+.cal-refresh{width:42px;height:42px;flex:none;border-radius:14px;border:1px solid var(--bd);background:var(--s1);font-size:25px;color:#e4c17f}
+.cal-toolbar{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:10px}
+.cal-region{padding:5px 9px;border-radius:99px;background:#d9a44118;color:#e7c37e;border:1px solid #d9a44133;font-weight:700}
+.cal-panel{border:1px solid var(--bd);border-radius:20px;background:linear-gradient(150deg,#211e19,#17171a 65%);padding:13px;box-shadow:0 12px 30px #0003}
+.cal-monthbar{display:flex;align-items:center;gap:8px;margin-bottom:15px}
+.cal-monthbar strong{flex:1;text-align:center;font-size:15px}
+.cal-monthbar button{border:1px solid var(--bd);background:#ffffff08;border-radius:10px;color:var(--tx);min-width:34px;height:34px;font-size:20px}
+.cal-monthbar .cal-today{font-size:10px;font-weight:750;padding:0 10px;color:#e5c17f}
+.cal-weekdays,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal-weekdays{margin-bottom:7px}
+.cal-weekdays span{text-align:center;font-size:9px;color:var(--mu);font-weight:750}
+.cal-day-empty{min-height:47px}
+.cal-day{position:relative;min-width:0;min-height:47px;border:1px solid transparent;border-radius:11px;background:#ffffff06;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px}
+.cal-day-number{font-size:12px;font-weight:650}
+.cal-day.has-release{background:#d9a44112;border-color:#d9a44133}
+.cal-day.is-selected{background:linear-gradient(145deg,#d9a44144,#9d702a33);border-color:#e3bd78;box-shadow:inset 0 1px 0 #ffffff22}
+.cal-day-count{font-size:8px;line-height:1;color:#f1cc81;font-weight:850}
+.cal-day-watched{font-size:7px;line-height:1;color:#82c9a2}
+.cal-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:13px;color:var(--mu);font-size:9px}
+.cal-legend span{display:flex;align-items:center;gap:6px}
+.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.cal-legend-release{background:#e0b96f}.cal-legend-watched{background:#82c9a2}
+.cal-list-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:4px}
+.cal-list-head h2{font-size:16px;line-height:1.25;margin:4px 0 0;font-weight:800}
+.cal-language{max-width:148px;width:auto;padding:9px 25px 9px 10px;border-radius:11px;font-size:10px}
+.cal-section-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;margin:2px 0 -7px}
+.cal-section-title span{font-size:9px;color:#e5c17f;background:#d9a4411a;border-radius:99px;padding:3px 7px}
+.cal-release-list{display:flex;flex-direction:column;gap:8px}
+.cal-release{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:9px;border-radius:15px;border:1px solid var(--bd);background:linear-gradient(120deg,#ffffff09,#ffffff04);color:var(--tx)}
+.cal-poster{width:48px;height:69px;object-fit:cover;flex:none;border-radius:8px;background:#29272a}
+.cal-poster-empty{display:grid;place-items:center;font-size:20px}
+.cal-release-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.cal-release-copy strong{font-size:12px;line-height:1.25;font-weight:800}
+.cal-release-copy span{font-size:10px;color:#d8bd8a}
+.cal-release-copy small{font-size:9px;color:var(--mu)}
+.cal-release-arrow{font-size:22px;color:#bfa36e}
+.cal-watched{border-color:#82c9a233}
+.cal-error{padding:11px 12px;border:1px solid #ff9b8c55;background:#ff6b6b12;border-radius:12px;color:#ffc1b7;font-size:11px;line-height:1.5}
+.cal-loading{display:flex;align-items:center;gap:9px;color:var(--mu);font-size:11px;padding:10px 2px}
+.cal-spinner{width:15px;height:15px;border:2px solid #ffffff22;border-top-color:#e3bd78;border-radius:50%;animation:cal-spin .8s linear infinite}
+@keyframes cal-spin{to{transform:rotate(360deg)}}
+.cal-empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 14px;border:1px dashed var(--bd);border-radius:16px;color:var(--mu);gap:7px}
+.cal-empty-state>span{font-size:27px}.cal-empty-state strong{font-size:12px;color:var(--tx)}.cal-empty-state small{font-size:10px;max-width:240px;line-height:1.5}
+.cal-load-more{width:100%;border:1px solid #d9a44155;background:#d9a44112;color:#e9c982;border-radius:12px;padding:11px;font-size:11px;font-weight:800}
+.cal-load-more:disabled{opacity:.5}
+.cal-coverage{font-size:9px;color:var(--mu);line-height:1.5}
+.cal-note{border-radius:13px;padding:11px 12px;background:#ffffff07;border:1px solid var(--bd);font-size:10px;line-height:1.55;color:var(--mu)}
+.cal-note strong{color:#e4c17f}
+.cal-detail-overlay{position:fixed;inset:0;z-index:2000;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(10px)}
+.cal-detail-panel{position:relative;width:min(100%,420px);max-height:85vh;overflow:auto;background:#1b1a1c;border:1px solid #ffffff22;border-radius:22px;padding:20px;color:var(--tx);box-shadow:0 20px 70px #0009}
+.cal-detail-close{position:absolute;right:12px;top:10px;width:34px;height:34px;border:1px solid var(--bd);border-radius:50%;background:#ffffff10;color:white;font-size:22px}
+.cal-detail-poster{width:104px;height:150px;object-fit:cover;border-radius:11px;margin:4px 0 13px;background:#29272a}
+.cal-detail-panel h2{font-size:20px;line-height:1.2;margin:0 0 8px}
+.cal-detail-panel p{font-size:11px;line-height:1.55;color:#c4c0ba;margin:7px 0}
+.cal-detail-panel small{display:block;color:var(--mu);font-size:9px;margin-top:12px}
+@media(min-width:600px){.cinema-calendar{padding-bottom:60px}.cal-day{min-height:58px}.cal-poster{width:55px;height:78px}}
+@media(max-width:390px){.cal-heading h1{font-size:22px}.cal-panel{padding:10px}.cal-day{min-height:43px}.cal-weekdays,.cal-grid{gap:3px}.cal-day-number{font-size:11px}.cal-list-head h2{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.cal-spinner{animation:none}}
