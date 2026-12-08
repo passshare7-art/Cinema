@@ -3848,6 +3848,66 @@ html body .app-main:has(#main>.home-swipe):after{
 }
 </style>
 
+
+<style id="dct-spending-tracker-apple-liquid-glass-v2">
+/* Stronger Apple Liquid Glass treatment for the Spending Tracker only. */
+.dct-spend-v2{isolation:isolate!important}
+.dct-spend-v2 .dct-spend-hero,
+.dct-spend-v2 .dct-spend-stat-grid article,
+.dct-spend-v2 .dct-budget-card,
+.dct-spend-v2 .dct-spend-insight,
+.dct-spend-v2 .dct-spend-actions button{
+ position:relative!important;overflow:hidden!important;
+ border:1px solid rgba(226,233,255,.24)!important;
+ background:
+  linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.045) 48%,rgba(153,174,225,.075))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.055),0 14px 32px rgba(0,0,0,.25)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+ backdrop-filter:blur(22px) saturate(165%)!important;
+}
+.dct-spend-v2 .dct-spend-hero{
+ background:
+  radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.17),transparent 38%),
+  radial-gradient(ellipse at 100% 12%,rgba(150,177,255,.2),transparent 48%),
+  linear-gradient(135deg,rgba(87,99,135,.55),rgba(24,30,49,.84) 58%,rgba(49,58,83,.62))!important;
+ border-radius:28px!important;
+}
+.dct-spend-v2 .dct-spend-stat-grid article,
+.dct-spend-v2 .dct-budget-card{
+ background:
+  linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035) 70%),
+  rgba(26,32,51,.58)!important;
+ border-radius:22px!important;
+}
+.dct-spend-v2 .dct-spend-hero:before,
+.dct-spend-v2 .dct-spend-stat-grid article:before,
+.dct-spend-v2 .dct-budget-card:before{
+ content:""!important;position:absolute!important;inset:0 0 auto!important;height:1px!important;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent)!important;
+ pointer-events:none!important;
+}
+.dct-spend-v2 .dct-spend-hero>strong{color:#fff!important;text-shadow:0 2px 22px rgba(0,0,0,.28)!important}
+.dct-spend-v2 .dct-spend-section-head h2,
+.dct-spend-v2 .dct-spend-stat-grid b{color:#f7f8ff!important}
+.dct-spend-v2 .dct-spend-stat-grid b.saved{color:#a7efd7!important}
+.dct-spend-v2 .dct-spend-goal-row input,
+.dct-spend-v2 .dct-spend-history-tools input,
+.dct-spend-v2 .dct-spend-history-tools select{
+ background:rgba(255,255,255,.09)!important;
+ border:1px solid rgba(226,233,255,.2)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important;
+}
+.dct-spend-v2 .dct-spend-goal-row button{
+ background:linear-gradient(135deg,#eef1ff,#b8c8f4)!important;
+ color:#171d31!important;border:1px solid rgba(255,255,255,.55)!important;
+ box-shadow:inset 0 1px 0 #fff,0 7px 18px rgba(130,150,210,.22)!important;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .dct-spend-v2 .dct-spend-hero,
+ .dct-spend-v2 .dct-spend-stat-grid article,
+ .dct-spend-v2 .dct-budget-card{background:linear-gradient(145deg,#343d58,#171e31)!important}
+}
+</style>
 </body></html>
 
 <!-- GitHub Pages publish refresh: Apple Liquid Glass Spending Tracker -->
