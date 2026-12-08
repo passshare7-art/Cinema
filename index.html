@@ -3552,5 +3552,27 @@ html body #nav.glass-nav#nav .row#row>.tab.plus{flex:initial!important;width:100
  document.addEventListener('tabchange',function(e){if(e.detail==='giftcards')requestAnimationFrame(bind)});
 })();
 </script>
+
+<style id="dct-home-scroll-under-dock-fix-v2">
+/* The Home scroller must reach the physical bottom edge; the dock overlays it. */
+html body .app-main:has(#main>.home-swipe){
+  bottom:0!important;
+  padding-bottom:0!important;
+}
+html body .app-main:has(#main>.home-swipe)>#main{
+  padding-bottom:0!important;
+}
+html body #main>.home-swipe>.home-swipe-page{
+  padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+  scroll-padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+}
+/* No full-width bottom backing or fade: only #nav itself retains its glass capsule. */
+html body .app-main:has(#main>.home-swipe):before,
+html body .app-main:has(#main>.home-swipe):after{
+  content:none!important;display:none!important;background:none!important;
+  box-shadow:none!important;filter:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+</style>
 </body></html>
 <script async data-explicit-opt-in="true" data-deployment-id="dpl_7PQerT91XtT3xGxKfPvMNiDAiRgs" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_HYdGjonba7BvJCnWbyXno8deqjcy" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_FSeLzJeR9EF3ZNYD366pM4x8jgp6" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_922mGb6Gh4B5AzX8Kbkit58JWu8f" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_CQWbvBsbvNbsL6b7AjbM5gfwgcti" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_9smYkcCYJ3HvN5sgq1Pbop7sK91r" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_A4fvuMfVP4pPC1XoivrwkG9C6Xcs" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_57qTfMUJ2yKqecoyzvKJ3Zf4FfPz" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_76HkjeETdAL6TC9HtbG2iYeFGdzg" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_6gTAgtZhFsunjfYSnXU46E8bzPkd" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_9e9jUjjHaTE7xzCLDdyfnd5JnwMq" src="https://vercel.live/_next-live/feedback/feedback.js"></script>
