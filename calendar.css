@@ -220,3 +220,36 @@
     -webkit-border-radius:13px !important;
   }
 }
+
+
+/* Give Calendar posters a little more presence and keep them inset from the card edge. */
+.cinema-calendar .cal-release{
+  padding-left:10px;
+  padding-right:10px;
+  gap:10px;
+}
+.cinema-calendar .cal-release .cal-poster{
+  flex:0 0 53px !important;
+  width:53px !important;
+  min-width:53px !important;
+  max-width:53px !important;
+  height:76px !important;
+  min-height:76px !important;
+  max-height:76px !important;
+  margin-left:3px;
+  border-radius:12px !important;
+  -webkit-border-radius:12px !important;
+}
+@media(min-width:600px){
+  .cinema-calendar .cal-release .cal-poster{
+    flex-basis:58px !important;
+    width:58px !important;
+    min-width:58px !important;
+    max-width:58px !important;
+    height:83px !important;
+    min-height:83px !important;
+    max-height:83px !important;
+    border-radius:13px !important;
+    -webkit-border-radius:13px !important;
+  }
+}
