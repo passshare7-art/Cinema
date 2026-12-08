@@ -1659,20 +1659,40 @@ function resolveWatchDates(){
 
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
 function dctBudgetPage(){
- var year=String(period||today().slice(0,7)).slice(0,4),month=String(period||today().slice(0,7)).slice(5,7);
- var years=Array.from(new Set(movies.filter(function(m){return m.date&&!m.g&&!m.releaseEntry}).map(function(m){return String(m.date).slice(0,4)}).concat([today().slice(0,4)]))).sort().reverse();
- var yearly=dctBudgetScope==='year', selected=yearly?budgetYear:period;
+ var yearly=dctBudgetScope==='year',year=yearly?budgetYear:String(period).slice(0,4),month=String(period).slice(5,7);
+ var years=Array.from(new Set(movies.filter(function(m){return m&&m.date&&!m.g&&!m.releaseEntry}).map(function(m){return String(m.date).slice(0,4)}).concat([today().slice(0,4)]))).sort().reverse();
  var records=movies.filter(function(m){if(!m||m.g||m.releaseEntry||!m.date)return false;return yearly?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period});
  var paid=records.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved=records.reduce(function(t,m){return t+(Number(m.disc)||0)},0),original=paid+saved;
- var months=Array.from({length:12},function(_,i){var key=budgetYear+'-'+String(i+1).padStart(2,'0');var list=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&String(m.date).slice(0,7)===key});return {name:MF[i],paid:list.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved:list.reduce(function(t,m){return t+(Number(m.disc)||0)},0),count:list.length}});
+ var count=records.length,avg=count?paid/count:0,savingRate=original?saved/original*100:0;
+ var priorObj=new Date(Number(year),Number(month)-2,1),priorMonth=priorObj.getFullYear()+'-'+String(priorObj.getMonth()+1).padStart(2,'0');var priorDate=yearly?String(Number(year)-1):priorMonth;
+ var priorRecords=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&(yearly?String(m.date).slice(0,4)===priorDate:String(m.date).slice(0,7)===priorDate)});
+ var priorPaid=priorRecords.reduce(function(t,m){return t+(Number(m.price)||0)},0),delta=paid-priorPaid;
+ var goalKey='dct_spending_goal_v1_'+(yearly?'y_'+year:'m_'+period),goal=0;
+ try{goal=Number(localStorage.getItem(goalKey))||0}catch(e){}
+ var goalPct=goal?Math.min(100,paid/goal*100):0;
+ var months=Array.from({length:yearly?12:6},function(_,i){
+  var d=yearly?new Date(Number(year),i,1):new Date(Number(year),Number(month)-1-(5-i),1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  var list=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&String(m.date).slice(0,7)===key});
+  return {name:d.toLocaleDateString('en-IN',{month:'short'}),key:key,paid:list.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved:list.reduce(function(t,m){return t+(Number(m.disc)||0)},0),count:list.length};
+ });
  var max=Math.max(1,...months.map(function(x){return x.paid}));
- var html='<section class="dct-budget-page"><div class="dct-budget-heading"><div><div class="dct-budget-eyebrow">YOUR THEATRICAL FINANCES</div><h1>Cinema Budget</h1><p>Every ticket, every saving, all in one place.</p></div><span class="material-symbols-outlined dct-budget-icon">account_balance_wallet</span></div>'+
+ var cinemas={};records.forEach(function(m){var k=(m.cin||'Not specified').trim();cinemas[k]=(cinemas[k]||0)+(Number(m.price)||0)});
+ var cinemaRows=Object.keys(cinemas).map(function(k){return {name:k,paid:cinemas[k]}}).sort(function(a,b){return b.paid-a.paid}).slice(0,5);
+ var highest=records.slice().sort(function(a,b){return (Number(b.price)||0)-(Number(a.price)||0)})[0];
+ var html='<section class="dct-budget-page dct-spend-v2">'+
+ '<div class="dct-budget-heading"><div><div class="dct-budget-eyebrow">YOUR CINEMA FINANCES</div><h1>Spending Tracker</h1><p>Every ticket. Every saving. Your complete cinema story.</p></div><span class="material-symbols-outlined dct-budget-icon">account_balance_wallet</span></div>'+
  '<div class="dct-budget-switch"><button type="button" id="dct-budget-month" class="'+(!yearly?'active':'')+'">Monthly</button><button type="button" id="dct-budget-year" class="'+(yearly?'active':'')+'">Yearly</button></div>'+
- (yearly?'<label class="dct-budget-select-label" for="dct-budget-year-select">Select year</label><select id="dct-budget-year-select">'+years.map(function(y){return '<option value="'+esc(y)+'" '+(y===budgetYear?'selected':'')+'>'+esc(y)+'</option>'}).join('')+'</select>':'<div class="dct-budget-period">'+esc(new Date(Number(year),Number(month)-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"}))+'</div>')+
- '<div class="dct-budget-total"><span>ACTUAL SPENDING</span><strong>'+inr(paid)+'</strong><small>'+records.length+' theatrical '+(records.length===1?'movie':'movies')+'</small></div>'+
- '<div class="dct-budget-stats"><article><span>Original value</span><b>'+inr(original)+'</b></article><article><span>You saved</span><b class="saved">'+inr(saved)+'</b></article></div>'+
- (yearly?'<div class="dct-budget-card"><h2>Monthly breakdown</h2>'+months.map(function(m){return '<div class="dct-budget-month-row"><div><span>'+m.name+'</span><small>'+m.count+' '+(m.count===1?'movie':'movies')+'</small></div><div class="dct-budget-track"><i style="width:'+Math.max(m.paid?2:0,m.paid/max*100)+'%"></i></div><b>'+inr(m.paid)+'</b></div>'}).join('')+'</div>':'')+
- '<div class="dct-budget-card"><h2>Movie-wise expenses</h2>'+(records.length?records.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).map(function(m){var p=Number(m.price)||0,d=Number(m.disc)||0;return '<article class="dct-budget-movie"><div class="dct-budget-movie-copy"><b>'+esc(m.title||'Untitled movie')+'</b><small>'+esc(m.date||'')+(m.cin?' · '+esc(m.cin):'')+'</small></div><div class="dct-budget-movie-cost"><b>'+inr(p)+'</b>'+(d>0?'<small>Saved '+inr(d)+'</small>':'')+'</div></article>'}).join(''):'<div class="dct-budget-empty"><span class="material-symbols-outlined">confirmation_number</span><b>No ticket expenses in this period</b><small>Your existing movie tickets will appear here when they have a date.</small></div>')+'</div></section>';
+ (yearly?'<label class="dct-budget-select-label" for="dct-budget-year-select">SELECT YEAR</label><select id="dct-budget-year-select">'+years.map(function(y){return '<option value="'+esc(y)+'" '+(y===budgetYear?'selected':'')+'>'+esc(y)+'</option>'}).join('')+'</select>':'<div class="dct-budget-period">'+esc(new Date(Number(year),Number(month)-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'}))+'</div>')+
+ '<div class="dct-spend-hero"><div class="dct-spend-hero-top"><span>ACTUAL AMOUNT PAID</span><span class="dct-spend-live"><i></i> FROM YOUR DIARY</span></div><strong>'+inr(paid)+'</strong><div class="dct-spend-hero-foot"><span>'+count+' cinema '+(count===1?'visit':'visits')+'</span><span>'+(delta===0?'Same as previous period':(delta>0?'▲ ':'▼ ')+inr(Math.abs(delta))+' vs previous')+'</span></div></div>'+
+ '<div class="dct-spend-stat-grid"><article><span class="material-symbols-outlined">receipt_long</span><small>Original ticket value</small><b>'+inr(original)+'</b></article><article><span class="material-symbols-outlined">savings</span><small>Total savings</small><b class="saved">'+inr(saved)+'</b></article><article><span class="material-symbols-outlined">confirmation_number</span><small>Average per visit</small><b>'+inr(avg)+'</b></article><article><span class="material-symbols-outlined">percent</span><small>Discount rate</small><b>'+savingRate.toFixed(1)+'%</b></article></div>'+
+ '<div class="dct-budget-card dct-spend-goal"><div class="dct-spend-section-head"><div><h2>Spending limit</h2><p>Set a personal target for this '+(yearly?'year':'month')+'</p></div><span class="material-symbols-outlined">track_changes</span></div><div class="dct-spend-goal-row"><label for="dct-spend-goal-input">Your limit (₹)</label><div><input id="dct-spend-goal-input" type="number" min="0" step="50" inputmode="decimal" placeholder="e.g. 1500" value="'+(goal||'')+'"><button type="button" id="dct-spend-goal-save">Save</button></div></div>'+(goal?'<div class="dct-spend-progress"><div><span>'+goalPct.toFixed(0)+'% used</span><b>'+inr(Math.max(0,goal-paid))+' left</b></div><i><em style="width:'+goalPct+'%"></em></i></div>':'<small class="dct-spend-hint">Set a limit to track how close you are to your target.</small>')+'</div>'+
+ '<div class="dct-budget-card"><div class="dct-spend-section-head"><div><h2>Spending trend</h2><p>'+(yearly?'Month-by-month overview':'Last six months')+'</p></div><span class="material-symbols-outlined">bar_chart</span></div><div class="dct-spend-chart">'+months.map(function(m){return '<div class="dct-spend-bar-col"><b>'+ (m.paid?inr(m.paid):'—')+'</b><div class="dct-spend-bar-track"><i style="height:'+Math.max(m.paid?4:0,m.paid/max*100)+'%"></i></div><small>'+m.name+'</small></div>'}).join('')+'</div></div>'+
+ '<div class="dct-budget-card"><div class="dct-spend-section-head"><div><h2>Where you watched</h2><p>Top cinemas by actual spending</p></div><span class="material-symbols-outlined">theaters</span></div>'+(cinemaRows.length?cinemaRows.map(function(c){return '<div class="dct-spend-cinema"><span>'+esc(c.name)+'</span><div><i style="width:'+Math.max(2,c.paid/Math.max(1,paid)*100)+'%"></i></div><b>'+inr(c.paid)+'</b></div>'}).join(''):'<div class="dct-budget-empty">Cinema-wise insights will appear when ticket records are available.</div>')+'</div>'+
+ '<div class="dct-budget-card"><div class="dct-spend-section-head"><div><h2>Ticket history</h2><p>'+count+' recorded cinema '+(count===1?'visit':'visits')+' in this period</p></div><span class="material-symbols-outlined">history</span></div>'+
+ '<div class="dct-spend-history-tools"><input id="dct-spend-search" type="search" placeholder="Search movie or cinema…" aria-label="Search ticket history"><select id="dct-spend-sort" aria-label="Sort ticket history"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="high">Highest paid</option><option value="low">Lowest paid</option></select></div>'+
+ '<div id="dct-spend-history">'+(count?records.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).map(function(m){var p=Number(m.price)||0,d=Number(m.disc)||0;return '<article class="dct-budget-movie dct-spend-ticket" data-title="'+esc((m.title||'').toLowerCase())+'" data-cinema="'+esc((m.cin||'').toLowerCase())+'" data-date="'+esc(m.date)+'" data-paid="'+p+'"><div class="dct-spend-ticket-art">'+(m.poster?'<img src="'+esc(m.poster)+'" alt="" loading="lazy">':'<span class="material-symbols-outlined">movie</span>')+'</div><div class="dct-budget-movie-copy"><b>'+esc(m.title||'Untitled movie')+'</b><small>'+esc(m.date)+(m.cin?' · '+esc(m.cin):'')+(m.fmt?' · '+esc(m.fmt):'')+'</small>'+(d>0?'<small class="dct-spend-saving">Saved '+inr(d)+'</small>':'')+'</div><div class="dct-budget-movie-cost"><b>'+inr(p)+'</b><small>PAID</small></div></article>'}).join(''):'<div class="dct-budget-empty"><span class="material-symbols-outlined">confirmation_number</span><b>No ticket expenses in this period</b><small>Your existing movie tickets will appear here automatically. Nothing needs to be re-entered.</small></div>')+'</div></div>'+
+ (highest?'<div class="dct-spend-insight"><span class="material-symbols-outlined">auto_awesome</span><div><b>Your highest ticket spend</b><p>'+esc(highest.title||'Untitled movie')+' · '+inr(Number(highest.price)||0)+'</p></div></div>':'')+
+ '<div class="dct-spend-actions"><button type="button" id="dct-spend-export"><span class="material-symbols-outlined">download</span> Export this report</button></div></section>';
  return html;
 }
 function dctHubPlaceholder(title,icon,description){return '<section class="dct-hub-placeholder"><span class="material-symbols-outlined">'+icon+'</span><p class="dct-budget-eyebrow">CINEMA HUB</p><h1>'+title+'</h1><p>'+description+'</p><span class="dct-coming-soon">Planned feature · Coming soon</span></section>'}
@@ -1683,7 +1703,43 @@ $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 $('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctHubPlaceholder('Personal Movie Reviews','rate_review','Your personal thoughts, ratings and reviews for every theatrical experience.'):view==='achievements'?dctHubPlaceholder('Cinema Achievements','trophy','Milestones and achievements from your cinema journey.'):view==='memories'?dctHubPlaceholder('My Cinema Memories','photo_library','A place for your favourite cinema moments and memories.'):view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
 if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
-if(view==='budget'){var bm=$('#dct-budget-month'),by=$('#dct-budget-year'),ys=$('#dct-budget-year-select');if(bm)bm.onclick=function(){dctBudgetScope='month';render()};if(by)by.onclick=function(){dctBudgetScope='year';budgetYear=String(period).slice(0,4);render()};if(ys)ys.onchange=function(){budgetYear=ys.value;render()};}
+if(view==='budget'){
+ var bm=$('#dct-budget-month'),by=$('#dct-budget-year'),ys=$('#dct-budget-year-select');
+ if(bm)bm.onclick=function(){dctBudgetScope='month';render()};
+ if(by)by.onclick=function(){dctBudgetScope='year';budgetYear=String(period).slice(0,4);render()};
+ if(ys)ys.onchange=function(){budgetYear=ys.value;render()};
+ var goalSave=$('#dct-spend-goal-save'),goalInput=$('#dct-spend-goal-input');
+ if(goalSave)goalSave.onclick=function(){
+  var val=Number(goalInput&&goalInput.value||0),key='dct_spending_goal_v1_'+(dctBudgetScope==='year'?'y_'+budgetYear:'m_'+period);
+  if(!Number.isFinite(val)||val<0){toast('Enter a valid spending limit',1);return}
+  try{if(val>0)localStorage.setItem(key,String(val));else localStorage.removeItem(key);toast(val>0?'Spending limit saved':'Spending limit cleared');render()}catch(e){toast('Could not save spending limit',1)}
+ };
+ var search=$('#dct-spend-search'),sort=$('#dct-spend-sort'),history=$('#dct-spend-history');
+ function filterSpendHistory(){
+  if(!history)return;
+  var q=(search&&search.value||'').toLowerCase(),nodes=Array.from(history.querySelectorAll('.dct-spend-ticket'));
+  nodes.forEach(function(n){n.hidden=!(n.dataset.title+' '+n.dataset.cinema).includes(q)});
+  var mode=sort&&sort.value||'new';
+  nodes.sort(function(a,b){
+   if(mode==='old')return a.dataset.date.localeCompare(b.dataset.date);
+   if(mode==='high')return Number(b.dataset.paid)-Number(a.dataset.paid);
+   if(mode==='low')return Number(a.dataset.paid)-Number(b.dataset.paid);
+   return b.dataset.date.localeCompare(a.dataset.date);
+  }).forEach(function(n){history.appendChild(n)});
+ }
+ if(search)search.oninput=filterSpendHistory;
+ if(sort)sort.onchange=filterSpendHistory;
+ var exportBtn=$('#dct-spend-export');
+ if(exportBtn)exportBtn.onclick=function(){
+  var rows=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&(dctBudgetScope==='year'?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period)});
+  function csv(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var lines=[['Movie','Watch date','Cinema','Format','Original ticket value','Savings','Actual paid'].map(csv).join(',')];
+  rows.forEach(function(m){var paid=Number(m.price)||0,saved=Number(m.disc)||0;lines.push([m.title,m.date,m.cin,m.fmt,paid+saved,saved,paid].map(csv).join(','))});
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='DCT-Cinema-Spending-'+(dctBudgetScope==='year'?budgetYear:period)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('Spending report exported');
+ };
+}
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
@@ -3637,7 +3693,7 @@ html body .app-main:has(#main>.home-swipe):after{
  if(!trigger)return;
  var entries=[
   ['calendar','calendar_month','Cinema Calendar'],
-  ['budget','account_balance_wallet','Cinema Budget'],
+  ['budget','account_balance_wallet','Spending Tracker'],
   ['reviews','rate_review','Personal Movie Reviews'],
   ['achievements','trophy','Cinema Achievements'],
   ['memories','photo_library','My Cinema Memories'],
@@ -3662,5 +3718,134 @@ html body .app-main:has(#main>.home-swipe):after{
  trigger.addEventListener('click',open);
 })();
 </script>
+
+
+<style id="dct-spending-tracker-premium">
+.dct-spend-v2{gap:15px!important;padding-bottom:26px!important}
+.dct-spend-v2 .dct-budget-heading{padding:7px 2px 3px}
+.dct-spend-v2 .dct-budget-heading h1{font-size:27px;letter-spacing:-.8px}
+.dct-spend-v2 .dct-budget-total{display:none}
+.dct-spend-hero{position:relative;overflow:hidden;border:1px solid rgba(208,180,255,.25);border-radius:25px;padding:21px 19px 17px;background:radial-gradient(ellipse at 88% 8%,rgba(151,108,255,.25),transparent 45%),linear-gradient(145deg,rgba(52,44,86,.96),rgba(17,21,39,.98) 70%);box-shadow:inset 0 1px 0 #ffffff19,0 14px 34px #0004}
+.dct-spend-hero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #d8baff18;border-radius:50%;right:-54px;bottom:-92px;box-shadow:0 0 0 18px #d8baff08,0 0 0 38px #d8baff06}
+.dct-spend-hero-top,.dct-spend-hero-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#bdb4d5;font-size:10px;font-weight:750;letter-spacing:1px}
+.dct-spend-live{font-size:8px;letter-spacing:.6px;color:#a9d9cb}
+.dct-spend-live i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#6ed6ac;margin-right:5px;box-shadow:0 0 9px #6ed6ac}
+.dct-spend-hero>strong{display:block;font-size:clamp(34px,10vw,46px);letter-spacing:-1.8px;line-height:1.2;color:#fff;margin:15px 0 13px;font-weight:800}
+.dct-spend-hero-foot{font-size:10px;letter-spacing:0;color:#c3bdd4;font-weight:600}
+.dct-spend-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dct-spend-stat-grid article{min-width:0;padding:13px 13px 12px;border-radius:18px;border:1px solid rgba(205,215,255,.13);background:linear-gradient(145deg,rgba(36,42,65,.8),rgba(16,21,36,.94));box-shadow:inset 0 1px 0 #ffffff0d}
+.dct-spend-stat-grid article>span{font-size:17px;color:#c8a6ff;display:block;margin-bottom:8px}
+.dct-spend-stat-grid small{display:block;font-size:10px;color:#aeb8d3;line-height:1.35}
+.dct-spend-stat-grid b{display:block;font-size:17px;color:#f4efff;margin-top:5px;overflow-wrap:anywhere}
+.dct-spend-stat-grid b.saved,.dct-spend-saving{color:#7ee0b8!important}
+.dct-spend-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.dct-spend-section-head h2{font-size:15px;color:#f5f1ff;font-weight:800;margin:0}
+.dct-spend-section-head p{font-size:10px;color:#9da9c5;margin:4px 0 0}
+.dct-spend-section-head>span{font-size:20px;color:#c6a2ff;padding:9px;border-radius:13px;background:#b58cff14}
+.dct-spend-goal-row{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.dct-spend-goal-row label{font-size:11px;color:#b7c0d6}
+.dct-spend-goal-row>div{display:flex;gap:6px}
+.dct-spend-goal-row input,.dct-spend-history-tools input,.dct-spend-history-tools select{min-width:0;border:1px solid #c7b4e52e;background:#101625;color:#f6f1ff;border-radius:11px;padding:9px 10px;font-size:12px;outline:none}
+.dct-spend-goal-row input{width:112px}
+.dct-spend-goal-row button{border:0;border-radius:11px;padding:0 13px;background:linear-gradient(135deg,#d4a2ff,#9185ff);color:#151023;font-size:11px;font-weight:800}
+.dct-spend-progress{margin-top:13px}
+.dct-spend-progress>div{display:flex;justify-content:space-between;font-size:10px;color:#b8c3dc;margin-bottom:7px}
+.dct-spend-progress b{color:#e5d6ff}
+.dct-spend-progress>i{display:block;height:7px;border-radius:20px;background:#ffffff12;overflow:hidden}
+.dct-spend-progress em{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#b88aff,#69c8ee)}
+.dct-spend-hint{display:block;margin-top:10px;color:#8997b2;font-size:10px}
+.dct-spend-chart{height:142px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;padding-top:8px}
+.dct-spend-bar-col{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}
+.dct-spend-bar-col>b{font-size:8px;color:#b9c5dc;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dct-spend-bar-track{height:91px;width:100%;max-width:26px;border-radius:9px;background:#ffffff0b;display:flex;align-items:flex-end;overflow:hidden}
+.dct-spend-bar-track i{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,#cfa4ff,#8278f4);box-shadow:0 0 15px #a98aff40}
+.dct-spend-bar-col small{font-size:9px;color:#9da9c5}
+.dct-spend-cinema{display:grid;grid-template-columns:minmax(65px,1fr) 1.2fr auto;align-items:center;gap:9px;margin:13px 0}
+.dct-spend-cinema>span{font-size:10px;color:#cbd2e3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dct-spend-cinema>div{height:6px;border-radius:9px;background:#ffffff10;overflow:hidden}
+.dct-spend-cinema>div i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#bd92ff,#7c9cff)}
+.dct-spend-cinema>b{font-size:10px;color:#eee8ff;white-space:nowrap}
+.dct-spend-history-tools{display:flex;gap:7px;margin-bottom:9px}
+.dct-spend-history-tools input{flex:1;width:45%}
+.dct-spend-history-tools select{width:42%;font-size:10px}
+.dct-spend-ticket{align-items:center!important;gap:10px!important;padding:11px 0!important}
+.dct-spend-ticket-art{width:43px;height:57px;border-radius:9px;overflow:hidden;flex:none;background:#ffffff0d;display:grid;place-items:center;color:#bda1ed}
+.dct-spend-ticket-art img{width:100%;height:100%;object-fit:cover}
+.dct-spend-ticket .dct-budget-movie-copy{flex:1;min-width:0}
+.dct-spend-ticket .dct-budget-movie-copy b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dct-spend-ticket .dct-budget-movie-copy small{display:block}
+.dct-spend-ticket .dct-budget-movie-cost small{font-size:8px;letter-spacing:.7px;color:#8e9ab5}
+.dct-spend-insight{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #d2b2ff22;border-radius:17px;background:linear-gradient(120deg,#b18bff12,#77caff08)}
+.dct-spend-insight>span{font-size:22px;color:#d2aaff}
+.dct-spend-insight b{font-size:11px;color:#e8dcff}
+.dct-spend-insight p{font-size:10px;color:#aeb8d3;margin:4px 0 0}
+.dct-spend-actions button{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border:1px solid #c7a5ff35;border-radius:15px;background:#b78cff12;color:#e4d2ff;font-size:12px;font-weight:750}
+.dct-spend-actions .material-symbols-outlined{font-size:17px}
+@media(max-width:370px){.dct-spend-hero-foot{font-size:9px}.dct-spend-stat-grid b{font-size:15px}.dct-spend-goal-row input{width:90px}}
+</style>
+
+<style id="dct-spending-tracker-apple-liquid-glass-v1">
+/* Apple-inspired Liquid Glass pass: cooler neutral glass, quieter accents, sharper hierarchy. */
+.dct-spend-v2{gap:17px!important}
+.dct-spend-v2 .dct-budget-heading h1{font-size:28px!important;letter-spacing:-1.05px!important;font-weight:760!important}
+.dct-spend-v2 .dct-budget-heading p{color:rgba(222,228,242,.62)!important}
+.dct-spend-hero{
+ border:1px solid rgba(255,255,255,.19)!important;
+ background:
+  radial-gradient(ellipse at 92% 0%,rgba(151,170,255,.14),transparent 43%),
+  linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 52%,rgba(128,145,190,.055))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.035),0 18px 38px rgba(0,0,0,.22)!important;
+ backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;
+ border-radius:27px!important;
+}
+.dct-spend-hero:after{border-color:rgba(255,255,255,.10)!important;box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.015)!important}
+.dct-spend-hero-top,.dct-spend-hero-foot{color:rgba(229,234,247,.72)!important}
+.dct-spend-live{color:#a8e5d0!important}
+.dct-spend-hero>strong{font-weight:760!important;letter-spacing:-2px!important;text-shadow:0 2px 18px rgba(0,0,0,.18)!important}
+.dct-spend-stat-grid article,.dct-spend-v2 .dct-budget-card{
+ border:1px solid rgba(255,255,255,.14)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.028))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 12px 28px rgba(0,0,0,.14)!important;
+ backdrop-filter:blur(24px) saturate(145%)!important;-webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+ border-radius:21px!important;
+}
+.dct-spend-stat-grid article>span,.dct-spend-section-head>span{color:#c4cfff!important}
+.dct-spend-stat-grid b{color:#f5f7ff!important;font-weight:730!important}
+.dct-spend-stat-grid b.saved,.dct-spend-saving{color:#9be4ca!important}
+.dct-spend-section-head h2{font-size:15px!important;letter-spacing:-.2px!important;font-weight:740!important}
+.dct-spend-section-head p,.dct-spend-stat-grid small{color:rgba(218,226,244,.61)!important}
+.dct-spend-goal-row input,.dct-spend-history-tools input,.dct-spend-history-tools select{
+ background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.15)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important;color:#f5f7ff!important;
+ backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important
+}
+.dct-spend-goal-row button{
+ background:linear-gradient(135deg,rgba(225,231,255,.96),rgba(174,190,255,.92))!important;
+ color:#161a2b!important;box-shadow:0 5px 16px rgba(130,150,255,.16)!important
+}
+.dct-spend-progress>i,.dct-spend-bar-track,.dct-spend-cinema>div{background:rgba(255,255,255,.09)!important}
+.dct-spend-progress em{background:linear-gradient(90deg,#c6d0ff,#8ec9e9)!important}
+.dct-spend-bar-track i{background:linear-gradient(180deg,#d1d9ff,#8298d9)!important;box-shadow:0 0 13px rgba(166,184,255,.18)!important}
+.dct-spend-cinema>div i{background:linear-gradient(90deg,#c2ceff,#8fc7e8)!important}
+.dct-spend-ticket{border-color:rgba(255,255,255,.075)!important}
+.dct-spend-ticket-art{border:1px solid rgba(255,255,255,.13)!important;border-radius:11px!important}
+.dct-spend-insight{
+ border:1px solid rgba(255,255,255,.14)!important;
+ background:linear-gradient(120deg,rgba(255,255,255,.075),rgba(164,181,255,.045))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.1)!important;backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important
+}
+.dct-spend-insight>span{color:#c9d2ff!important}
+.dct-spend-insight b{color:#f0f3ff!important}
+.dct-spend-actions button{
+ border:1px solid rgba(255,255,255,.17)!important;
+ background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.045))!important;
+ color:#e8edff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.13)!important;
+ backdrop-filter:blur(20px)!important;-webkit-backdrop-filter:blur(20px)!important
+}
+.dct-spend-actions button:active{transform:scale(.985)!important;background:rgba(255,255,255,.13)!important}
+@media(prefers-reduced-motion:no-preference){
+ .dct-spend-v2 .dct-spend-hero,.dct-spend-v2 .dct-spend-stat-grid article,.dct-spend-v2 .dct-budget-card{transition:border-color .22s ease,background .22s ease,box-shadow .22s ease}
+}
+</style>
 
 </body></html>
