@@ -160,7 +160,7 @@ class MainActivity : Activity() {
             result == "past" -> "The reminder time has already passed."
             else -> "Could not schedule this movie reminder."
         }
-        val script = "if(window.dctNativeAlertResult){window.dctNativeAlertResult($success,\${JSONObject.quote(message)},\${JSONObject.quote(key)});}"
+        val script = "if(window.dctNativeAlertResult){window.dctNativeAlertResult(" + success + "," + JSONObject.quote(message) + "," + JSONObject.quote(key) + ");}"
         if (::webView.isInitialized) webView.post { webView.evaluateJavascript(script, null) }
     }
 
