@@ -1585,62 +1585,8 @@ var WATCH_TITLES=[
 var watchResolved=false,watchLoading=false;
 /* One-time import: these entries use theatrical release dates as the user requested.
    Existing manually logged visits are preserved; repeat titles remain separate entries. */
-function seedWatchVisits(){
- var removed={};try{removed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
- var dates={
- /* January */
- 'The Raja Saab':'2026-01-09','Rahu Ketu':'2026-01-16','Border 2':'2026-01-23',
- 'Mardaani 3':'2026-01-30','Send Help':'2026-01-30',
- /* February */
- 'Vadh 2':'2026-02-06',"O'Romeo":'2026-02-13','Avatar':'2026-02-01',
- 'The Kerala Story 2':'2026-02-27',
- /* March */
- 'Hail Mary':'2026-03-26','Dhurandhar 2':'2026-03-19','Hoppers':'2026-03-06',
- 'Hasee Toh Phasee':'2026-03-06',
- /* April */
- 'Mario Galaxy':'2026-04-03','Dacoit':'2026-04-10','Bhooth Bangla':'2026-04-17',
- 'The Mummy':'2026-04-17','Michael':'2026-04-24',
- /* May */
- 'Raja Shivaji':'2026-05-01','Mortal Kombat 2':'2026-05-08','Star Wars':'2026-05-22',
- 'Chand Mera Dil':'2026-05-22','Obsession':'2026-05-29',
- /* June */
- 'Peddi':'2026-06-04','Bandar':'2026-06-05','Hai Jawani Toh Ishq Hona Hai':'2026-06-05',
- 'Disclosure Day':'2026-06-12','Cocktail 2':'2026-06-19','Welcome to the Jungle':'2026-06-26',
- /* July */
- 'Alpha':'2026-07-03','Dhamaal 4':'2026-07-10','Evil Dead Burn':'2026-07-10',
- 'The Odyssey':'2026-07-17','Jana Nayagan':'2026-07-23','Spider-Man: Brand New Day':'2026-07-30',
- /* August */
- 'DC':'2026-08-07','Hanuman Ansh':'2026-08-07','Awarapan 2':'2026-08-14',
- 'Toxic':'2026-08-26',
- /* September */
- 'Mirzapur: The Movie':'2026-09-04',"I'm Game":'2026-09-03','Haiwaan':'2026-09-11',
- 'Daayra':'2026-09-18','The Paradise':'2026-09-24','Avengers: Endgame':'2026-09-25',
- /* October */
- 'Doraemon':'2026-10-02','Drishyam 3':'2026-10-02',
- /* 2025 releases/re-releases retained in their actual release month */
- 'Tere Ishk Mein':'2025-11-28','F1':'2025-07-12'
- };
- var names={
- 'Mario Galaxy':'The Super Mario Galaxy Movie','Hail Mary':'Project Hail Mary',
- 'Dhurandhar 2':'Dhurandhar: The Revenge','The Mummy':"Lee Cronin's The Mummy",
- 'Mortal Kombat 2':'Mortal Kombat II','Star Wars':'Star Wars: The Mandalorian and Grogu',
- 'DC':'DC: The Bloody Valentine','Doraemon':'Doraemon the Movie: New Nobita and the Castle of the Undersea Devil',
- 'Avatar':'Avatar: Fire and Ash','Drishyam 3':'Drishyam: The Conclusion',
- 'Avengers: Endgame':'Avengers: Endgame Encore'
- };
- var seen={};movies.forEach(function(m){seen[String(m.id)]=1});
- WATCH_TITLES.forEach(function(w){
-  var d=dates[w.title];if(!d)return;
-  var id=202600000000+w.id;if(removed[String(id)])return;
-  var existing=movies.find(function(m){return String(m.id)===String(id)});
-  var extra=w.title==='Avatar'?{fmt:'4DX',monthOnly:true}:w.title==='F1'?{fmt:'IMAX'}:{};
-  if(existing&&existing.releaseEntry){existing.date=d;existing.fmt=extra.fmt||existing.fmt; if(extra.monthOnly)existing.monthOnly=true;existing.title=names[w.title]||w.title;return;}
-  if(seen[String(id)])return;
-  movies.push(Object.assign({id:id,title:names[w.title]||w.title,date:d,fmt:'Standard',cin:'',price:0,disc:0,img:null,g:null,releaseEntry:true},extra));
-  seen[String(id)]=1;
- });
- sv();
-}
+/* Diary/calendar separation: release dates belong to Calendar only. Never seed release entries into the watched diary. */
+function seedWatchVisits(){ return; }
 /* Explicit identities prevent same-title remakes, sequels and popular search results from being mixed up. */
 var WATCH_YEARS={
  'The Raja Saab':2026,'Rahu Ketu':2026,'Mardaani 3':2026,'Send Help':2026,
