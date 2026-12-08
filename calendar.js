@@ -101,9 +101,10 @@ function dctCalendarPage() {
     if (date === dctCalendarSelected) classes += " is-selected";
     if (releaseCount) classes += " has-release";
     if (watchedCount) classes += " has-watched";
-    var marker = releaseCount ? '<span class="cal-day-count">' + releaseCount + '</span>' : (watchedCount ? '<span class="cal-day-watched">●</span>' : "");
+    var marker = (releaseCount ? '<span class="cal-day-count">' + releaseCount + '</span>' : '') +
+      (watchedCount ? '<span class="cal-day-watched" aria-label="' + watchedCount + ' watched">●</span>' : '');
     cells += '<button type="button" class="' + classes + '" data-cal-date="' + date + '" aria-label="' + date + ', ' + releaseCount + ' releases, ' + watchedCount + ' watched">' +
-      '<span class="cal-day-number">' + day + '</span>' + marker + '</button>';
+      '<span class="cal-day-number">' + day + '</span><span class="cal-day-markers">' + marker + '</span></button>';
   }
   while ((firstOffset + daysInMonth) % 7 !== 0) {
     cells += '<div class="cal-day-empty"></div>';
@@ -129,7 +130,7 @@ function dctCalendarPage() {
       (poster ? '<img class="cal-poster" src="' + poster + '" alt="" loading="lazy">' : '<span class="cal-poster cal-poster-empty">🎬</span>') +
       '<span class="cal-release-copy"><strong>' + esc(m.title) + '</strong><span>' + esc(dctCalendarLanguage(m.original_language)) +
       ' · ' + esc(dctCalendarIndustry(m.original_language)) + '</span><small>India theatrical release · ' + esc(m.release_date) + '</small></span>' +
-      '<span class="cal-release-arrow">›</span></button>';
+      '<span class="cal-release-arrow" aria-hidden="true">›</span></button>';
   }).join("");
   var watchedRows = watched.map(function (m, index) {
     var poster = dctCalendarPoster(m.img || m.poster || "");
@@ -137,47 +138,50 @@ function dctCalendarPage() {
       (poster ? '<img class="cal-poster" src="' + poster + '" alt="" loading="lazy">' : '<span class="cal-poster cal-poster-empty">🎟️</span>') +
       '<span class="cal-release-copy"><strong>' + esc(m.title || "Watched movie") + '</strong><span>' +
       esc([m.cin, m.fmt].filter(Boolean).join(" · ") || "Your movie diary") +
-      '</span><small>Watched · ' + esc(m.date || dctCalendarSelected) + '</small></span><span class="cal-release-arrow">›</span></button>';
+      '</span><small>Watched · ' + esc(m.date || dctCalendarSelected) + '</small></span><span class="cal-release-arrow" aria-hidden="true">›</span></button>';
   }).join("");
 
+  var todayDate = today();
+  var upcoming = items.filter(function (m) { return m.release_date && m.release_date >= todayDate; })
+    .sort(function (a, b) { return a.release_date.localeCompare(b.release_date); });
+  var nextDate = upcoming.length ? upcoming[0].release_date : "";
+  var nextGroup = nextDate ? upcoming.filter(function (m) { return m.release_date === nextDate; }) : [];
+  var daysLeft = nextDate ? Math.max(0, Math.round((new Date(nextDate + "T00:00:00") - new Date(todayDate + "T00:00:00")) / 86400000)) : null;
+  var nextDateLabel = nextDate ? new Date(nextDate + "T00:00:00").toLocaleDateString("en-IN", { weekday:"short", day:"numeric", month:"long", year:"numeric" }) : "No upcoming releases found";
   var syncText = dctCalendarLastSync
     ? "Updated " + new Date(dctCalendarLastSync).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
     : "Not synced yet";
-  var error = dctCalendarError
-    ? '<div class="cal-error">' + esc(dctCalendarError) + '</div>'
-    : "";
-  var loading = dctCalendarLoading
-    ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding Bollywood releases and high-buzz South/global films…</div>'
-    : "";
+  var error = dctCalendarError ? '<div class="cal-error">' + esc(dctCalendarError) + '</div>' : "";
+  var loading = dctCalendarLoading ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding Bollywood releases and high-buzz South/global films…</div>' : "";
   var empty = !dctCalendarLoading && !selectedReleases.length && !watched.length
-    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Bollywood releases and qualifying high-buzz South/global films will appear here.</small></div>'
-    : "";
+    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Bollywood releases and qualifying high-buzz South/global films will appear here.</small></div>' : "";
   var more = dctCalendarHasMore
-    ? '<button type="button" class="cal-load-more" data-cal-more ' + (dctCalendarLoading ? "disabled" : "") + '>Load more major releases</button>'
-    : "";
+    ? '<button type="button" class="cal-load-more" data-cal-more ' + (dctCalendarLoading ? "disabled" : "") + '>Load more releases</button>' : "";
   var rangeNote = dctCalendarHasMore
     ? '<small class="cal-coverage">All Hindi-language theatrical releases are included; South Indian and international titles are filtered for anticipation.</small>'
-    : '<small class="cal-coverage">All Hindi-language theatrical releases are included. South Indian and international titles use TMDB popularity and vote thresholds. These are not guarantees of local cinema screening; confirm showtimes with your cinema.</small>';
+    : '<small class="cal-coverage">Release dates are India theatrical dates, not confirmed local showtimes. Check your cinema for screenings.</small>';
 
   return '<section class="cinema-calendar">' +
-    '<header class="cal-heading"><div><span class="cal-eyebrow">DCT CINEMA · INDIA</span><h1>Cinema Calendar</h1><p>All Bollywood releases · highly anticipated South & global films</p></div>' +
-    '<button type="button" class="cal-refresh" data-cal-refresh aria-label="Refresh releases" title="Refresh releases">↻</button></header>' +
-    '<div class="cal-toolbar"><span class="cal-sync">' + esc(syncText) + '</span><span class="cal-region">IN · Theatrical</span></div>' +
+    '<header class="cal-heading"><div class="cal-heading-title"><h1>Calendar</h1><span class="cal-sync">' + esc(syncText) + '</span></div>' +
+    '<div class="cal-heading-actions"><select class="cal-language" data-cal-language aria-label="Filter releases by language">' + options + '</select>' +
+    '<button type="button" class="cal-refresh" data-cal-refresh aria-label="Refresh releases" title="Refresh releases">↻</button></div></header>' +
+    '<section class="cal-next-card" aria-label="Next release day"><div class="cal-next-copy"><span class="cal-eyebrow">NEXT RELEASE DAY</span><strong>' + esc(nextDateLabel) + '</strong>' +
+    '<span>' + (nextDate ? nextGroup.length + (nextGroup.length === 1 ? " film" : " films") + " releasing" : "Try refreshing to check for updates") + '</span></div>' +
+    '<div class="cal-days-left"><strong>' + (daysLeft === null ? "—" : daysLeft) + '</strong><span>' + (daysLeft === null ? "days" : daysLeft === 0 ? "TODAY" : daysLeft === 1 ? "DAY LEFT" : "DAYS LEFT") + '</span></div></section>' +
     '<div class="cal-panel"><div class="cal-monthbar"><button type="button" data-cal-prev aria-label="Previous month">‹</button><strong>' + esc(monthName) + '</strong>' +
     '<button type="button" data-cal-next aria-label="Next month">›</button><button type="button" class="cal-today" data-cal-today>Today</button></div>' +
     '<div class="cal-weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>' +
     '<div class="cal-grid">' + cells + '</div>' +
-    '<div class="cal-legend"><span><i class="cal-legend-release"></i> India theatrical release</span><span><i class="cal-legend-watched"></i> Watched</span></div></div>' +
-    '<div class="cal-list-head"><div><span class="cal-eyebrow">YOUR SELECTED DATE</span><h2>' + esc(dctCalendarFormatDate(dctCalendarSelected)) + '</h2></div>' +
-    '<select class="cal-language" data-cal-language aria-label="Filter releases by language">' + options + '</select></div>' +
+    '<div class="cal-legend"><span><i class="cal-legend-release"></i> Release count</span><span><i class="cal-legend-watched"></i> Watched</span></div></div>' +
+    '<div class="cal-list-head"><div><span class="cal-eyebrow">SELECTED DATE</span><h2>' + esc(dctCalendarFormatDate(dctCalendarSelected)) + '</h2></div>' +
+    '<button type="button" class="cal-info-button" data-cal-info aria-expanded="false" aria-label="Calendar rules and information">i</button></div>' +
+    '<div class="cal-info-panel" data-cal-info-panel hidden><strong>Calendar rules</strong><p>Every Hindi/Bollywood theatrical release is included. South Indian and international films must meet anticipation thresholds or qualify as major franchises. This intentionally hides routine low-buzz releases.</p><p>Calendar checks for new TMDB release records when opened and caches results for up to 24 hours. Background push notifications require a separate notification setup.</p></div>' +
     error + loading +
     (selectedReleases.length ? '<div class="cal-section-title">India theatrical releases <span>' + selectedReleases.length + '</span></div><div class="cal-release-list">' + releaseRows + '</div>' : "") +
     (watched.length ? '<div class="cal-section-title">Your cinema diary <span>' + watched.length + '</span></div><div class="cal-release-list">' + watchedRows + '</div>' : "") +
     empty + more + rangeNote +
-    '<div class="cal-note"><strong>Calendar rules:</strong> Every Hindi/Bollywood theatrical release is included. South Indian and international films must meet anticipation thresholds or qualify as major franchises. This intentionally hides routine low-buzz releases. <strong>Daily refresh:</strong> the calendar checks for new TMDB release records when you open it, and caches results for up to 24 hours. Background push notifications require a separate notification setup.</div>' +
     '</section>';
 }
-
 function bindCinemaCalendar() {
   var root = document.getElementById("main");
   if (!root || view !== "calendar") return;
