@@ -3644,7 +3644,7 @@ html body .app-main:has(#main>.home-swipe):after{
   ['yearbook','auto_stories','My Cinema Yearbook']
  ];
  var overlay=null;
- function close(){if(overlay){overlay.remove();overlay=null}trigger.setAttribute('aria-expanded','false')}
+ function close(){if(overlay){overlay.remove();overlay=null}document.removeEventListener('keydown',onKey);trigger.setAttribute('aria-expanded','false')}
  function open(){
   if(overlay){close();return}
   overlay=document.createElement('div');overlay.id='dct-hub-overlay';overlay.setAttribute('role','presentation');
