@@ -2154,7 +2154,7 @@ const lensTabs=Array.from(clone.querySelectorAll('.tab:not(.plus)'));
 let active=tabs.find(function(t){return t.classList.contains('active')})||tabs[0];
 let current=0,pressed=false,pointerId=null;
 const BAR_PAD=4;
-const centers=function(){return tabs.map(function(t){return t.offsetLeft+t.offsetWidth/2})};
+const centers=function(){const nr=nav.getBoundingClientRect();return tabs.map(function(t){const r=t.getBoundingClientRect();return r.left-nr.left+r.width/2})};
 const clamp=function(x){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],x))};
 const localX=function(e){return e.clientX-nav.getBoundingClientRect().left};
 function render(){
