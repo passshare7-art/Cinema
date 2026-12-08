@@ -32,6 +32,37 @@ function dctCalendarIndustry(code) {
   };
   return map[code] || "Indian theatrical release";
 }
+function dctCalendarIsHighAnticipation(movie) {
+  if (!movie || movie.adult || !movie.release_date) return false;
+  var date = new Date(movie.release_date + "T00:00:00");
+  var todayDate = new Date(); todayDate.setHours(0, 0, 0, 0);
+  if (isNaN(date.getTime()) || date < todayDate) return false;
+
+  var title = String((movie.title || "") + " " + (movie.original_title || "")).toLowerCase();
+  var eventFranchises = [
+    "avengers", "spider-man", "spiderman", "batman", "superman", "wonder woman",
+    "justice league", "dune", "avatar", "star wars", "mission impossible",
+    "jurassic", "fast & furious", "fast and furious", "john wick", "deadpool",
+    "fantastic four", "supergirl", "toy story", "frozen", "incredibles",
+    "moana", "shrek", "puss in boots", "minions", "despicable me",
+    "jumanji", "sonic", "godzilla", "king kong", "planet of the apes",
+    "conjuring", "insidious", "now you see me", "knives out",
+    "pushpa", "bahubali", "baahubali", "kgf", "lokah", "lokesh",
+    "salaar", "kalki", "war", "pathaan", "tiger", "dhoom", "drishyam",
+    "stree", "dhurandhar", "ramayana", "mahabharat"
+  ];
+  if (eventFranchises.some(function (term) { return title.indexOf(term) !== -1; })) return true;
+
+  var popularity = Number(movie.popularity || 0);
+  var votes = Number(movie.vote_count || 0);
+  var lang = String(movie.original_language || "").toLowerCase();
+  var indianLanguages = ["hi", "te", "ta", "ml", "kn", "bn", "mr", "pa", "gu"];
+  if (indianLanguages.indexOf(lang) !== -1) {
+    return popularity >= 8 || votes >= 50;
+  }
+  if (lang === "en") return popularity >= 20 || votes >= 120;
+  return popularity >= 14 || votes >= 80;
+}
 function dctCalendarCacheKey() {
   return dctCalendarCachePrefix + "_" + (typeof uid !== "undefined" && uid ? uid : "account");
 }
@@ -119,20 +150,20 @@ function dctCalendarPage() {
     ? '<div class="cal-error">' + esc(dctCalendarError) + '</div>'
     : "";
   var loading = dctCalendarLoading
-    ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding India theatrical releases…</div>'
+    ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding major, high-buzz movie releases…</div>'
     : "";
   var empty = !dctCalendarLoading && !selectedReleases.length && !watched.length
-    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Confirmed India theatrical releases and your watched movies will appear here.</small></div>'
+    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Major, high-buzz India theatrical releases and your watched movies will appear here.</small></div>'
     : "";
   var more = dctCalendarHasMore
-    ? '<button type="button" class="cal-load-more" data-cal-more ' + (dctCalendarLoading ? "disabled" : "") + '>Load more India releases</button>'
+    ? '<button type="button" class="cal-load-more" data-cal-more ' + (dctCalendarLoading ? "disabled" : "") + '>Load more major releases</button>'
     : "";
   var rangeNote = dctCalendarHasMore
-    ? '<small class="cal-coverage">More release records are available from TMDB. Load the next batch to expand the calendar.</small>'
-    : '<small class="cal-coverage">Release coverage depends on TMDB records. Dates can change; confirm showtimes with your cinema.</small>';
+    ? '<small class="cal-coverage">Only high-buzz titles are shown. More qualifying titles may be available from TMDB.</small>'
+    : '<small class="cal-coverage">Only titles meeting the anticipation filter are shown. TMDB popularity and vote data are signals, not a guarantee of local cinema screening. Confirm showtimes with your cinema.</small>';
 
   return '<section class="cinema-calendar">' +
-    '<header class="cal-heading"><div><span class="cal-eyebrow">DCT CINEMA · INDIA</span><h1>Cinema Calendar</h1><p>Upcoming theatrical releases across India</p></div>' +
+    '<header class="cal-heading"><div><span class="cal-eyebrow">DCT CINEMA · INDIA</span><h1>Cinema Calendar</h1><p>Only major, highly anticipated theatrical releases</p></div>' +
     '<button type="button" class="cal-refresh" data-cal-refresh aria-label="Refresh releases" title="Refresh releases">↻</button></header>' +
     '<div class="cal-toolbar"><span class="cal-sync">' + esc(syncText) + '</span><span class="cal-region">IN · Theatrical</span></div>' +
     '<div class="cal-panel"><div class="cal-monthbar"><button type="button" data-cal-prev aria-label="Previous month">‹</button><strong>' + esc(monthName) + '</strong>' +
@@ -143,10 +174,10 @@ function dctCalendarPage() {
     '<div class="cal-list-head"><div><span class="cal-eyebrow">YOUR SELECTED DATE</span><h2>' + esc(dctCalendarFormatDate(dctCalendarSelected)) + '</h2></div>' +
     '<select class="cal-language" data-cal-language aria-label="Filter releases by language">' + options + '</select></div>' +
     error + loading +
-    (selectedReleases.length ? '<div class="cal-section-title">Theatrical releases in India <span>' + selectedReleases.length + '</span></div><div class="cal-release-list">' + releaseRows + '</div>' : "") +
+    (selectedReleases.length ? '<div class="cal-section-title">Highly anticipated releases <span>' + selectedReleases.length + '</span></div><div class="cal-release-list">' + releaseRows + '</div>' : "") +
     (watched.length ? '<div class="cal-section-title">Your cinema diary <span>' + watched.length + '</span></div><div class="cal-release-list">' + watchedRows + '</div>' : "") +
     empty + more + rangeNote +
-    '<div class="cal-note"><strong>Daily refresh:</strong> the calendar checks for new TMDB release records when you open it, and caches results for up to 24 hours. Background push notifications require a separate notification setup.</div>' +
+    '<div class="cal-note"><strong>High-buzz filter:</strong> Major franchises are included; other films must meet popularity or audience-vote thresholds. This intentionally hides routine low-buzz releases. <strong>Daily refresh:</strong> the calendar checks for new TMDB release records when you open it, and caches results for up to 24 hours. Background push notifications require a separate notification setup.</div>' +
     '</section>';
 }
 
@@ -272,7 +303,7 @@ function loadDctCalendar(force, startPage) {
     if (response.error) throw response.error;
     var data = response.data || {};
     if (data.error) throw new Error(data.error);
-    var incoming = Array.isArray(data.results) ? data.results : [];
+    var incoming = (Array.isArray(data.results) ? data.results : []).filter(dctCalendarIsHighAnticipation);
     if (startPage) {
       var merged = new Map();
       dctCalendarItems.forEach(function (m) { merged.set(m.id, m); });
