@@ -164,7 +164,7 @@ class MainActivity : Activity() {
         if (::webView.isInitialized) webView.post { webView.evaluateJavascript(script, null) }
     }
 
-    private fun registerUpdateReceiver()
+    private fun registerUpdateReceiver() {
         val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
