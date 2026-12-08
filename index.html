@@ -1664,7 +1664,7 @@ function dctBudgetPage(){
  var records=movies.filter(function(m){if(!m||m.g||m.releaseEntry||!m.date)return false;return yearly?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period});
  var paid=records.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved=records.reduce(function(t,m){return t+(Number(m.disc)||0)},0),original=paid+saved;
  var count=records.length,avg=count?paid/count:0,savingRate=original?saved/original*100:0;
- var priorDate=yearly?String(Number(year)-1):new Date(Number(year),Number(month)-2,1).toISOString().slice(0,7);
+ var priorObj=new Date(Number(year),Number(month)-2,1),priorMonth=priorObj.getFullYear()+'-'+String(priorObj.getMonth()+1).padStart(2,'0');var priorDate=yearly?String(Number(year)-1):priorMonth;
  var priorRecords=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&(yearly?String(m.date).slice(0,4)===priorDate:String(m.date).slice(0,7)===priorDate)});
  var priorPaid=priorRecords.reduce(function(t,m){return t+(Number(m.price)||0)},0),delta=paid-priorPaid;
  var goalKey='dct_spending_goal_v1_'+(yearly?'y_'+year:'m_'+period),goal=0;
