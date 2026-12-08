@@ -64,7 +64,7 @@
   }
   function toggleMovieAlert(movie) {
     if (!nativeAvailable()) {
-      notify("Open DCT Cinema on Android to receive background movie alerts.", true);
+      notify("Background reminders require the latest DCT Cinema Android app.", true);
       return;
     }
     if (!movie || !movie.id || !movie.release_date || movie.release_date < today()) {
@@ -114,7 +114,7 @@
       '<label class="cal-alert-time-label" for="cal-alert-time">Notification time</label>' +
       '<input id="cal-alert-time" class="cal-alert-time" type="time" value="' + value + '">' +
       '<div class="cal-alert-manage-list">' + rows + '</div>' +
-      '<p class="cal-alert-footnote">Time zone: India Standard Time (IST). Only movies you enable will notify you.</p></section>';
+      '<p class="cal-alert-footnote">IST · Background delivery requires the latest Android app. Only selected movies are scheduled.</p></section>';
   }
 
   if (typeof originalCalendarPage === "function") {
