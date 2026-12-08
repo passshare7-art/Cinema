@@ -264,4 +264,9 @@
       if (typeof dctSyncMovieAlerts === "function") dctSyncMovieAlerts();
     }, 0);
   });
+  if (window.__dctPendingAlertMovie) {
+    var pendingMovieId = window.__dctPendingAlertMovie;
+    delete window.__dctPendingAlertMovie;
+    setTimeout(function () { window.dctOpenCalendarMovie(pendingMovieId); }, 250);
+  }
 })();
