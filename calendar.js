@@ -9,7 +9,7 @@ var dctCalendarLastSync = "";
 var dctCalendarFilter = "all";
 var dctCalendarHasMore = false;
 var dctCalendarNextPage = null;
-var dctCalendarCachePrefix = "dct_india_high_buzz_calendar_v2";
+var dctCalendarCachePrefix = "dct_india_bollywood_all_south_buzz_v3";
 
 function dctCalendarISO(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -56,10 +56,7 @@ function dctCalendarIsHighAnticipation(movie) {
   var popularity = Number(movie.popularity || 0);
   var votes = Number(movie.vote_count || 0);
   var lang = String(movie.original_language || "").toLowerCase();
-  var indianLanguages = ["hi", "te", "ta", "ml", "kn", "bn", "mr", "pa", "gu"];
-  if (indianLanguages.indexOf(lang) !== -1) {
-    return popularity >= 8 || votes >= 50;
-  }
+  if (lang === "hi") return true; // Every Hindi/Bollywood theatrical release should be visible.\n  var southLanguages = ["te", "ta", "ml", "kn"];\n  if (southLanguages.indexOf(lang) !== -1) {\n    return popularity >= 8 || votes >= 50;\n  }\n  var otherIndianLanguages = ["bn", "mr", "pa", "gu"];\n  if (otherIndianLanguages.indexOf(lang) !== -1) return popularity >= 10 || votes >= 65;
   if (lang === "en") return popularity >= 20 || votes >= 120;
   return popularity >= 14 || votes >= 80;
 }
@@ -150,20 +147,20 @@ function dctCalendarPage() {
     ? '<div class="cal-error">' + esc(dctCalendarError) + '</div>'
     : "";
   var loading = dctCalendarLoading
-    ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding major, high-buzz movie releases…</div>'
+    ? '<div class="cal-loading"><span class="cal-spinner"></span>Finding Bollywood releases and high-buzz South/global films…</div>'
     : "";
   var empty = !dctCalendarLoading && !selectedReleases.length && !watched.length
-    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Major, high-buzz India theatrical releases and your watched movies will appear here.</small></div>'
+    ? '<div class="cal-empty-state"><span>🎬</span><strong>No entries on this date</strong><small>Bollywood releases and qualifying high-buzz South/global films will appear here.</small></div>'
     : "";
   var more = dctCalendarHasMore
     ? '<button type="button" class="cal-load-more" data-cal-more ' + (dctCalendarLoading ? "disabled" : "") + '>Load more major releases</button>'
     : "";
   var rangeNote = dctCalendarHasMore
-    ? '<small class="cal-coverage">Only high-buzz titles are shown. More qualifying titles may be available from TMDB.</small>'
-    : '<small class="cal-coverage">Only titles meeting the anticipation filter are shown. TMDB popularity and vote data are signals, not a guarantee of local cinema screening. Confirm showtimes with your cinema.</small>';
+    ? '<small class="cal-coverage">All Hindi-language theatrical releases are included; South Indian and international titles are filtered for anticipation.</small>'
+    : '<small class="cal-coverage">All Hindi-language theatrical releases are included. South Indian and international titles use TMDB popularity and vote thresholds. These are not guarantees of local cinema screening; confirm showtimes with your cinema.</small>';
 
   return '<section class="cinema-calendar">' +
-    '<header class="cal-heading"><div><span class="cal-eyebrow">DCT CINEMA · INDIA</span><h1>Cinema Calendar</h1><p>Only major, highly anticipated theatrical releases</p></div>' +
+    '<header class="cal-heading"><div><span class="cal-eyebrow">DCT CINEMA · INDIA</span><h1>Cinema Calendar</h1><p>All Bollywood releases · highly anticipated South & global films</p></div>' +
     '<button type="button" class="cal-refresh" data-cal-refresh aria-label="Refresh releases" title="Refresh releases">↻</button></header>' +
     '<div class="cal-toolbar"><span class="cal-sync">' + esc(syncText) + '</span><span class="cal-region">IN · Theatrical</span></div>' +
     '<div class="cal-panel"><div class="cal-monthbar"><button type="button" data-cal-prev aria-label="Previous month">‹</button><strong>' + esc(monthName) + '</strong>' +
@@ -174,10 +171,10 @@ function dctCalendarPage() {
     '<div class="cal-list-head"><div><span class="cal-eyebrow">YOUR SELECTED DATE</span><h2>' + esc(dctCalendarFormatDate(dctCalendarSelected)) + '</h2></div>' +
     '<select class="cal-language" data-cal-language aria-label="Filter releases by language">' + options + '</select></div>' +
     error + loading +
-    (selectedReleases.length ? '<div class="cal-section-title">Highly anticipated releases <span>' + selectedReleases.length + '</span></div><div class="cal-release-list">' + releaseRows + '</div>' : "") +
+    (selectedReleases.length ? '<div class="cal-section-title">India theatrical releases <span>' + selectedReleases.length + '</span></div><div class="cal-release-list">' + releaseRows + '</div>' : "") +
     (watched.length ? '<div class="cal-section-title">Your cinema diary <span>' + watched.length + '</span></div><div class="cal-release-list">' + watchedRows + '</div>' : "") +
     empty + more + rangeNote +
-    '<div class="cal-note"><strong>High-buzz filter:</strong> Major franchises are included; other films must meet popularity or audience-vote thresholds. This intentionally hides routine low-buzz releases. <strong>Daily refresh:</strong> the calendar checks for new TMDB release records when you open it, and caches results for up to 24 hours. Background push notifications require a separate notification setup.</div>' +
+    '<div class="cal-note"><strong>Calendar rules:</strong> Every Hindi/Bollywood theatrical release is included. South Indian and international films must meet anticipation thresholds or qualify as major franchises. This intentionally hides routine low-buzz releases. <strong>Daily refresh:</strong> the calendar checks for new TMDB release records when you open it, and caches results for up to 24 hours. Background push notifications require a separate notification setup.</div>' +
     '</section>';
 }
 
