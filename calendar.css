@@ -81,7 +81,10 @@
   min-height:69px;
   max-height:69px;
   object-fit:cover;
-  border-radius:12px;
+  border-radius:9px;
+  border:1px solid rgba(255,255,255,.17);
+  box-shadow:0 5px 13px rgba(0,0,0,.42);
+  box-sizing:border-box;
   overflow:hidden;
 }
 .cal-release .cal-poster-empty{
@@ -97,6 +100,8 @@
     height:78px;
     min-height:78px;
     max-height:78px;
+    border-radius:10px;
+    box-shadow:0 6px 15px rgba(0,0,0,.44);
   }
   .cal-release{min-height:96px}
 }
