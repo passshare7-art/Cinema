@@ -2152,7 +2152,7 @@ lens.appendChild(clone);
 const tabs=Array.from(row.querySelectorAll('.tab:not(.plus)'));
 const lensTabs=Array.from(clone.querySelectorAll('.tab:not(.plus)'));
 let active=tabs.find(function(t){return t.classList.contains('active')})||tabs[0];
-let current=0,pressed=false,pointerId=null;
+let current=0,pressed=false,pointerId=null,dragging=false,downX=0,suppressClick=false;
 const BAR_PAD=4;
 const centers=function(){const nr=nav.getBoundingClientRect();return tabs.map(function(t){const r=t.getBoundingClientRect();return r.left-nr.left+r.width/2})};
 const clamp=function(x){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],x))};
@@ -2171,7 +2171,9 @@ function render(){
 }
 function moveTo(x,animate){
  current=x;
- bubble.style.transition=animate?'transform .18s ease-out':'none';
+ const transition=animate?'transform .22s cubic-bezier(.22,1,.36,1)':'none';
+ bubble.style.transition=transition;
+ lens.style.transition=transition;
  render();
 }
 function nearest(x){const c=centers();let best=0;for(let i=1;i<c.length;i++){if(Math.abs(c[i]-x)<Math.abs(c[best]-x))best=i}return best}
@@ -2188,8 +2190,9 @@ function setActive(index,notify){
   document.dispatchEvent(new CustomEvent('tabchange',{detail:active.dataset.tab}));
  }
 }
-// Reliable tap/click fallback for every bottom navigation tab (including touch devices).
+// Pointer interaction owns touch/mouse selection; ignore its follow-up synthetic click.
 nav.addEventListener('click',function(e){
+ if(suppressClick){suppressClick=false;return}
  const tab=e.target.closest('.tab');
  if(!tab||tab.classList.contains('plus'))return;
  const index=tabs.indexOf(tab);
@@ -2198,18 +2201,21 @@ nav.addEventListener('click',function(e){
 nav.addEventListener('pointerdown',function(e){
  if(e.target.closest('.plus'))return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
- pressed=true;pointerId=e.pointerId;
+ pressed=true;dragging=false;pointerId=e.pointerId;downX=localX(e);
  try{nav.setPointerCapture(pointerId)}catch(err){}
- moveTo(clamp(localX(e)),false);
 });
 nav.addEventListener('pointermove',function(e){
  if(!pressed||e.pointerId!==pointerId)return;
- moveTo(clamp(localX(e)),false);
+ const x=localX(e);
+ if(!dragging&&Math.abs(x-downX)>7)dragging=true;
+ if(dragging)moveTo(clamp(x),false);
 });
 function release(e){
  if(!pressed||e.pointerId!==pointerId)return;
- pressed=false;pointerId=null;
- setActive(nearest(clamp(localX(e))),true);
+ const x=clamp(localX(e));
+ const wasDragging=dragging;
+ pressed=false;dragging=false;pointerId=null;suppressClick=true;
+ setActive(nearest(wasDragging?x:localX(e)),true);
 }
 nav.addEventListener('pointerup',release);
 nav.addEventListener('pointercancel',release);
