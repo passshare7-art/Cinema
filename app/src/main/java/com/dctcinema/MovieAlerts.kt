@@ -49,7 +49,18 @@ object MovieAlertScheduler {
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            if (alarmTime.timeInMillis <= System.currentTimeMillis()) return "past"
+            if (alarmTime.timeInMillis <= System.currentTimeMillis()) {
+                val releaseStart = Calendar.getInstance(zone).apply {
+                    time = release
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                if (releaseStart <= System.currentTimeMillis()) return "past"
+                // If the user enables tomorrow's reminder after their chosen time, notify promptly instead.
+                alarmTime.timeInMillis = System.currentTimeMillis() + 5_000L
+            }
 
             val intent = alertIntent(context, key, movieId, title, releaseDate)
             val pending = PendingIntent.getBroadcast(
