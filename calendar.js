@@ -68,7 +68,10 @@ function dctCalendarFilteredItems() {
   return dctCalendarItems.filter(function (m) { return m.original_language === dctCalendarFilter; });
 }
 function dctCalendarWatched(date) {
-  return (typeof movies !== "undefined" ? movies : []).filter(function (m) { return m.date === date; });
+  // Upcoming release placeholders are stored with releaseEntry=true; they are not watched diary entries.
+  return (typeof movies !== "undefined" ? movies : []).filter(function (m) {
+    return !m.releaseEntry && m.date === date;
+  });
 }
 function dctCalendarPoster(path) {
   if (!path) return "";
