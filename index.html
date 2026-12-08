@@ -1358,7 +1358,64 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 .movie-form-modal .cm-poster-card .cm-art-button span,.movie-form-modal .cm-art-tools .cm-secondary-button span{font-size:15px}
 @media(max-width:380px){.movie-form-modal .cm-art-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:8px}.movie-form-modal .cm-poster-card{padding:8px}.movie-form-modal .cm-art-tools{padding:10px;gap:9px}.movie-form-modal .cm-poster-card #pv>div{width:88px!important;height:128px!important}}
 </style>
-</head>
+<style id="dct-gc-vault">
+.gc-vault{display:flex;flex-direction:column;gap:14px}.gc-vault-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.gc-vault-head h4{margin:0;color:#fff;font-size:17px;font-weight:800}.gc-vault-head p{margin:3px 0 0;color:#aab3ca;font-size:11px}
+.gc-add-btn{border:1px solid #e5c07a55;background:linear-gradient(135deg,#d8b36d,#a87935);color:#17120a;border-radius:13px;padding:10px 13px;font-weight:800;font-size:12px;white-space:nowrap}.gc-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.gc-stat{border:1px solid #ffffff1c;border-radius:16px;padding:13px;background:linear-gradient(145deg,#25263a,#111522)}.gc-stat span{display:block;color:#aab3ca;font-size:10px;text-transform:uppercase;letter-spacing:.8px}.gc-stat strong{display:block;color:#f4d69b;font-size:21px;margin-top:3px}
+.gc-item{border:1px solid #ffffff20;border-radius:17px;padding:13px;background:linear-gradient(145deg,#252b40cc,#111827dd);margin-top:9px}.gc-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.gc-provider{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#e7c58b;font-weight:800}.gc-name{font-size:15px;font-weight:800;color:#fff;margin-top:3px;overflow-wrap:anywhere}.gc-balance{font-size:17px;color:#b9f3dc;font-weight:800;white-space:nowrap}.gc-meta{font-size:11px;color:#aab3ca;margin-top:4px}
+.gc-secret{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #ffffff14;margin-top:10px;padding-top:9px}.gc-secret span{font-size:10px;color:#9da8c2;text-transform:uppercase;letter-spacing:.6px}.gc-secret code{font:600 12px ui-monospace,monospace;color:#f4f2ff;overflow-wrap:anywhere;text-align:right}.gc-mini-btn{border:1px solid #ffffff20;background:#ffffff0b;color:#e8e9f7;border-radius:9px;padding:6px 9px;font-size:10px;font-weight:700}
+.gc-actions{display:flex;gap:8px;margin-top:12px}.gc-actions button{flex:1}.gc-form{border:1px solid #e6c17a40;border-radius:17px;padding:14px;background:linear-gradient(145deg,#29263a,#121827)}.gc-form h4{margin:0 0 5px;color:#f4d69b;font-size:15px}.gc-form .gc-help{margin:0 0 10px;color:#aab3ca;font-size:11px}.gc-form label{margin:11px 0 5px}.gc-form input,.gc-form select,.gc-form textarea{width:100%;border-radius:12px;padding:11px;background:#101625;border:1px solid #ffffff20;color:#fff;font-size:13px}.gc-form textarea{min-height:64px;resize:vertical}.gc-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.gc-form-grid>div{min-width:0}
+.gc-empty{text-align:center;border:1px dashed #ffffff2b;border-radius:16px;padding:26px 14px;color:#aab3ca}.gc-empty .material-symbols-outlined{font-size:32px;color:#d6b477}.gc-empty strong{display:block;color:#fff;margin:7px 0 3px}.gc-vault-note{font-size:10px;line-height:1.5;color:#8792ad}.gc-error{font-size:12px;color:#ff9eaa;margin-top:8px}@media(max-width:360px){.gc-form-grid{grid-template-columns:1fr}.gc-balance{font-size:14px}}
+</style>
+
+<style id="dct-gc-company-navigation">
+.gc-company-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:5px;border:1px solid rgba(205,215,255,.16);border-radius:17px;background:rgba(10,14,27,.68);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.gc-company-tab{min-width:0;padding:11px 5px;border:1px solid transparent;border-radius:12px;background:transparent;color:#aab3ca;font-size:12px;font-weight:750;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.gc-company-tab.active{color:#fff;background:linear-gradient(135deg,rgba(192,139,255,.28),rgba(91,130,255,.22));border-color:rgba(205,170,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 5px 14px rgba(0,0,0,.18)}
+.gc-signin-card{margin:22px 0;padding:28px 18px;text-align:center;border:1px solid rgba(205,215,255,.18);border-radius:22px;background:linear-gradient(145deg,rgba(47,55,85,.66),rgba(15,20,37,.82));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 30px rgba(0,0,0,.22)}
+.gc-signin-card>.material-symbols-outlined{font-size:34px;color:#d5a0ff}.gc-signin-card h3{margin:10px 0 6px;color:#f7f7ff;font-size:16px;letter-spacing:0;text-transform:none}.gc-signin-card p{margin:0 0 16px;color:#aab3ca;font-size:13px}
+@media(max-width:370px){.gc-company-tabs{gap:4px;padding:4px}.gc-company-tab{font-size:10px;padding:10px 2px}}
+</style>
+<style id="dct-gc-redemption-dashboard">
+.gc-vault-head{flex-wrap:wrap}.gc-vault-head>div{flex:1 1 100%}
+.gc-check-btn{border:1px solid rgba(126,180,255,.38);background:linear-gradient(135deg,rgba(38,112,206,.25),rgba(25,45,78,.5));color:#c9e3ff;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:800;white-space:nowrap}
+.gc-company-tabs{background:rgba(8,12,22,.8)}.gc-company-tab{min-height:44px}
+.gc-company-tab.gc-cine.active{color:#fff;background:linear-gradient(135deg,rgba(0,111,190,.38),rgba(0,65,130,.28));border-color:rgba(65,165,255,.5)}
+.gc-company-tab.gc-pvr.active{color:#ffe3a0;background:linear-gradient(135deg,rgba(184,126,20,.32),rgba(89,56,7,.3));border-color:rgba(245,190,76,.5)}
+.gc-company-tab.gc-bms.active{color:#ffb2a9;background:linear-gradient(135deg,rgba(196,52,45,.32),rgba(102,27,30,.3));border-color:rgba(255,112,100,.48)}
+.gc-brandmark{font-size:11px;font-weight:900;letter-spacing:.2px}.gc-cine .gc-brandmark{color:#38a9ff}.gc-pvr .gc-brandmark{color:#f2c14e}.gc-pvr .gc-brandmark i{font-style:normal;color:#e8edf7;margin-left:3px}.gc-bms .gc-brandmark{color:#ff6d60;font-size:10px}
+.gc-sort-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 12px}
+.gc-sort-tabs button{padding:9px 3px;border-radius:11px;border:1px solid rgba(190,200,230,.13);background:rgba(255,255,255,.035);color:#aeb8ce;font-size:10px;font-weight:750}
+.gc-sort-tabs button.active{color:#f1eaff;background:rgba(151,116,220,.2);border-color:rgba(192,158,255,.42)}
+.gc-item .gc-actions{flex-wrap:wrap}.gc-item .gc-redeem{background:linear-gradient(135deg,#274d7e,#193253);border:1px solid rgba(112,176,255,.32);color:#d7eaff}
+@media(max-width:370px){.gc-vault-head{gap:7px}.gc-check-btn,.gc-add-btn{font-size:10px;padding:9px 10px}.gc-brandmark{font-size:9px}.gc-sort-tabs button{font-size:9px}}
+</style><style id="dct-gc-actions-and-five-tab-fix">
+#main .gc-item .gc-actions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;margin-top:11px!important;width:100%!important}
+#main .gc-item .gc-actions button{flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:32px!important;height:32px!important;padding:0 7px!important;border-radius:999px!important;font-size:10px!important;line-height:1!important;font-weight:750!important;letter-spacing:.01em!important;white-space:nowrap!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 3px 9px rgba(0,0,0,.16)!important}
+#main .gc-item .gc-actions .gc-redeem{color:#dcecff!important;background:linear-gradient(145deg,rgba(55,116,190,.42),rgba(30,66,116,.42))!important;border:1px solid rgba(125,184,255,.34)!important}
+#main .gc-item .gc-actions button[data-gc-edit]{color:#eee8ff!important;background:rgba(255,255,255,.075)!important;border:1px solid rgba(205,195,255,.22)!important}
+#main .gc-item .gc-actions button[data-gc-delete]{color:#ffb4c0!important;background:rgba(255,93,125,.105)!important;border:1px solid rgba(255,125,150,.25)!important}
+#main .gc-item .gc-actions button:active{transform:scale(.97)!important}
+#nav.glass-nav .row{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;column-gap:0!important;padding:0 5px!important}
+#nav.glass-nav .row>.tab{display:flex!important;width:100%!important;min-width:0!important;flex:initial!important;justify-self:stretch!important;overflow:visible!important;font-size:9px!important}
+#nav.glass-nav .row>.tab .ico{margin-inline:auto!important}
+#nav.glass-nav .row>.tab.plus{width:100%!important;min-width:0!important;flex:initial!important}
+@media(max-width:380px){#nav.glass-nav{left:12px!important;right:12px!important}#nav.glass-nav .row>.tab{font-size:8px!important}#main .gc-item .gc-actions{gap:4px!important}#main .gc-item .gc-actions button{font-size:9px!important;padding:0 4px!important}}
+</style>
+<style id="dct-gc-icon-controls">
+.gc-secret-actions{display:flex;align-items:center;gap:8px}
+.gc-mini-btn.gc-icon-btn{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:11px!important;background:rgba(255,255,255,.075)!important;color:#f4f1ff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;font-size:0!important;line-height:0!important}
+.gc-mini-btn.gc-icon-btn svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gc-mini-btn.gc-icon-btn:active{transform:scale(.96)}
+</style><style id="dct-gift-card-brand-logos-v2">
+.gc-provider{display:flex!important;align-items:center!important;min-height:27px!important;margin:0 0 5px!important;text-transform:none!important;letter-spacing:0!important;color:inherit!important;font-size:initial!important;font-weight:700!important}
+.gc-brand-img{display:block!important;object-fit:contain!important;object-position:left center!important;max-width:150px!important;height:25px!important;width:auto!important}
+.gc-brand-cine{filter:brightness(0) saturate(100%) invert(72%) sepia(28%) saturate(1085%) hue-rotate(176deg) brightness(101%) contrast(96%)!important;max-width:126px!important;height:25px!important}
+.gc-brand-pvr{max-width:126px!important;height:23px!important}
+.gc-brand-bms{display:inline-flex!important;align-items:center!important;gap:6px!important;height:25px!important;color:#fff!important;font-family:Arial,sans-serif!important;font-size:15px!important;font-weight:800!important;letter-spacing:-.6px!important}
+.gc-brand-bms img{display:block!important;width:21px!important;height:21px!important;object-fit:contain!important}
+.gc-brand-bms b{font:800 15px Arial,sans-serif!important;color:#f4f4f7!important}
+.gc-logo-fallback{font-size:13px;font-weight:800;color:#dce4f5}
+</style></head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
 
 <div id="dct-intro" aria-hidden="true">
@@ -1389,6 +1446,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
     <button class="tab active" data-tab="home"><span class="ico">🏠</span>Home</button>
     <button class="tab plus" data-tab="add"><span class="plus-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
     <button class="tab" data-tab="masterpiece"><span class="ico"><svg viewBox="0 0 24 24"><path fill="#d9b26a" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></span>Masterpiece</button>
+    <button class="tab" data-tab="giftcards"><span class="ico">🎟️</span>Gift Cards</button>
     <button class="tab" data-tab="insights"><span class="ico">📊</span>Insights</button>
   </div>
   <div class="bubble" id="bubble"><div class="lens" id="lens"></div></div>
@@ -1410,58 +1468,9 @@ function sv(){try{localStorage.setItem(KEY,JSON.stringify(movies))}catch(e){toas
 function setSync(t){$('#sync').textContent=t}
 var sb=null,uid=null,mail='',sbUrl='';
 function cfgGet(){try{return JSON.parse(localStorage.getItem('sb_cfg')||'null')}catch(e){return null}}
-function push(m){
- if(!sb||!uid)return;
- var owner=uid;
- sb.from('movie_deletions').delete().eq('user_id',owner).eq('movie_id',m.id).then(function(d){
-  if(d.error){setSync('⚠️ Could not sync movie: '+d.error.message);return}
-  return sb.from('movies').upsert({id:m.id,user_id:owner,data:m,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(function(r){setSync(r.error?'⚠️ Not synced: '+r.error.message:'☁️ Synced · '+mail)});
- }).catch(function(e){setSync('⚠️ Not synced: '+(e.message||e))});
-}
-function cdel(id){
- if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});
- var owner=uid,nid=Number(id);
- if(!Number.isSafeInteger(nid))return Promise.resolve({ok:false,error:new Error('Invalid movie ID')});
- return sb.from('movie_deletions').upsert({user_id:owner,movie_id:nid,deleted_at:new Date().toISOString()},{onConflict:'user_id,movie_id'}).then(function(mark){
-  if(mark.error){setSync('⚠️ Delete not synced: '+mark.error.message);return{ok:false,error:mark.error}}
-  var key=KEY+'_cloud_deleted_'+owner,removed={},seed={};
-  try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
-  try{seed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
-  removed[String(nid)]=1;seed[String(nid)]=1;
-  try{localStorage.setItem(key,JSON.stringify(removed));localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(seed))}catch(e){}
-  return sb.from('movies').delete().eq('id',nid).eq('user_id',owner).then(function(r){
-   if(r.error){setSync('⚠️ Movie hidden; cloud cleanup will retry: '+r.error.message);return{ok:true,cleanupPending:true}}
-   return{ok:true};
-  });
- }).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}});
-}
-function pull(){
- setSync('Syncing…');
- var owner=uid,removed={},serverRemoved={};
- try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}
- Promise.all([
-  sb.from('movie_deletions').select('movie_id').eq('user_id',owner),
-  sb.from('movies').select('id,data').eq('user_id',owner)
- ]).then(function(results){
-  var dr=results[0],r=results[1];
-  if(dr.error){setSync('⚠️ Deletion sync failed: '+dr.error.message);return}
-  if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}
-  if(uid!==owner)return;
-  (dr.data||[]).forEach(function(x){serverRemoved[String(x.movie_id)]=1;removed[String(x.movie_id)]=1});
-  var legacy=Object.keys(removed).filter(function(id){return!serverRemoved[id]});
-  var saveLegacy=legacy.length?sb.from('movie_deletions').upsert(legacy.map(function(id){return{user_id:owner,movie_id:Number(id)}}),{onConflict:'user_id,movie_id'}):Promise.resolve({error:null});
-  return saveLegacy.then(function(migrated){
-   if(migrated.error){setSync('⚠️ Could not preserve old deletions: '+migrated.error.message);return}
-   var seed={};try{seed=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}
-   Object.keys(removed).forEach(function(id){seed[id]=1});
-   try{localStorage.setItem(KEY+'_cloud_deleted_'+owner,JSON.stringify(removed));localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(seed))}catch(e){}
-   var cl=(r.data||[]).map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return!gone[m.id]&&!removed[String(m.id)]}),ids={};
-   cl.forEach(function(m){ids[m.id]=1});
-   var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]});
-   loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail);
-  });
- }).catch(function(e){setSync('⚠️ Sync failed: '+(e.message||e))});
-}
+function push(m){if(!sb||!uid)return;sb.from('movies').upsert({id:m.id,user_id:uid,data:m,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(function(r){setSync(r.error?'⚠️ Not synced: '+r.error.message:'☁️ Synced · '+mail)})}
+function cdel(id){if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});var owner=uid;return sb.from('movies').delete().eq('id',id).eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Delete not synced: '+r.error.message);return{ok:false,error:r.error}}var key=KEY+'_cloud_deleted_'+owner,removed={};try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}removed[String(id)]=1;try{localStorage.setItem(key,JSON.stringify(removed))}catch(e){}return{ok:true}}).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}})}
+function pull(){setSync('Syncing…');var owner=uid,removed={};try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}sb.from('movies').select('id,data').eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}if(uid!==owner)return;var cl=r.data.map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return!gone[m.id]&&!removed[String(m.id)]}),ids={};cl.forEach(function(m){ids[m.id]=1});var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]});loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail)})}
 var sbInitPromise=null;
 function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(_e,se){var u=se&&se.user?se.user:null;if(u){if(uid!==u.id){uid=u.id;mail=u.email||'';setTimeout(pull,0)}}else{uid=null;mail='';setSync('Saved on this device (not signed in)')}});return sb})}
 var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
@@ -1668,7 +1677,7 @@ function render(){
 document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='home'?home():view==='masterpiece'?masterpiece():ins();
+$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():ins();
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
@@ -1682,6 +1691,7 @@ $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}
 document.addEventListener('tabchange',function(e){
  var tab=e.detail;
  if(tab==='add'){form();return}
+ if(tab==='giftcards'){view='giftcards';var activeModal=document.querySelector('.mod');if(activeModal)activeModal.remove();render();gcShow();window.scrollTo(0,0);return}
  if(tab==='home')view='home';
  else if(tab==='masterpiece')view='masterpiece';
  else if(tab==='insights')view='ins';
@@ -1855,9 +1865,47 @@ sv();render();setSync(col?'☁️ Synced to your account':'Saved on this device'
 function initCloud(){claude.use('user').then(function(u){return claude.use('db').then(function(d){if(!u||!d)return;return u.id().then(function(id){if(!id)return;col=d.collection('data/users/'+id+'/movies');
 col.onSnapshot(function(sn){var cl=sn.docs.map(function(x){return x.data()}).filter(function(m){return m&&!gone[m.id]}),ids={};cl.forEach(function(m){ids[m.id]=1});movies.forEach(function(m){if(!ids[m.id]&&!gone[m.id])push(m)});
 movies=cl.concat(movies.filter(function(m){return!ids[m.id]&&!gone[m.id]}));sv();render();setSync('☁️ Synced to your account')},function(){setSync('Saved on this device (cloud unavailable)')})})})}).catch(function(){})}
+var gcCards=[],gcEditingId=null,gcFormOpen=false,gcRevealed={},gcProvider='Cinepolis',gcView='all';
+function gcMoney(v){return v==null||v===''?'—':'₹'+Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function gcProviderLabel(v){return v==='Cinepolis'?'Cinépolis':v}
+function gcMasked(v){var s=String(v||'');return s.length<=4?'••••':'•••• •••• '+s.slice(-4)}
+function gcProviderLogo(v){
+ if(v==='Cinepolis')return '<img class="gc-brand-img gc-brand-cine" src="https://upload.wikimedia.org/wikipedia/commons/4/44/Cin%C3%A9polis.svg" alt="Cinépolis" loading="eager">';
+ if(v==='PVR INOX')return '<img class="gc-brand-img gc-brand-pvr" src="https://www.pvrinox.com/assets/pvr/pvr-brand-logo.svg" alt="PVR INOX" loading="eager">';
+ if(v==='BookMyShow')return '<span class="gc-brand-bms"><img src="https://cdn.simpleicons.org/bookmyshow/C4242B" alt="" aria-hidden="true"><b>bookmyshow</b></span>';
+ return '<span class="gc-logo-fallback">'+esc(v)+'</span>';
+}
+
+function gcMarkup(){
+ var editing=gcCards.find(function(c){return c.id===gcEditingId})||null,visibleCards=gcCards.filter(function(c){return c.provider===gcProvider}),total=visibleCards.reduce(function(a,c){return a+(Number(c.balance)||0)},0);
+ visibleCards=visibleCards.slice().sort(function(a,b){if(gcView==='expiry'){var ax=a.expiry_date?new Date(a.expiry_date+'T00:00:00').getTime():Infinity,bx=b.expiry_date?new Date(b.expiry_date+'T00:00:00').getTime():Infinity;return ax-bx}if(gcView==='balance')return (Number(a.balance)||0)-(Number(b.balance)||0);return 0});
+ var form=gcFormOpen||editing?'<form class="gc-form" id="gc-form"><h4>'+(editing?'Edit gift card':'Add a gift card')+'</h4><p class="gc-help">Enter the voucher/card code and its remaining balance.</p><label>Provider</label><select id="gc-provider" required><option value="PVR INOX" '+((editing&&editing.provider==='PVR INOX')||(!editing&&gcProvider==='PVR INOX')?'selected':'')+'>PVR INOX</option><option value="Cinepolis" '+((editing&&editing.provider==='Cinepolis')||(!editing&&gcProvider==='Cinepolis')?'selected':'')+'>Cinépolis</option><option value="BookMyShow" '+((editing&&editing.provider==='BookMyShow')||(!editing&&gcProvider==='BookMyShow')?'selected':'')+'>BookMyShow</option></select><label>Card name (optional)</label><input id="gc-label" maxlength="60" placeholder="e.g. Birthday gift card" value="'+esc(editing&&editing.label||'')+'"><label>Gift card number / voucher code</label><input id="gc-number" required maxlength="160" autocomplete="off" placeholder="Enter card or voucher code" value="'+esc(editing&&editing.card_number||'')+'"><label>PIN (optional)</label><input id="gc-pin" maxlength="80" autocomplete="off" placeholder="Enter PIN" value="'+esc(editing&&editing.pin||'')+'"><div class="gc-form-grid"><div><label>Original value (₹)</label><input id="gc-original" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1000" value="'+(editing&&editing.original_value!=null?esc(editing.original_value):'')+'"></div><div><label>Remaining balance (₹)</label><input id="gc-balance" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 750" value="'+(editing&&editing.balance!=null?esc(editing.balance):'')+'"></div></div><label>Expiry date (optional)</label><input id="gc-expiry" type="date" value="'+esc(editing&&editing.expiry_date||'')+'"><label>Notes (optional)</label><textarea id="gc-notes" maxlength="500" placeholder="Any details to remember">'+esc(editing&&editing.notes||'')+'</textarea><div class="gc-actions"><button class="btn" id="gc-save" type="submit">'+(editing?'Save changes':'Save gift card')+'</button><button class="btn g" id="gc-cancel" type="button">Cancel</button></div><div class="gc-error" id="gc-error" role="alert"></div></form>':'';
+ var cards=visibleCards.length?visibleCards.map(function(c){var id=esc(c.id),ns=!!gcRevealed[c.id+'_number'],ps=!!gcRevealed[c.id+'_pin'],expiry=c.expiry_date?'Expires '+esc(new Date(c.expiry_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})):'No expiry date saved';return '<article class="gc-item" data-gc-open="'+id+'"><div class="gc-item-top"><div><div class="gc-provider">'+gcProviderLogo(c.provider)+'</div><div class="gc-name">'+esc(c.label||c.provider+' Gift Card')+'</div><div class="gc-meta">'+expiry+'</div></div><div class="gc-balance">'+gcMoney(c.balance)+'</div></div><div class="gc-secret"><span>Card code</span><code>'+esc(ns?c.card_number:gcMasked(c.card_number))+'</code><div class="gc-secret-actions"><button type="button" class="gc-mini-btn gc-icon-btn" aria-label="Copy card code" title="Copy card code" data-gc-copy="number" data-id="'+id+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg></button><button type="button" class="gc-mini-btn gc-icon-btn" aria-label="'+(ns?'Hide card code':'Reveal card code')+'" title="'+(ns?'Hide':'Reveal')+'" data-gc-reveal="number" data-id="'+id+'">'+(ns?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>')+'</button></div></div>'+(c.pin?'<div class="gc-secret"><span>PIN</span><code>'+esc(ps?c.pin:'••••')+'</code><div class="gc-secret-actions"><button type="button" class="gc-mini-btn gc-icon-btn" aria-label="Copy PIN" title="Copy PIN" data-gc-copy="pin" data-id="'+id+'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg></button><button type="button" class="gc-mini-btn gc-icon-btn" aria-label="'+(ps?'Hide PIN':'Reveal PIN')+'" title="'+(ps?'Hide':'Reveal')+'" data-gc-reveal="pin" data-id="'+id+'">'+(ps?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-3.1 3.9M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"></path></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>')+'</button></div></div>':'')+'<div class="gc-meta">Original value: '+gcMoney(c.original_value)+'</div>'+(c.notes?'<div class="gc-meta">'+esc(c.notes)+'</div>':'')+'<div class="gc-actions"><button type="button" class="btn gc-redeem" data-gc-redeem="'+esc(c.provider)+'">Redeem ↗</button><button type="button" class="btn g" data-gc-edit="'+id+'">Edit</button><button type="button" class="btn d" data-gc-delete="'+id+'">Delete</button></div></article>'}).join(''):'<div class="gc-empty"><span class="material-symbols-outlined">card_giftcard</span><strong>No gift cards saved yet</strong><span>Add your first '+gcProviderLabel(gcProvider)+' gift card.</span></div>';
+ return '<div class="gc-vault"><div class="gc-vault-head"><div><h4>Gift Card Vault</h4><p>Your cinema vouchers in one place</p></div><button type="button" class="gc-check-btn" id="gc-check-balance">↗ Check balance</button><button type="button" class="gc-add-btn" id="gc-new">＋ Add card</button></div><div class="gc-company-tabs" role="tablist"><button type="button" class="gc-company-tab gc-cine '+(gcProvider==='Cinepolis'?'active':'')+'" data-gc-provider="Cinepolis"><span class="gc-brandmark">CINÉPOLIS</span></button><button type="button" class="gc-company-tab gc-pvr '+(gcProvider==='PVR INOX'?'active':'')+'" data-gc-provider="PVR INOX"><span class="gc-brandmark"><b>PVR</b><i>INOX</i></span></button><button type="button" class="gc-company-tab gc-bms '+(gcProvider==='BookMyShow'?'active':'')+'" data-gc-provider="BookMyShow"><span class="gc-brandmark">bookmyshow</span></button></div><div class="gc-sort-tabs" role="tablist" aria-label="Sort gift cards"><button type="button" data-gc-view="all" class="'+(gcView==='all'?'active':'')+'">All Cards</button><button type="button" data-gc-view="expiry" class="'+(gcView==='expiry'?'active':'')+'">By Expiry ↑</button><button type="button" data-gc-view="balance" class="'+(gcView==='balance'?'active':'')+'">By Balance ↑</button></div><div class="gc-stats"><div class="gc-stat"><span>Saved cards</span><strong>'+visibleCards.length+'</strong></div><div class="gc-stat"><span>Total remaining</span><strong>'+gcMoney(total)+'</strong></div></div>'+form+'<div><div style="display:flex;align-items:center;justify-content:space-between;margin:2px 1px 7px"><b style="font-size:12px;letter-spacing:.8px;color:#aab3ca;text-transform:uppercase">'+gcProviderLabel(gcProvider)+' gift cards</b><span style="font-size:10px;color:#8c98b5">'+gcProviderLabel(gcProvider)+'</span></div>'+cards+'</div><p class="gc-vault-note">Cards sync to your signed-in DCT Cinema account. Codes and PINs are protected by account-level row policies, but are not end-to-end encrypted.</p></div>';
+}
+function gcShow(){
+ var panel=$('#main');if(!panel)return;if(!uid){panel.innerHTML='<div class="gc-signin-card"><span class="material-symbols-outlined">lock</span><h3>Sign in to access your gift cards</h3><p>Your saved PVR INOX, Cinépolis and BookMyShow cards are linked to your DCT Cinema account.</p><button type="button" class="btn" id="gc-login">Sign in</button></div>';var login=$('#gc-login',panel);if(login)login.onclick=function(){var settings=$('#st');if(settings)settings.click()};return}var owner=uid;panel.innerHTML='<p class="note">Loading your gift cards…</p>';
+ sbInit().then(function(client){return client.from('gift_cards').select('id,user_id,provider,label,card_number,pin,original_value,balance,expiry_date,notes,created_at,updated_at').eq('user_id',owner).order('created_at',{ascending:false})}).then(function(r){if(r.error)throw r.error;if(uid!==owner||view!=='giftcards')return;gcCards=r.data||[];gcPanelRender()}).catch(function(e){if(uid!==owner||view!=='giftcards')return;panel.innerHTML='<p class="gc-error">Could not load gift cards: '+esc(e.message||'Unknown error')+'</p><button type="button" class="btn g" id="gc-retry">Retry</button>';var retry=$('#gc-retry',panel);if(retry)retry.onclick=gcShow});
+}
+function gcPanelRender(){var panel=$('#main');if(!panel||view!=='giftcards')return;panel.innerHTML=gcMarkup();gcPanelBind()}
+function gcPanelBind(){
+ var panel=$('#main');if(!panel||view!=='giftcards')return;
+ panel.querySelectorAll('[data-gc-provider]').forEach(function(b){b.onclick=function(){if(gcProvider===b.dataset.gcProvider)return;gcProvider=b.dataset.gcProvider;gcEditingId=null;gcFormOpen=false;gcPanelRender()}});
+ panel.querySelectorAll('[data-gc-view]').forEach(function(b){b.onclick=function(){gcView=b.dataset.gcView;gcPanelRender()}});
+ var check=$('#gc-check-balance',panel);if(check)check.onclick=function(){var urls={'Cinepolis':'https://www.myhubble.money/check-balance/cinepolis-gift-card','PVR INOX':'https://www.myhubble.money/check-balance/pvr-gift-card','BookMyShow':'https://offers.myhubble.money/check-balance/bookmyshow-gift-card'};window.open(urls[gcProvider]||'https://www.myhubble.money/check-balance','_blank','noopener')};
+ panel.querySelectorAll('[data-gc-redeem]').forEach(function(b){b.onclick=function(){var urls={'Cinepolis':'https://cinepolisindia.com/','PVR INOX':'https://www.pvrcinemas.com/','BookMyShow':'https://in.bookmyshow.com/'};window.open(urls[b.dataset.gcRedeem]||'https://in.bookmyshow.com/','_blank','noopener')}});
+
+ var add=$('#gc-new',panel);if(add)add.onclick=function(){gcEditingId=null;gcFormOpen=true;gcPanelRender()};
+ var cancel=$('#gc-cancel',panel);if(cancel)cancel.onclick=function(){gcEditingId=null;gcFormOpen=false;gcPanelRender()};
+ var form=$('#gc-form',panel);if(form)form.onsubmit=function(e){e.preventDefault();var number=$('#gc-number',panel).value.trim(),provider=$('#gc-provider',panel).value,oraw=$('#gc-original',panel).value.trim(),braw=$('#gc-balance',panel).value.trim(),original=oraw===''?null:Number(oraw),balance=braw===''?null:Number(braw),error=$('#gc-error',panel);if(!number){error.textContent='Enter the gift card number or voucher code.';return}if(original!==null&&(!isFinite(original)||original<0)){error.textContent='Enter a valid original value.';return}if(balance!==null&&(!isFinite(balance)||balance<0)){error.textContent='Enter a valid remaining balance.';return}var save=$('#gc-save',panel);save.disabled=true;save.textContent='Saving…';var row={id:gcEditingId||crypto.randomUUID(),user_id:uid,provider:provider,label:$('#gc-label',panel).value.trim()||null,card_number:number,pin:$('#gc-pin',panel).value.trim()||null,original_value:original,balance:balance,expiry_date:$('#gc-expiry',panel).value||null,notes:$('#gc-notes',panel).value.trim()||null,updated_at:new Date().toISOString()};sb.from('gift_cards').upsert(row,{onConflict:'id'}).then(function(r){if(r.error)throw r.error;gcProvider=provider;gcEditingId=null;gcFormOpen=false;toast('Gift card saved ✓');gcShow()}).catch(function(err){error.textContent='Could not save: '+(err.message||'Unknown error');save.disabled=false;save.textContent=gcEditingId?'Save changes':'Save gift card'})};
+panel.querySelectorAll('[data-gc-copy]').forEach(function(b){b.onclick=function(){var card=gcCards.find(function(c){return c.id===b.dataset.id});if(!card)return;var value=b.dataset.gcCopy==='pin'?card.pin:card.card_number;if(!value){toast('Nothing to copy',1);return}function copied(){toast((b.dataset.gcCopy==='pin'?'PIN':'Card code')+' copied ✓')}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(value)).then(copied).catch(function(){var t=document.createElement('textarea');t.value=String(value);t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');copied()}catch(e){toast('Copy failed',1)}t.remove()})}else{var t=document.createElement('textarea');t.value=String(value);t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');copied()}catch(e){toast('Copy failed',1)}t.remove()}}});
+  panel.querySelectorAll('[data-gc-reveal]').forEach(function(b){b.onclick=function(){var key=b.dataset.id+'_'+b.dataset.gcReveal;gcRevealed[key]=!gcRevealed[key];gcPanelRender()}});
+ panel.querySelectorAll('[data-gc-edit]').forEach(function(b){b.onclick=function(){gcEditingId=b.dataset.gcEdit;var selected=gcCards.find(function(c){return c.id===gcEditingId});if(selected)gcProvider=selected.provider;gcFormOpen=true;gcPanelRender()}});
+ panel.querySelectorAll('[data-gc-delete]').forEach(function(b){b.onclick=function(){var id=b.dataset.gcDelete;if(!confirm('Delete this gift card from your vault?'))return;sb.from('gift_cards').delete().eq('id',id).eq('user_id',uid).then(function(r){if(r.error)throw r.error;gcCards=gcCards.filter(function(c){return c.id!==id});delete gcRevealed[id+'_number'];delete gcRevealed[id+'_pin'];toast('Gift card deleted');gcPanelRender()}).catch(function(e){toast('Delete failed: '+(e.message||'Unknown error'),1)})}});
+}
 $('#st').onclick=function(){
  var md=document.createElement('div');md.className='mod';
- md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:8px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1">Account</button><button class="btn g" id="tab-tmdb" style="flex:1">TMDB</button></div><div id="account-panel"></div></div>';
+ md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">TMDB</button></div><div id="account-panel"></div></div>';
  document.body.appendChild(md);
  function q(x){return md.querySelector(x)}
  function err(t){var e=q('#se');if(e)e.textContent=t}
@@ -1868,12 +1916,12 @@ $('#st').onclick=function(){
   q('#tab-tmdb').className=tab==='tmdb'?'btn':'btn g';
   if(tab==='account'){
    q('#account-panel').innerHTML=uid?'<p class="note">Cloud sync active</p><p style="margin:8px 0 16px">Signed in as <b>'+esc(mail)+'</b></p><button class="btn g" id="so">Sign out</button>':'<label style="margin-top:0">Email</label><input id="em" type="email" placeholder="Email address" autocomplete="email"><label>Password</label><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="btn" id="si" style="margin-top:14px">Sign in</button><p class="note" style="margin-top:10px">Sign in to sync your private cinema diary and configure TMDB.</p><div class="err" id="se"></div>';
-   if(q('#so'))q('#so').onclick=function(){sb.auth.signOut().then(function(){close();toast('Signed out')}).catch(function(){err('Could not sign out. Try again.')})};
-   if(q('#si'))q('#si').onclick=function(){var e=q('#em').value.trim(),p=q('#pw').value;if(!e||!p)return err('Enter your email and password.');err('Connecting securely…');sbInit().then(function(client){return client.auth.signInWithPassword({email:e,password:p})}).then(function(x){if(x.error){err(x.error.message);return}uid=x.data.user.id;mail=x.data.user.email||'';showTab('tmdb')}).catch(function(e){err('Connection failed: '+(e&&e.message?e.message:'Unknown error')+'. Check your internet or Supabase project status.')})};
+   if(q('#so'))q('#so').onclick=function(){sb.auth.signOut().then(function(){uid=null;mail='';gcCards=[];gcRevealed={};close();if(view==='giftcards')gcShow();toast('Signed out')}).catch(function(){err('Could not sign out. Try again.')})};
+   if(q('#si'))q('#si').onclick=function(){var e=q('#em').value.trim(),p=q('#pw').value;if(!e||!p)return err('Enter your email and password.');err('Connecting securely…');sbInit().then(function(client){return client.auth.signInWithPassword({email:e,password:p})}).then(function(x){if(x.error){err(x.error.message);return}uid=x.data.user.id;mail=x.data.user.email||'';if(view==='giftcards'){close();gcShow()}else{showTab('tmdb')}}).catch(function(e){err('Connection failed: '+(e&&e.message?e.message:'Unknown error')+'. Check your internet or Supabase project status.')})};
    return;
   }
   if(!uid){
-   q('#account-panel').innerHTML='<p class="note">Sign in to your DCT account first. Your TMDB key will be saved privately to your account, not in this browser.</p><button class="btn" id="go-login">Go to Sign in</button>';
+   q('#account-panel').innerHTML='<p class="note">Sign in to your DCT account first. '+'Your TMDB key will be saved privately to your account, not in this browser.'+'</p><button class="btn" id="go-login">Go to Sign in</button>';
    q('#go-login').onclick=function(){showTab('account')};return;
   }
   q('#account-panel').innerHTML='<p class="note">Connect your own TMDB API key. Use the TMDB API Key (v3 auth), not the Read Access Token (v4).</p><label style="margin-top:12px">TMDB API Key</label><input id="tmdb-key" type="password" placeholder="Paste your TMDB v3 API key" autocomplete="off" spellcheck="false"><button class="btn" id="save-tmdb" style="margin-top:12px">Save API Key</button><button class="btn g" id="test-tmdb" style="margin-top:8px">Test Connection</button><p class="note" id="tmdb-status" style="margin-top:12px">Checking saved connection…</p><div class="err" id="se"></div><p class="note" style="margin-top:8px">Your key is stored in your private Supabase account settings. It is never displayed again after saving.</p>';
@@ -2103,6 +2151,13 @@ function setActive(index,notify){
   document.dispatchEvent(new CustomEvent('tabchange',{detail:active.dataset.tab}));
  }
 }
+// Reliable tap/click fallback for every bottom navigation tab (including touch devices).
+nav.addEventListener('click',function(e){
+ const tab=e.target.closest('.tab');
+ if(!tab||tab.classList.contains('plus'))return;
+ const index=tabs.indexOf(tab);
+ if(index>=0)setActive(index,true);
+});
 nav.addEventListener('pointerdown',function(e){
  if(e.target.closest('.plus'))return;
  if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -3217,4 +3272,247 @@ body.dct-home-view #main{padding-bottom:4px!important}
   background:transparent!important;box-shadow:none!important;outline:0!important;
 }
 </style>
+<style id="dct-gc-nav-copy-fix">
+/* Force all five nav slots; the previous four-column rule was still winning in the cascade. */
+html body #nav.glass-nav#nav .row#row{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:column!important;column-gap:0!important;padding:0 5px!important;width:100%!important;overflow:visible!important}
+html body #nav.glass-nav#nav .row#row>.tab{display:flex!important;flex:initial!important;width:100%!important;min-width:0!important;max-width:none!important;justify-self:stretch!important;visibility:visible!important;opacity:1!important;position:relative!important}
+html body #nav.glass-nav#nav .row#row>.tab:not(.plus){font-size:9px!important;white-space:nowrap!important}
+html body #nav.glass-nav#nav .row#row>.tab.plus{flex:initial!important;width:100%!important;min-width:0!important}
+.gc-secret-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.gc-secret{min-width:0}
+.gc-secret code{min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+.gc-secret-actions .gc-mini-btn{padding:6px 8px;white-space:nowrap}
+@media(max-width:380px){html body #nav.glass-nav#nav{left:12px!important;right:12px!important}html body #nav.glass-nav#nav .row#row>.tab:not(.plus){font-size:8px!important}.gc-secret{gap:5px}.gc-secret-actions{gap:3px}.gc-secret-actions .gc-mini-btn{padding:6px 6px;font-size:9px}}
+</style>
+
+<style id="dct-home-swipe-independent-v1">
+/* Home + Full Year: one clipped viewport, two independent vertical scrollers */
+.app-main:has(#main>.home-swipe){
+  position:fixed!important;
+  top:calc(80px + env(safe-area-inset-top,0px))!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  left:50%!important;right:auto!important;
+  transform:translateX(-50%)!important;
+  width:100%!important;max-width:448px!important;
+  min-height:0!important;height:auto!important;
+  margin:0!important;padding:8px 16px!important;
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+  z-index:1!important;
+}
+.app-main:has(#main>.home-swipe)>#sync{
+  flex:0 0 auto!important;margin:0 2px 8px!important;
+}
+.app-main:has(#main>.home-swipe)>#main{
+  display:block!important;position:relative!important;
+  flex:1 1 auto!important;min-height:0!important;height:0!important;
+  width:100%!important;max-width:100%!important;
+  margin:0!important;padding:0!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+  contain:layout paint!important;
+}
+.app-main:has(#main>.home-swipe)>p:last-child{display:none!important}
+#main>.home-swipe{
+  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+  align-items:stretch!important;gap:16px!important;
+  width:calc(200% + 16px)!important;max-width:none!important;
+  height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+  overflow:visible!important;
+  scroll-snap-type:none!important;scroll-behavior:auto!important;
+  overscroll-behavior:none!important;-webkit-overflow-scrolling:auto!important;
+  touch-action:pan-y!important;will-change:transform;
+  transition:transform 300ms cubic-bezier(.22,1,.36,1);
+}
+#main>.home-swipe>.home-swipe-page{
+  box-sizing:border-box!important;
+  flex:0 0 calc((100% - 16px)/2)!important;
+  width:calc((100% - 16px)/2)!important;
+  min-width:0!important;max-width:calc((100% - 16px)/2)!important;
+  height:100%!important;min-height:0!important;max-height:100%!important;
+  align-self:stretch!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scrollbar-width:none!important;
+  touch-action:pan-y!important;
+}
+#main>.home-swipe>.home-swipe-page::-webkit-scrollbar{display:none!important}
+#main>.home-swipe>.home-swipe-page>div{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  max-width:100%!important;overflow-x:clip!important;
+}
+@media(max-width:390px){
+ .app-main:has(#main>.home-swipe){padding-left:14px!important;padding-right:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #main>.home-swipe{transition-duration:300ms!important}
+}
+</style>
+<script id="dct-home-swipe-independent-js">
+(function(){
+ 'use strict';
+ var boundTrack=null, observer=null;
+ function bindHomeSwipe(){
+   var main=document.getElementById('main');
+   if(!main)return;
+   var track=main.querySelector(':scope > .home-swipe');
+   if(!track||track===boundTrack)return;
+   boundTrack=track;
+   var pages=Array.from(track.querySelectorAll(':scope > .home-swipe-page'));
+   if(pages.length!==2)return;
+   var index=0, startX=0, startY=0, startTime=0, startIndex=0;
+   var horizontal=false, activeId=null, startOffset=0;
+   var GAP=16;
+   function width(){return main.clientWidth||track.parentElement.clientWidth||0}
+   function stride(){return width()+GAP}
+   function offset(i){return -i*stride()}
+   function setX(x){track.style.transform='translate3d('+x+'px,0,0)'}
+   function go(i,animate){
+     index=Math.max(0,Math.min(1,i));
+     track.style.transition=animate?'transform 300ms cubic-bezier(.22,1,.36,1)':'none';
+     setX(offset(index));
+     track.dataset.dctPage=String(index);
+   }
+   go(0,false);
+   function onDown(e){
+     if(activeId!==null)return;
+     if(e.pointerType==='mouse'&&e.button!==0)return;
+     if(e.target.closest('button,a,input,select,textarea,[contenteditable="true"]'))return;
+     activeId=e.pointerId;startX=e.clientX;startY=e.clientY;
+     startTime=e.timeStamp;startIndex=index;startOffset=offset(index);
+     horizontal=false;
+     track.style.transition='none';
+   }
+   function onMove(e){
+     if(activeId===null||e.pointerId!==activeId)return;
+     var dx=e.clientX-startX,dy=e.clientY-startY;
+     if(!horizontal){
+       if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+       if(Math.abs(dx)<=Math.abs(dy)*1.15){activeId=null;return}
+       horizontal=true;
+       var target=startIndex+(dx<0?1:-1);
+       if(target>=0&&target<pages.length)pages[target].scrollTop=0;
+       try{track.setPointerCapture(e.pointerId)}catch(_){}
+     }
+     if(!horizontal)return;
+     if(e.cancelable)e.preventDefault();
+     var x=startOffset+dx;
+     x=Math.max(offset(1),Math.min(0,x));
+     setX(x);
+   }
+   function onUp(e,cancelled){
+     if(activeId===null||e.pointerId!==activeId)return;
+     var dx=e.clientX-startX, elapsed=Math.max(1,e.timeStamp-startTime);
+     var wasHorizontal=horizontal;
+     activeId=null;horizontal=false;
+     if(!wasHorizontal){track.style.transition='transform 300ms cubic-bezier(.22,1,.36,1)';return}
+     var velocity=dx/elapsed;
+     var threshold=Math.min(76,width()*.18);
+     var next=startIndex;
+     if(!cancelled){
+       if(startIndex===0&&(dx<-threshold|| (dx<-28&&velocity<-.55)))next=1;
+       if(startIndex===1&&(dx>threshold|| (dx>28&&velocity>.55)))next=0;
+     }
+     if(next!==startIndex)pages[next].scrollTop=0;
+     go(next,true);
+   }
+   track.addEventListener('pointerdown',onDown,{passive:true});
+   track.addEventListener('pointermove',onMove,{passive:false});
+   track.addEventListener('pointerup',function(e){onUp(e,false)},{passive:true});
+   track.addEventListener('pointercancel',function(e){onUp(e,true)},{passive:true});
+   window.addEventListener('resize',function(){go(index,false)},{passive:true});
+ }
+ var main=document.getElementById('main');
+ if(main){
+   bindHomeSwipe();
+   observer=new MutationObserver(function(){bindHomeSwipe()});
+   observer.observe(main,{childList:true,subtree:true});
+ }
+ document.addEventListener('tabchange',function(e){
+   if(e.detail==='home')requestAnimationFrame(bindHomeSwipe);
+ });
+ window.addEventListener('pageshow',function(){requestAnimationFrame(bindHomeSwipe)});
+})();
+</script>
+
+<style id="dct-giftcard-single-card-view-v1">
+.gc-item[data-gc-open]{cursor:pointer}
+.gc-item[data-gc-open] .gc-secret code{font-size:12px}
+.gc-focus-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,14,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.gc-focus-panel{width:min(100%,430px);padding:23px 19px 20px;border-radius:28px;background:linear-gradient(155deg,#202b49,#101629 72%);border:1px solid rgba(206,218,255,.24);box-shadow:0 24px 70px #000b,inset 0 1px 0 #ffffff20}
+.gc-focus-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.gc-focus-head .gc-provider{display:flex;align-items:center;min-height:30px}
+.gc-focus-close{width:38px;height:38px;flex:none;border-radius:50%;border:1px solid #ffffff25;background:#ffffff12;color:#fff;font-size:22px;line-height:1}
+.gc-focus-name{margin:0 0 5px;font-size:18px;font-weight:750;color:#fff}
+.gc-focus-balance{font-size:13px;color:#b9c5e0;margin-bottom:25px}
+.gc-focus-field{padding:17px 15px;margin-top:12px;border:1px solid #ffffff25;border-radius:19px;background:linear-gradient(130deg,#ffffff12,#ffffff07);box-shadow:inset 0 1px 0 #ffffff12}
+.gc-focus-field label{display:block;margin:0 0 9px;color:#b9c4df;font-size:10px;letter-spacing:1.2px;text-transform:uppercase}
+.gc-focus-value{display:block;overflow-wrap:anywhere;word-break:break-word;color:#fff;font-size:clamp(22px,6vw,30px);font-weight:800;line-height:1.25;letter-spacing:.4px;font-variant-numeric:tabular-nums;user-select:text}
+.gc-focus-copy{margin-top:12px;width:100%;padding:10px 14px;border-radius:13px;border:1px solid #ffffff24;background:#ffffff10;color:#f4f5ff;font-size:12px;font-weight:650}
+.gc-focus-hint{text-align:center;color:#9eabc9;font-size:11px;margin:17px 0 0}
+@media(max-width:380px){.gc-focus-panel{padding:19px 15px}.gc-focus-value{font-size:22px}}
+
+/* Premium minimal close control */
+.gc-focus-close{width:34px;height:34px;display:grid;place-items:center;flex:none;padding:0;border-radius:11px;border:1px solid rgba(220,230,255,.12);background:rgba(255,255,255,.055);color:rgba(255,255,255,.88);font-family:inherit;font-size:21px;font-weight:300;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.12);-webkit-tap-highlight-color:transparent;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.gc-focus-close:active{background:rgba(255,255,255,.12);border-color:rgba(220,230,255,.2);transform:scale(.94)}
+.gc-focus-close:focus-visible{outline:2px solid rgba(180,195,255,.55);outline-offset:3px}
+</style>
+<script id="dct-giftcard-single-card-view-js">
+(function(){
+ 'use strict';
+ function copyText(value,label){
+   if(!value)return;
+   function done(){if(typeof toast==='function')toast(label+' copied ✓')}
+   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(value)).then(done).catch(function(){fallback()})}
+   else fallback();
+   function fallback(){var t=document.createElement('textarea');t.value=String(value);t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){if(typeof toast==='function')toast('Copy failed',1)}t.remove()}
+ }
+ function openCard(id){
+   var c=(gcCards||[]).find(function(x){return String(x.id)===String(id)});
+   if(!c)return;
+   var overlay=document.createElement('div');overlay.className='gc-focus-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Gift card details');
+   var panel=document.createElement('section');panel.className='gc-focus-panel';
+   var head=document.createElement('div');head.className='gc-focus-head';
+   var brand=document.createElement('div');brand.className='gc-provider';brand.innerHTML=typeof gcProviderLogo==='function'?gcProviderLogo(c.provider):'';
+   var close=document.createElement('button');close.type='button';close.className='gc-focus-close';close.setAttribute('aria-label','Close');close.textContent='×';
+   head.append(brand,close);
+   var name=document.createElement('h2');name.className='gc-focus-name';name.textContent=c.label||c.provider+' Gift Card';
+   var balance=document.createElement('div');balance.className='gc-focus-balance';balance.textContent='Remaining balance: '+(typeof gcMoney==='function'?gcMoney(c.balance):'');
+   panel.append(head,name,balance);
+   function field(label,value,copyLabel){
+     if(!value)return;
+     var wrap=document.createElement('div');wrap.className='gc-focus-field';
+     var title=document.createElement('label');title.textContent=label;
+     var val=document.createElement('strong');val.className='gc-focus-value';val.textContent=String(value);
+     var btn=document.createElement('button');btn.type='button';btn.className='gc-focus-copy';btn.textContent='Copy '+copyLabel;btn.addEventListener('click',function(){copyText(value,copyLabel)});
+     wrap.append(title,val,btn);panel.append(wrap);
+   }
+   field('Gift card number / code',c.card_number,'card code');
+   field('PIN',c.pin,'PIN');
+   var hint=document.createElement('p');hint.className='gc-focus-hint';hint.textContent='Only this gift card is displayed';panel.append(hint);
+   function closeView(){overlay.remove();document.removeEventListener('keydown',onKey)}
+   function onKey(e){if(e.key==='Escape')closeView()}
+   close.addEventListener('click',closeView);
+   overlay.addEventListener('click',function(e){if(e.target===overlay)closeView()});
+   document.addEventListener('keydown',onKey);
+   overlay.append(panel);document.body.append(overlay);
+ }
+ function bind(){
+   var panel=document.getElementById('main');if(!panel)return;
+   panel.querySelectorAll('[data-gc-open]').forEach(function(card){
+     if(card.dataset.gcOpenBound)return;
+     card.dataset.gcOpenBound='1';
+     card.addEventListener('click',function(e){
+       if(e.target.closest('button,a,input,select,textarea,[contenteditable="true"]'))return;
+       openCard(card.dataset.gcOpen);
+     });
+   });
+ }
+ var root=document.getElementById('main');
+ if(root){new MutationObserver(bind).observe(root,{childList:true,subtree:true});bind()}
+ document.addEventListener('tabchange',function(e){if(e.detail==='giftcards')requestAnimationFrame(bind)});
+})();
+</script>
 </body></html>
+<script async data-explicit-opt-in="true" data-deployment-id="dpl_7PQerT91XtT3xGxKfPvMNiDAiRgs" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_HYdGjonba7BvJCnWbyXno8deqjcy" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_FSeLzJeR9EF3ZNYD366pM4x8jgp6" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_922mGb6Gh4B5AzX8Kbkit58JWu8f" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_CQWbvBsbvNbsL6b7AjbM5gfwgcti" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_9smYkcCYJ3HvN5sgq1Pbop7sK91r" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_A4fvuMfVP4pPC1XoivrwkG9C6Xcs" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_57qTfMUJ2yKqecoyzvKJ3Zf4FfPz" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_76HkjeETdAL6TC9HtbG2iYeFGdzg" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_6gTAgtZhFsunjfYSnXU46E8bzPkd" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_9e9jUjjHaTE7xzCLDdyfnd5JnwMq" src="https://vercel.live/_next-live/feedback/feedback.js"></script>
