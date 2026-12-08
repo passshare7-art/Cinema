@@ -2152,7 +2152,7 @@ lens.appendChild(clone);
 const tabs=Array.from(row.querySelectorAll('.tab:not(.plus)'));
 const lensTabs=Array.from(clone.querySelectorAll('.tab:not(.plus)'));
 let active=tabs.find(function(t){return t.classList.contains('active')})||tabs[0];
-let current=0,pressed=false,pointerId=null,dragging=false,downX=0,suppressClick=false;
+let current=0,pressed=false,pointerId=null,dragging=false,downX=0,suppressClick=false,navigationSequence=0;
 const BAR_PAD=4;
 const centers=function(){const nr=nav.getBoundingClientRect();return tabs.map(function(t){const r=t.getBoundingClientRect();return r.left-nr.left+r.width/2})};
 const clamp=function(x){const c=centers();return Math.max(c[0],Math.min(c[c.length-1],x))};
@@ -2187,7 +2187,12 @@ function setActive(index,notify){
  moveTo(centers()[index],true);
  if(changed&&notify){
   if(navigator.vibrate)navigator.vibrate(8);
-  document.dispatchEvent(new CustomEvent('tabchange',{detail:active.dataset.tab}));
+  const sequence=++navigationSequence;
+  const destination=active.dataset.tab;
+  // Let the compositor begin the pill glide before the heavier page DOM render.
+  setTimeout(function(){
+   if(sequence===navigationSequence)document.dispatchEvent(new CustomEvent('tabchange',{detail:destination}));
+  },70);
  }
 }
 // Pointer interaction owns touch/mouse selection; ignore its follow-up synthetic click.
