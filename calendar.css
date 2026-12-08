@@ -64,26 +64,29 @@
 @media(prefers-reduced-motion:reduce){.cal-spinner{animation:none}}
 
 
-/* Poster containment fix: keep artwork fully inside each rounded release pill. */
+/* Balanced release cards: give the poster proper breathing room inside the pill. */
 .cal-release{
   min-width:0;
-  min-height:87px;
+  min-height:98px;
+  padding:10px 11px;
+  align-items:center;
   overflow:hidden;
   box-sizing:border-box;
+  border-radius:18px;
 }
 .cal-release .cal-poster{
   display:block;
-  flex:0 0 48px;
-  width:48px;
-  min-width:48px;
-  max-width:48px;
-  height:69px;
-  min-height:69px;
-  max-height:69px;
+  flex:0 0 52px;
+  width:52px;
+  min-width:52px;
+  max-width:52px;
+  height:76px;
+  min-height:76px;
+  max-height:76px;
   object-fit:cover;
-  border-radius:9px;
-  border:1px solid rgba(255,255,255,.17);
-  box-shadow:0 5px 13px rgba(0,0,0,.42);
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 4px 12px rgba(0,0,0,.36);
   box-sizing:border-box;
   overflow:hidden;
 }
@@ -93,15 +96,14 @@
 }
 @media(min-width:600px){
   .cal-release .cal-poster{
-    flex-basis:55px;
-    width:55px;
-    min-width:55px;
-    max-width:55px;
-    height:78px;
-    min-height:78px;
-    max-height:78px;
-    border-radius:10px;
-    box-shadow:0 6px 15px rgba(0,0,0,.44);
+    flex-basis:58px;
+    width:58px;
+    min-width:58px;
+    max-width:58px;
+    height:84px;
+    min-height:84px;
+    max-height:84px;
+    border-radius:11px;
   }
-  .cal-release{min-height:96px}
+  .cal-release{min-height:106px}
 }
