@@ -2160,8 +2160,7 @@ const localX=function(e){return e.clientX-nav.getBoundingClientRect().left};
 function render(){
  const h=nav.clientHeight,w=nav.clientWidth,top=BAR_PAD;
  const selectedIndex=nearest(current);
- const selectedWidth=tabs[selectedIndex]?tabs[selectedIndex].getBoundingClientRect().width:80;
- const bubbleWidth=Math.max(42,Math.min(112,selectedWidth-12));
+ const bubbleWidth=tabs[0]?tabs[0].getBoundingClientRect().width:80;
  const left=current-bubbleWidth/2;
  bubble.style.width=bubbleWidth+'px';
  bubble.style.height=Math.max(1,h-BAR_PAD*2)+'px';
