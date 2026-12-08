@@ -1473,7 +1473,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 </div>
 <header class="app-header fixed top-0 z-50 bg-surface-container-lowest/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] pt-[env(safe-area-inset-top,0px)]">
  <div class="h-20 px-5 flex items-center justify-between gap-2">
-  <div class="flex items-center gap-2 min-w-0"><div class="dct-logo-mark" aria-label="DCT Cinema"><span class="material-symbols-outlined">movie</span></div><div class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Your Cinema Journey</span></div></div>
+  <button id="dct-hub-trigger" type="button" class="dct-hub-trigger flex items-center gap-2 min-w-0 text-left" aria-label="Open Cinema Hub" aria-haspopup="dialog" aria-expanded="false"><span class="dct-logo-mark" aria-hidden="true"><span class="material-symbols-outlined">movie</span></span><span class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Your Cinema Journey</span></span><span class="material-symbols-outlined dct-hub-chevron" aria-hidden="true">expand_more</span></button>
   <div class="flex items-center gap-2 shrink-0"><label class="month-control" aria-label="Choose viewing month"><span class="month-label" id="month-label">November 2026</span><span class="month-chevron material-symbols-outlined" aria-hidden="true">expand_more</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button id="st" type="button" aria-label="Account" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary overflow-hidden"><img src="https://i.pinimg.com/originals/28/e3/bc/28e3bc6b9ed27377b2e9fa3f216da1af.png" alt="Sung Jinwoo from Solo Leveling" class="w-full h-full object-cover rounded-full"></button></div>
  </div>
 </header>
@@ -1486,7 +1486,6 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
     <button class="tab plus" data-tab="add"><span class="plus-btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
     <button class="tab" data-tab="masterpiece"><span class="ico"><svg viewBox="0 0 24 24"><path fill="#d9b26a" d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z"/></svg></span>Masterpiece</button>
     <button class="tab" data-tab="giftcards"><span class="ico">🎟️</span>Gift Cards</button>
-    <button class="tab" data-tab="calendar"><span class="ico">🗓️</span>Calendar</button>
     <button class="tab" data-tab="insights"><span class="ico">📊</span>Insights</button>
   </div>
   <div class="bubble" id="bubble"><div class="lens" id="lens"></div></div>
@@ -1659,12 +1658,32 @@ function resolveWatchDates(){
 }
 
 function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMonth=e.target.value;render()}}
+function dctBudgetPage(){
+ var year=String(period||today().slice(0,7)).slice(0,4),month=String(period||today().slice(0,7)).slice(5,7);
+ var years=Array.from(new Set(movies.filter(function(m){return m.date&&!m.g&&!m.releaseEntry}).map(function(m){return String(m.date).slice(0,4)}).concat([today().slice(0,4)]))).sort().reverse();
+ var yearly=dctBudgetScope==='year', selected=yearly?budgetYear:period;
+ var records=movies.filter(function(m){if(!m||m.g||m.releaseEntry||!m.date)return false;return yearly?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period});
+ var paid=records.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved=records.reduce(function(t,m){return t+(Number(m.disc)||0)},0),original=paid+saved;
+ var months=Array.from({length:12},function(_,i){var key=budgetYear+'-'+String(i+1).padStart(2,'0');var list=movies.filter(function(m){return m&&!m.g&&!m.releaseEntry&&m.date&&String(m.date).slice(0,7)===key});return {name:MF[i],paid:list.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved:list.reduce(function(t,m){return t+(Number(m.disc)||0)},0),count:list.length}});
+ var max=Math.max(1,...months.map(function(x){return x.paid}));
+ var html='<section class="dct-budget-page"><div class="dct-budget-heading"><div><div class="dct-budget-eyebrow">YOUR THEATRICAL FINANCES</div><h1>Cinema Budget</h1><p>Every ticket, every saving, all in one place.</p></div><span class="material-symbols-outlined dct-budget-icon">account_balance_wallet</span></div>'+
+ '<div class="dct-budget-switch"><button type="button" id="dct-budget-month" class="'+(!yearly?'active':'')+'">Monthly</button><button type="button" id="dct-budget-year" class="'+(yearly?'active':'')+'">Yearly</button></div>'+
+ (yearly?'<label class="dct-budget-select-label" for="dct-budget-year-select">Select year</label><select id="dct-budget-year-select">'+years.map(function(y){return '<option value="'+esc(y)+'" '+(y===budgetYear?'selected':'')+'>'+esc(y)+'</option>'}).join('')+'</select>':'<div class="dct-budget-period">'+esc(new Date(Number(year),Number(month)-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"}))+'</div>')+
+ '<div class="dct-budget-total"><span>ACTUAL SPENDING</span><strong>'+inr(paid)+'</strong><small>'+records.length+' theatrical '+(records.length===1?'movie':'movies')+'</small></div>'+
+ '<div class="dct-budget-stats"><article><span>Original value</span><b>'+inr(original)+'</b></article><article><span>You saved</span><b class="saved">'+inr(saved)+'</b></article></div>'+
+ (yearly?'<div class="dct-budget-card"><h2>Monthly breakdown</h2>'+months.map(function(m){return '<div class="dct-budget-month-row"><div><span>'+m.name+'</span><small>'+m.count+' '+(m.count===1?'movie':'movies')+'</small></div><div class="dct-budget-track"><i style="width:'+Math.max(m.paid?2:0,m.paid/max*100)+'%"></i></div><b>'+inr(m.paid)+'</b></div>'}).join('')+'</div>':'')+
+ '<div class="dct-budget-card"><h2>Movie-wise expenses</h2>'+(records.length?records.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).map(function(m){var p=Number(m.price)||0,d=Number(m.disc)||0;return '<article class="dct-budget-movie"><div class="dct-budget-movie-copy"><b>'+esc(m.title||'Untitled movie')+'</b><small>'+esc(m.date||'')+(m.cin?' · '+esc(m.cin):'')+'</small></div><div class="dct-budget-movie-cost"><b>'+inr(p)+'</b>'+(d>0?'<small>Saved '+inr(d)+'</small>':'')+'</div></article>'}).join(''):'<div class="dct-budget-empty"><span class="material-symbols-outlined">confirmation_number</span><b>No ticket expenses in this period</b><small>Your existing movie tickets will appear here when they have a date.</small></div>')+'</div></section>';
+ return html;
+}
+function dctHubPlaceholder(title,icon,description){return '<section class="dct-hub-placeholder"><span class="material-symbols-outlined">'+icon+'</span><p class="dct-budget-eyebrow">CINEMA HUB</p><h1>'+title+'</h1><p>'+description+'</p><span class="dct-coming-soon">Planned feature · Coming soon</span></section>'}
+var dctBudgetScope='month',budgetYear=today().slice(0,4);
 function render(){
 document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():ins();
+$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctHubPlaceholder('Personal Movie Reviews','rate_review','Your personal thoughts, ratings and reviews for every theatrical experience.'):view==='achievements'?dctHubPlaceholder('Cinema Achievements','trophy','Milestones and achievements from your cinema journey.'):view==='memories'?dctHubPlaceholder('My Cinema Memories','photo_library','A place for your favourite cinema moments and memories.'):view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
 if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
+if(view==='budget'){var bm=$('#dct-budget-month'),by=$('#dct-budget-year'),ys=$('#dct-budget-year-select');if(bm)bm.onclick=function(){dctBudgetScope='month';render()};if(by)by.onclick=function(){dctBudgetScope='year';budgetYear=String(period).slice(0,4);render()};if(ys)ys.onchange=function(){budgetYear=ys.value;render()};}
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
 var d=$('#dg');if(d)d.onclick=function(){detect(movies.filter(function(m){return !m.g&&(insightsScope==='all'||m.date.indexOf(period.slice(0,4))===0)}))};
@@ -1682,6 +1701,11 @@ document.addEventListener('tabchange',function(e){
  if(tab==='home')view='home';
  else if(tab==='masterpiece')view='masterpiece';
  else if(tab==='calendar')view='calendar';
+ else if(tab==='budget')view='budget';
+ else if(tab==='reviews')view='reviews';
+ else if(tab==='achievements')view='achievements';
+ else if(tab==='memories')view='memories';
+ else if(tab==='yearbook')view='yearbook';
  else if(tab==='insights')view='ins';
  else return;
  var open=document.querySelector('.mod');if(open)open.remove();
@@ -3543,4 +3567,100 @@ html body .app-main:has(#main>.home-swipe):after{
 #nav.glass-nav .row>.tab .ico svg{width:17px!important;height:17px!important}
 @media(max-width:390px){#nav.glass-nav .row>.tab{font-size:7.2px!important;letter-spacing:-.35px!important}#nav.glass-nav .row>.tab .ico{font-size:16px!important}}
 </style>
+
+<style id="dct-cinema-hub-budget">
+.dct-hub-trigger{border:0;background:transparent;padding:0;cursor:pointer;border-radius:15px;min-width:0}
+.dct-hub-trigger:focus-visible{outline:2px solid #c58aff;outline-offset:5px}
+.dct-hub-chevron{font-size:18px;color:#aeb8d3;transition:transform .2s ease}
+.dct-hub-trigger[aria-expanded="true"] .dct-hub-chevron{transform:rotate(180deg)}
+#dct-hub-overlay{position:fixed;inset:0;z-index:120;background:transparent}
+.dct-hub-panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 76px);left:max(16px,calc((100vw - 560px)/2 + 16px));width:min(350px,calc(100vw - 32px));padding:16px;border-radius:24px;border:1px solid rgba(211,190,255,.24);background:linear-gradient(145deg,rgba(35,39,66,.97),rgba(10,15,30,.98));box-shadow:0 22px 65px #000b,inset 0 1px 0 #ffffff26;backdrop-filter:blur(26px) saturate(145%);-webkit-backdrop-filter:blur(26px) saturate(145%);animation:dctHubIn .18s ease-out}
+@keyframes dctHubIn{from{opacity:0;transform:translateY(-7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.dct-hub-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dct-hub-panel-head strong{font-size:14px;letter-spacing:.7px}
+.dct-hub-panel-head small{font-size:10px;color:#aeb8d3;letter-spacing:1px;text-transform:uppercase}
+.dct-hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dct-hub-item{display:flex;align-items:center;gap:9px;min-height:58px;padding:10px;border-radius:15px;text-align:left;border:1px solid rgba(205,215,255,.12);background:rgba(255,255,255,.055);color:#f4f3ff;font-size:12px;font-weight:650}
+.dct-hub-item:active{background:rgba(180,139,255,.16);border-color:#c58aff66}
+.dct-hub-item .material-symbols-outlined{font-size:20px;color:#d3a0ff;flex:none}
+.dct-budget-page{display:flex;flex-direction:column;gap:13px;padding-bottom:22px}
+.dct-budget-heading{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 2px}
+.dct-budget-eyebrow{font-size:10px;letter-spacing:1.3px;color:#b9a4dc;font-weight:750}
+.dct-budget-heading h1,.dct-hub-placeholder h1{font-size:25px;line-height:1.15;margin:5px 0;color:#f8f7ff}
+.dct-budget-heading p,.dct-hub-placeholder p{font-size:12px;color:#aeb8d3;margin:0}
+.dct-budget-icon{font-size:28px;color:#d3a0ff;padding:13px;border-radius:18px;background:rgba(180,139,255,.12);border:1px solid #c58aff2c}
+.dct-budget-switch{display:flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(205,215,255,.12)}
+.dct-budget-switch button{flex:1;border:0;border-radius:11px;padding:9px;background:transparent;color:#aeb8d3;font-size:12px;font-weight:700}
+.dct-budget-switch button.active{background:linear-gradient(135deg,#d39aff,#8b79ff);color:#100d20}
+.dct-budget-period{font-size:13px;font-weight:700;color:#e9ddff}
+.dct-budget-select-label{margin:0 0 -8px!important}
+.dct-budget-total,.dct-budget-stats article,.dct-budget-card{border:1px solid rgba(205,215,255,.17);background:linear-gradient(145deg,rgba(42,48,77,.8),rgba(15,20,37,.86));border-radius:20px;box-shadow:inset 0 1px 0 #ffffff13,0 10px 25px #0003}
+.dct-budget-total{padding:19px}
+.dct-budget-total span{display:block;font-size:10px;letter-spacing:1.2px;color:#b8c2dc}
+.dct-budget-total strong{display:block;font-size:36px;letter-spacing:-1px;color:#f7f1ff;margin:6px 0}
+.dct-budget-total small{color:#aeb8d3;font-size:11px}
+.dct-budget-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dct-budget-stats article{padding:13px}
+.dct-budget-stats span{display:block;color:#aeb8d3;font-size:11px;margin-bottom:6px}
+.dct-budget-stats b{font-size:17px;color:#f1eaff}
+.dct-budget-stats b.saved{color:#79e4d0}
+.dct-budget-card{padding:15px}
+.dct-budget-card h2{font-size:12px;letter-spacing:.7px;text-transform:uppercase;color:#c9b8e8;margin:0 0 12px}
+.dct-budget-month-row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:8px;padding:9px 0;border-top:1px solid rgba(205,215,255,.09)}
+.dct-budget-month-row>div:first-child span,.dct-budget-month-row>div:first-child small{display:block}
+.dct-budget-month-row>div:first-child span{font-size:11px;font-weight:650}
+.dct-budget-month-row small{font-size:9px;color:#9eabc7}
+.dct-budget-track{height:7px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}
+.dct-budget-track i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#c58aff,#62bfff)}
+.dct-budget-month-row>b{font-size:10px;white-space:nowrap}
+.dct-budget-movie{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid rgba(205,215,255,.09)}
+.dct-budget-movie-copy{min-width:0}
+.dct-budget-movie-copy b,.dct-budget-movie-copy small,.dct-budget-movie-cost b,.dct-budget-movie-cost small{display:block}
+.dct-budget-movie-copy b{font-size:12px;overflow-wrap:anywhere}
+.dct-budget-movie-copy small,.dct-budget-movie-cost small{font-size:10px;color:#9eabc7;margin-top:3px}
+.dct-budget-movie-cost{text-align:right;white-space:nowrap}
+.dct-budget-movie-cost b{font-size:12px;color:#e8d8ff}
+.dct-budget-movie-cost small{color:#79e4d0}
+.dct-budget-empty{text-align:center;padding:25px 10px;color:#aeb8d3}
+.dct-budget-empty .material-symbols-outlined{display:block;font-size:28px;color:#c58aff;margin-bottom:7px}
+.dct-budget-empty b,.dct-budget-empty small{display:block}
+.dct-budget-empty b{font-size:12px;color:#f1efff}
+.dct-budget-empty small{font-size:10px;margin-top:5px}
+.dct-hub-placeholder{text-align:center;padding:70px 20px 100px}
+.dct-hub-placeholder>.material-symbols-outlined{font-size:42px;color:#d3a0ff;margin-bottom:12px}
+.dct-coming-soon{display:inline-block;margin-top:17px;padding:7px 12px;border-radius:99px;background:#c58aff18;border:1px solid #c58aff38;color:#d9c2ff;font-size:10px}
+@media(max-width:380px){.dct-hub-panel{padding:13px}.dct-hub-item{gap:6px;padding:8px;font-size:11px}.dct-budget-total strong{font-size:31px}}
+</style>
+<script id="dct-cinema-hub-controller">
+(function(){
+ var trigger=document.getElementById('dct-hub-trigger');
+ if(!trigger)return;
+ var entries=[
+  ['calendar','calendar_month','Cinema Calendar'],
+  ['budget','account_balance_wallet','Cinema Budget'],
+  ['reviews','rate_review','Personal Movie Reviews'],
+  ['achievements','trophy','Cinema Achievements'],
+  ['memories','photo_library','My Cinema Memories'],
+  ['yearbook','auto_stories','My Cinema Yearbook']
+ ];
+ var overlay=null;
+ function close(){if(overlay){overlay.remove();overlay=null}trigger.setAttribute('aria-expanded','false')}
+ function open(){
+  if(overlay){close();return}
+  overlay=document.createElement('div');overlay.id='dct-hub-overlay';overlay.setAttribute('role','presentation');
+  var panel=document.createElement('section');panel.className='dct-hub-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Cinema Hub');
+  panel.innerHTML='<div class="dct-hub-panel-head"><div><small>YOUR PERSONAL THEATRE</small><br><strong>Cinema Hub</strong></div><span class="material-symbols-outlined" style="color:#b9a4dc">movie_filter</span></div><div class="dct-hub-grid">'+entries.map(function(e){return '<button type="button" class="dct-hub-item" data-hub-view="'+e[0]+'"><span class="material-symbols-outlined">'+e[1]+'</span><span>'+e[2]+'</span></button>'}).join('')+'</div>';
+  overlay.appendChild(panel);document.body.appendChild(overlay);trigger.setAttribute('aria-expanded','true');
+  overlay.addEventListener('click',function(e){
+   var item=e.target.closest('[data-hub-view]');
+   if(item){var destination=item.dataset.hubView;close();var openModal=document.querySelector('.mod');if(openModal)openModal.remove();document.dispatchEvent(new CustomEvent('tabchange',{detail:destination}));window.scrollTo(0,0);return}
+   if(e.target===overlay)close();
+  });
+  document.addEventListener('keydown',onKey);
+ }
+ function onKey(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',onKey)}}
+ trigger.addEventListener('click',open);
+})();
+</script>
+
 </body></html>
