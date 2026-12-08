@@ -9,7 +9,7 @@ var dctCalendarLastSync = "";
 var dctCalendarFilter = "all";
 var dctCalendarHasMore = false;
 var dctCalendarNextPage = null;
-var dctCalendarCachePrefix = "dct_india_bollywood_all_south_buzz_v3";
+var dctCalendarCachePrefix = "dct_india_bollywood_all_south_buzz_v4";
 
 function dctCalendarISO(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -33,10 +33,12 @@ function dctCalendarIndustry(code) {
   return map[code] || "Indian theatrical release";
 }
 function dctCalendarIsHighAnticipation(movie) {
-  if (!movie || movie.adult || !movie.release_date) return false;
+  // Release records are sourced only from the India theatrical TMDB endpoint.
+  // Keep past dates in the current month so a release on (for example) Dec 4
+  // remains visible even when the user watches it on Dec 7.
+  if (!movie || movie.adult || !/^\\d{4}-\\d{2}-\\d{2}$/.test(movie.release_date || "")) return false;
   var date = new Date(movie.release_date + "T00:00:00");
-  var todayDate = new Date(); todayDate.setHours(0, 0, 0, 0);
-  if (isNaN(date.getTime()) || date < todayDate) return false;
+  if (isNaN(date.getTime())) return false;
 
   var title = String((movie.title || "") + " " + (movie.original_title || "")).toLowerCase();
   var eventFranchises = [
@@ -56,7 +58,11 @@ function dctCalendarIsHighAnticipation(movie) {
   var popularity = Number(movie.popularity || 0);
   var votes = Number(movie.vote_count || 0);
   var lang = String(movie.original_language || "").toLowerCase();
-  if (lang === "hi") return true; // Every Hindi/Bollywood theatrical release should be visible.\n  var southLanguages = ["te", "ta", "ml", "kn"];\n  if (southLanguages.indexOf(lang) !== -1) {\n    return popularity >= 8 || votes >= 50;\n  }\n  var otherIndianLanguages = ["bn", "mr", "pa", "gu"];\n  if (otherIndianLanguages.indexOf(lang) !== -1) return popularity >= 10 || votes >= 65;
+  if (lang === "hi") return true;
+  var southLanguages = ["te", "ta", "ml", "kn"];
+  if (southLanguages.indexOf(lang) !== -1) return popularity >= 8 || votes >= 50;
+  var otherIndianLanguages = ["bn", "mr", "pa", "gu"];
+  if (otherIndianLanguages.indexOf(lang) !== -1) return popularity >= 10 || votes >= 65;
   if (lang === "en") return popularity >= 20 || votes >= 120;
   return popularity >= 14 || votes >= 80;
 }
@@ -298,7 +304,9 @@ function loadDctCalendar(force, startPage) {
   dctCalendarError = "";
   if (view === "calendar") render();
 
-  var from = today();
+  // Include the whole current month, not just today onward, so earlier theatrical releases in this month remain visible.
+  var now = new Date();
+  var from = dctCalendarISO(new Date(now.getFullYear(), now.getMonth(), 1));
   var end = new Date();
   end.setDate(end.getDate() + 365);
   var to = dctCalendarISO(end);
