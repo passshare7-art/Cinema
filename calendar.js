@@ -306,8 +306,10 @@ function loadDctCalendar(force, startPage) {
 
   // Include the whole current month, not just today onward, so earlier theatrical releases in this month remain visible.
   var now = new Date();
-  var from = dctCalendarISO(new Date(now.getFullYear(), now.getMonth(), 1));
-  var end = new Date();
+  var fromDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  var from = dctCalendarISO(fromDate);
+  // Keep the requested span within the Edge Function's 370-day limit.
+  var end = new Date(fromDate);
   end.setDate(end.getDate() + 365);
   var to = dctCalendarISO(end);
   sbInit().then(function (client) {
