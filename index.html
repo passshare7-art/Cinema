@@ -4000,6 +4000,40 @@ html body .app-main:has(#main>.home-swipe):after{
 
 
 <style id="dct-review-card-tap">.dct-review-card{cursor:pointer;touch-action:manipulation}.dct-review-card:active{transform:scale(.992);border-color:rgba(198,156,255,.48)}.dct-review-card:focus-visible{outline:2px solid #c69cff;outline-offset:3px}</style>
-<style id="dct-detail-review-action-style">.movie-detail-actions .dct-detail-review-action{border:1px solid rgba(190,151,255,.42);background:linear-gradient(110deg,rgba(166,109,255,.2),rgba(98,170,255,.14));color:#e9ddff}.movie-detail-actions .dct-detail-review-action .material-symbols-outlined{color:#c6a2ff}</style></body></html>
+<style id="dct-detail-review-action-style">.movie-detail-actions .dct-detail-review-action{border:1px solid rgba(190,151,255,.42);background:linear-gradient(110deg,rgba(166,109,255,.2),rgba(98,170,255,.14));color:#e9ddff}.movie-detail-actions .dct-detail-review-action .material-symbols-outlined{color:#c6a2ff}</style>
+<style id="dct-transparent-glass-header-final">
+/* DCT Cinema — transparent iOS glass top header; presentation-only override */
+html body .app-header{
+  background:rgba(10,10,20,.35)!important;
+  border:0!important;
+  border-bottom:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+  backdrop-filter:blur(18px) saturate(160%)!important;
+  overflow:visible!important;
+  isolation:isolate!important;
+}
+html body .app-header:after{
+  content:""!important;
+  position:absolute!important;
+  left:0!important;right:0!important;bottom:-24px!important;
+  height:24px!important;
+  display:block!important;
+  pointer-events:none!important;
+  background:linear-gradient(to bottom,rgba(10,10,20,.22),rgba(10,10,20,0))!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.72) 42%,transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.72) 42%,transparent 100%)!important;
+}
+html body .app-main{
+  padding-top:calc(68px + env(safe-area-inset-top,0px))!important;
+}
+html body .app-main:has(#main>.home-swipe){
+  top:calc(68px + env(safe-area-inset-top,0px))!important;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html body .app-header{background:rgba(10,10,20,.72)!important}
+}
+</style>
+</body></html>
 
 <!-- GitHub Pages publish refresh: Apple Liquid Glass Spending Tracker -->
