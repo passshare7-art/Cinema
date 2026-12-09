@@ -1455,50 +1455,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 </style>
 <link rel="stylesheet" href="calendar.css?v=2"><link rel="stylesheet" href="movie-alerts.css?v=1">
 
-<style id="dct-home-header-scroll-reflection">
-/* Home-only: keep the fixed header genuinely translucent on mobile so scrolling content can show through it. */
-body.dct-home-view html body header.app-header.fixed.top-0,
-html body.dct-home-view header.app-header.fixed.top-0{
-  background:rgba(7,9,18,.24)!important;
-  background-color:rgba(7,9,18,.24)!important;
-  background-image:linear-gradient(180deg,rgba(210,190,255,.10),rgba(7,9,18,.08))!important;
-  border-bottom:1px solid rgba(235,230,255,.18)!important;
-  box-shadow:0 8px 28px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.12)!important;
-  -webkit-backdrop-filter:blur(30px) saturate(220%)!important;
-  backdrop-filter:blur(30px) saturate(220%)!important;
-  -webkit-mask-image:none!important;
-  mask-image:none!important;
-}
-</style>
 
-<style id="dct-home-shared-header-scroll">
-/* Make Home's independent vertical scroller extend behind the same fixed glass header used by Masterpiece. */
-@media(max-width:600px){
-  .app-main:has(> #main > .home-swipe){
-    top:0!important;
-    padding:0 16px!important;
-  }
-  .app-main:has(> #main > .home-swipe) > #sync{
-    position:absolute!important;
-    top:calc(80px + env(safe-area-inset-top,0px))!important;
-    left:18px!important;
-    right:18px!important;
-    z-index:2!important;
-    margin:0 2px 8px!important;
-  }
-  .app-main:has(> #main > .home-swipe) > #main{
-    position:absolute!important;
-    inset:0!important;
-    width:100%!important;
-    height:100%!important;
-    padding:0!important;
-    margin:0!important;
-  }
-  #main > .home-swipe > .home-swipe-page > div{
-    padding-top:calc(80px + env(safe-area-inset-top,0px) + 41px)!important;
-  }
-}
-</style>
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
 
