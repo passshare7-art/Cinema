@@ -1734,7 +1734,7 @@ function render(){
 document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
-$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctReviewsPage():view==='achievements'?dctHubPlaceholder('Cinema Achievements','trophy','Milestones and achievements from your cinema journey.'):view==='memories'?dctHubPlaceholder('My Cinema Memories','photo_library','A place for your favourite cinema moments and memories.'):view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
+$('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctReviewsPage():view==='achievements'?dctAchievementsPage():view==='memories'?dctHubPlaceholder('My Cinema Memories','photo_library','A place for your favourite cinema moments and memories.'):view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
 if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
  if(view==='reviews'){
   var reviewSearch=$('#dct-review-search'),reviewSort=$('#dct-review-sort');
@@ -4030,6 +4030,88 @@ html body header.app-header.fixed.top-0{
   }
 }
 </style>
+
+
+<style id="dct-cinema-achievements">
+.dct-ach-page{display:flex;flex-direction:column;gap:15px;padding:3px 0 30px;color:#f5f5ff}
+.dct-ach-hero{position:relative;isolation:isolate;overflow:hidden;padding:22px 19px 18px;border:1px solid rgba(224,213,255,.2);border-radius:26px;background:radial-gradient(ellipse at 88% 0%,rgba(190,147,255,.25),transparent 45%),radial-gradient(ellipse at 0 100%,rgba(104,160,255,.15),transparent 45%),linear-gradient(145deg,rgba(48,42,76,.96),rgba(15,21,39,.98) 68%);box-shadow:inset 0 1px 0 #ffffff20,0 14px 34px #0004}
+.dct-ach-kicker{display:flex;align-items:center;gap:7px;color:#d6c5ff;font-size:9px;font-weight:850;letter-spacing:1.5px}
+.dct-ach-kicker .material-symbols-outlined{font-size:17px;color:#e4c0ff}
+.dct-ach-hero h1{font-size:29px;line-height:1.05;letter-spacing:-1px;margin:13px 0 7px;font-weight:850}
+.dct-ach-hero>p{font-size:11px;line-height:1.55;color:#bbc3d9;margin:0;max-width:310px}
+.dct-ach-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:19px}
+.dct-ach-stats>div{padding:11px 9px;border:1px solid #ffffff1c;border-radius:15px;background:#ffffff0a;min-width:0}
+.dct-ach-stats b{display:block;font-size:22px;line-height:1.1;color:#fff}
+.dct-ach-stats span{display:block;margin-top:5px;font-size:8px;letter-spacing:.65px;color:#b7bfd5;font-weight:800}
+.dct-ach-overall{padding:14px 15px;border:1px solid rgba(210,215,255,.15);border-radius:19px;background:linear-gradient(140deg,#ffffff0c,#ffffff04)}
+.dct-ach-overall-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:10px;color:#c6cce0;font-weight:750}
+.dct-ach-overall-head b{color:#e8d8ff;font-size:11px}
+.dct-ach-track{height:7px;border-radius:99px;background:#ffffff12;overflow:hidden;margin-top:10px}
+.dct-ach-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c59aff,#83bfff);transition:width .3s ease}
+.dct-ach-section-head{display:flex;align-items:end;justify-content:space-between;gap:8px;margin:4px 1px 0}
+.dct-ach-section-head h2{font-size:16px;letter-spacing:-.25px;font-weight:800;margin:0;color:#f5f3ff}
+.dct-ach-section-head span{font-size:9px;color:#9da9c5}
+.dct-ach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dct-ach-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:160px;padding:13px 12px 12px;border:1px solid rgba(218,224,255,.14);border-radius:19px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 70%),rgba(20,26,44,.72);box-shadow:inset 0 1px 0 #ffffff12,0 9px 22px #0002}
+.dct-ach-card.is-unlocked{border-color:rgba(211,183,255,.3);background:radial-gradient(ellipse at 85% 0%,rgba(180,139,255,.13),transparent 58%),linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025)),rgba(24,27,47,.82)}
+.dct-ach-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dct-ach-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#c69cff28,#80aaff12);border:1px solid #cbaaff2a;color:#d8bcff;flex:none}
+.dct-ach-icon .material-symbols-outlined{font-size:21px}
+.dct-ach-card.is-locked .dct-ach-icon{color:#77829d;background:#ffffff08;border-color:#ffffff12}
+.dct-ach-status{font-size:7px;letter-spacing:.65px;font-weight:850;color:#9de0c8;padding:5px 7px;border-radius:99px;background:#72d8b016;border:1px solid #72d8b02b;white-space:nowrap}
+.dct-ach-card.is-locked .dct-ach-status{color:#929db7;background:#ffffff08;border-color:#ffffff10}
+.dct-ach-card h3{font-size:11px;line-height:1.3;letter-spacing:0;text-transform:none;color:#f4f1ff;margin:11px 0 4px;font-weight:800}
+.dct-ach-card p{font-size:9px;line-height:1.45;color:#aab4ce;margin:0;min-height:26px}
+.dct-ach-card-foot{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto;padding-top:11px}
+.dct-ach-card-foot small{font-size:8px;color:#9da8c1}
+.dct-ach-card-foot b{font-size:8px;color:#d9c5ff;white-space:nowrap}
+.dct-ach-card .dct-ach-track{height:4px;margin-top:7px}
+.dct-ach-empty{padding:25px 16px;text-align:center;border:1px dashed #c8b3ff35;border-radius:19px;color:#aab4ce;font-size:10px;line-height:1.55}
+.dct-ach-empty b{display:block;color:#f3efff;font-size:12px;margin-bottom:5px}
+@media(max-width:360px){.dct-ach-grid{gap:7px}.dct-ach-card{padding:11px 10px;min-height:158px}.dct-ach-card h3{font-size:10px}.dct-ach-stats b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.dct-ach-track i{transition:none}}
+</style>
+<script id="dct-cinema-achievements-controller">
+function dctAchievementsPage(){
+ var records=movies.filter(function(m){return m&&!m.releaseEntry&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(m.date||''))}).slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))||Number(a.id)-Number(b.id)});
+ var count=records.length,unlocked=0,items=[];
+ function add(id,category,title,description,icon,value,target,unit,unlockDate){
+  var done=value>=target;if(done)unlocked++;
+  items.push({id:id,category:category,title:title,description:description,icon:icon,value:value,target:target,unit:unit,done:done,date:done?(unlockDate||'') : ''});
+ }
+ function nthDate(list,n){return list[n-1]?list[n-1].date:''}
+ [1,10,25,50,100,250].forEach(function(n){add('screenings-'+n,'Cinema Milestones',n===1?'First Screening':n+' Screenings',n===1?'Your cinema diary begins.':'Log '+n+' theatrical visits in your diary.','movie',count,n,'screenings',nthDate(records,n))});
+ var formats=[{v:'IMAX',t:'IMAX Explorer',d:'Experience the giant-screen format.',i:'movie_filter'},{v:'4DX',t:'4DX Adventurer',d:'Log your first 4DX screening.',i:'air'},{v:'Dolby',t:'Dolby Experience',d:'Experience a Dolby presentation.',i:'graphic_eq'},{v:'Premium',t:'Premium Experience',d:'Try a premium cinema format.',i:'workspace_premium'},{v:'Recliner',t:'Recliner Comfort',d:'Enjoy a screening in a recliner.',i:'weekend'}];
+ formats.forEach(function(x){var hit=records.find(function(m){return String(m.fmt||'').toLowerCase()===x.v.toLowerCase()});add('format-'+x.v,'Format Explorer',x.t,x.d,x.i,hit?1:0,1,'format',hit&&hit.date)});
+ var genres=[],genreDates=[];records.forEach(function(m){var g=String(m.g||'').trim();if(g&&genres.indexOf(g.toLowerCase())<0){genres.push(g.toLowerCase());genreDates.push(m.date)}});
+ add('genre-5','Genre Explorer','Genre Explorer','Watch films across five different genres.','category',genres.length,5,'genres',genreDates[4]||'');
+ var cinemas=[],cinemaDates=[];records.forEach(function(m){var c=String(m.cin||'').trim(),key=c.toLowerCase();if(c&&cinemas.indexOf(key)<0){cinemas.push(key);cinemaDates.push(m.date)}});
+ add('cinema-3','Cinema Experiences','Cinema Hopper','Visit three different cinema venues.','location_on',cinemas.length,3,'cinemas',cinemaDates[2]||'');
+ var masterpieces=records.filter(function(m){return m.masterpiece===true});
+ [1,5,10].forEach(function(n){add('masterpiece-'+n,'Personal Collection',n===1?'First Masterpiece':n+' Masterpieces','Choose your personal all-time favourites.','hotel_class',masterpieces.length,n,'masterpieces',nthDate(masterpieces,n))});
+ var reviews=records.filter(function(m){return m.review&&Number(m.review.overall)>0});
+ [1,5,10].forEach(function(n){add('reviews-'+n,'Personal Reviews',n===1?'First Review':n+' Film Reviews','Save your own rating and thoughts.','rate_review',reviews.length,n,'reviews',nthDate(reviews,n))});
+ var weekend=records.filter(function(m){var day=new Date(m.date+'T12:00:00').getDay();return day===0||day===6});
+ add('weekend-5','Cinema Experiences','Weekend Moviegoer','Log five Saturday or Sunday screenings.','calendar_month',weekend.length,5,'weekend visits',nthDate(weekend,5));
+ var savings=0,savingDates={500:'',1000:'',2500:''};records.forEach(function(m){savings+=Math.max(0,Number(m.disc)||0);[500,1000,2500].forEach(function(n){if(!savingDates[n]&&savings>=n)savingDates[n]=m.date})});
+ [500,1000,2500].forEach(function(n){add('savings-'+n,'Cinema Savings','₹'+n.toLocaleString('en-IN')+' Saved','Save this much through ticket discounts.','savings',savings,n,'saved',savingDates[n])});
+ var monthCounts={},monthUnlock={};records.forEach(function(m){var k=m.date.slice(0,7);monthCounts[k]=(monthCounts[k]||0)+1});
+ var bestMonth=Object.keys(monthCounts).sort(function(a,b){return monthCounts[b]-monthCounts[a]})[0]||'',bestMonthCount=bestMonth?monthCounts[bestMonth]:0;
+ var monthDate='';if(bestMonth&&bestMonthCount>=4){var seen=0;records.forEach(function(m){if(m.date.slice(0,7)===bestMonth){seen++;if(seen===4)monthDate=m.date}})}
+ add('monthly-4','Consistency','Monthly Regular','Watch four films in one calendar month.','event_available',bestMonthCount,4,'in one month',monthDate);
+ var years={};records.forEach(function(m){var y=m.date.slice(0,4);years[y]=(years[y]||0)+1});
+ var bestYear=Object.keys(years).sort(function(a,b){return years[b]-years[a]})[0]||'',bestYearCount=bestYear?years[bestYear]:0,yearDate='';
+ if(bestYear&&bestYearCount>=25){var seenYear=0;records.forEach(function(m){if(m.date.slice(0,4)===bestYear){seenYear++;if(seenYear===25)yearDate=m.date}})}
+ add('year-25','Consistency','Yearly 25 Club','Watch 25 films in a single calendar year.','military_tech',bestYearCount,25,'in one year',yearDate);
+ var doneCount=items.filter(function(x){return x.done}).length,percent=items.length?Math.round(doneCount/items.length*100):0;
+ var categories=['Cinema Milestones','Format Explorer','Cinema Experiences','Genre Explorer','Personal Collection','Personal Reviews','Cinema Savings','Consistency'];
+ var html='<section class="dct-ach-page"><div class="dct-ach-hero"><div class="dct-ach-kicker"><span class="material-symbols-outlined">trophy</span> YOUR CINEMA JOURNEY · ACHIEVEMENTS</div><h1>Every screening<br>earns its place.</h1><p>A personal hall of fame built automatically from the movies in your diary. Keep watching, exploring and collecting.</p><div class="dct-ach-stats"><div><b>'+doneCount+'</b><span>UNLOCKED</span></div><div><b>'+items.length+'</b><span>ACHIEVEMENTS</span></div><div><b>'+count+'</b><span>SCREENINGS</span></div></div></div><div class="dct-ach-overall"><div class="dct-ach-overall-head"><span>YOUR ACHIEVEMENT PROGRESS</span><b>'+percent+'%</b></div><div class="dct-ach-track"><i style="width:'+percent+'%"></i></div></div>';
+ if(!count)html+='<div class="dct-ach-empty"><b>Your first achievement is waiting 🎬</b>Add a movie screening to your diary. Achievements will unlock automatically as your cinema journey grows.</div>';
+ categories.forEach(function(category){var group=items.filter(function(x){return x.category===category});if(!group.length)return;html+='<div class="dct-ach-section-head"><h2>'+category+'</h2><span>'+group.filter(function(x){return x.done}).length+' / '+group.length+' unlocked</span></div><div class="dct-ach-grid">'+group.map(function(x){var pct=Math.min(100,Math.round(x.value/x.target*100)),value=x.value.toLocaleString('en-IN'),target=x.target.toLocaleString('en-IN');return '<article class="dct-ach-card '+(x.done?'is-unlocked':'is-locked')+'"><div class="dct-ach-card-top"><span class="dct-ach-icon"><span class="material-symbols-outlined">'+x.icon+'</span></span><span class="dct-ach-status">'+(x.done?'UNLOCKED':'IN PROGRESS')+'</span></div><h3>'+x.title+'</h3><p>'+x.description+'</p><div class="dct-ach-card-foot"><small>'+(x.done?(x.date?'Unlocked '+new Date(x.date+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Unlocked'):(value+' / '+target+' '+x.unit))+'</small><b>'+pct+'%</b></div><div class="dct-ach-track"><i style="width:'+pct+'%"></i></div></article>'}).join('')+'</div>'});
+ html+='<p style="text-align:center;color:#7f8ba8;font-size:9px;line-height:1.5;padding:4px 10px">Achievements use your saved theatrical screenings. Release-date watchlist entries are not counted. Progress updates when you add, edit or delete a screening.</p></section>';
+ return html;
+}
+</script>
 
 </body></html>
 
