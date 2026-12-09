@@ -4073,7 +4073,7 @@ html body header.app-header.fixed.top-0{
 </style>
 <script id="dct-cinema-achievements-controller">
 function dctAchievementsPage(){
- var records=movies.filter(function(m){return m&&!m.releaseEntry&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(m.date||''))}).slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))||Number(a.id)-Number(b.id)});
+ var records=movies.filter(function(m){return m&&!m.releaseEntry&&/^\d{4}-\d{2}-\d{2}$/.test(String(m.date||''))}).slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))||Number(a.id)-Number(b.id)});
  var count=records.length,unlocked=0,items=[];
  function add(id,category,title,description,icon,value,target,unit,unlockDate){
   var done=value>=target;if(done)unlocked++;
