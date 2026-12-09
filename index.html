@@ -1661,7 +1661,7 @@ function bindHomeMonth(){var h=$('#hm');if(h)h.onchange=function(e){homeWatchMon
 function dctBudgetPage(){
  var yearly=dctBudgetScope==='year',year=yearly?budgetYear:String(period).slice(0,4),month=String(period).slice(5,7);
  var years=Array.from(new Set(movies.filter(function(m){return m&&m.date&&!m.releaseEntry}).map(function(m){return String(m.date).slice(0,4)}).concat([today().slice(0,4)]))).sort().reverse();
- var records=movies.filter(function(m){if(!m||m.g||m.releaseEntry||!m.date)return false;return yearly?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period});
+ var records=movies.filter(function(m){if(!m||m.releaseEntry||!m.date)return false;return yearly?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period});
  var paid=records.reduce(function(t,m){return t+(Number(m.price)||0)},0),saved=records.reduce(function(t,m){return t+(Number(m.disc)||0)},0),original=paid+saved;
  var count=records.length,avg=count?paid/count:0,savingRate=original?saved/original*100:0;
  var priorObj=new Date(Number(year),Number(month)-2,1),priorMonth=priorObj.getFullYear()+'-'+String(priorObj.getMonth()+1).padStart(2,'0');var priorDate=yearly?String(Number(year)-1):priorMonth;
