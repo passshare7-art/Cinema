@@ -1735,7 +1735,8 @@ document.body.classList.toggle('dct-home-view',view==='home');
 $('#pm').value=period;
 var monthLabel=$('#month-label');if(monthLabel&&period){var monthParts=period.split('-');monthLabel.textContent=new Date(Number(monthParts[0]),Number(monthParts[1])-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}
 $('#main').innerHTML=view==='giftcards'?'<div class="gc-page-loading"></div>':view==='home'?home():view==='masterpiece'?masterpiece():view==='calendar'?dctCalendarPage():view==='budget'?dctBudgetPage():view==='reviews'?dctReviewsPage():view==='achievements'?dctHubPlaceholder('Cinema Achievements','trophy','Milestones and achievements from your cinema journey.'):view==='memories'?dctMemoriesPage():view==='yearbook'?dctHubPlaceholder('My Cinema Yearbook','auto_stories','Your annual cinema story, inspired by a personal year-end recap.'):ins();
-if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
+if(view==='memories'){dctMemoriesBind();}
+ if(view==='calendar'){bindCinemaCalendar();if(!dctCalendarLoaded&&!dctCalendarLoading)loadDctCalendar(false);}
  if(view==='reviews'){
   var reviewSearch=$('#dct-review-search'),reviewSort=$('#dct-review-sort');
   if(reviewSearch)reviewSearch.oninput=function(){dctReviewQuery=reviewSearch.value.toLowerCase();var pos=reviewSearch.selectionStart;render();var next=$('#dct-review-search');if(next){next.focus();next.setSelectionRange(pos,pos)}};
