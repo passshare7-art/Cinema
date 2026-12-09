@@ -386,3 +386,138 @@
 @media(min-width:600px){
   .cinema-calendar .cal-release .cal-poster-wrap{flex-basis:58px;width:58px;height:83px}
 }
+
+
+/* iOS Liquid Glass calendar refresh — visual-only, compact sizing. */
+.cinema-calendar{
+  gap:10px;
+}
+.cinema-calendar .cal-heading{
+  background:rgba(14,14,22,.72)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.55);
+  backdrop-filter:blur(22px) saturate(1.55);
+  box-shadow:0 8px 20px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.cinema-calendar .cal-eyebrow{color:#a9a8ff}
+.cinema-calendar .cal-refresh{
+  color:#d9dcff;
+  background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.045));
+  border-color:rgba(190,190,255,.20);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 5px 14px rgba(0,0,0,.18);
+}
+.cinema-calendar .cal-language{
+  background:rgba(255,255,255,.075);
+  border-color:rgba(190,190,255,.20);
+  color:#f1f0ff;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.cinema-calendar .cal-next-card{
+  padding:10px 12px;
+  border:1px solid rgba(174,174,255,.19);
+  border-radius:16px;
+  background:linear-gradient(135deg,rgba(117,111,220,.19),rgba(72,91,170,.10) 52%,rgba(255,255,255,.035));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 22px rgba(0,0,0,.20);
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);
+  backdrop-filter:blur(22px) saturate(1.4);
+}
+.cinema-calendar .cal-next-copy>strong{font-size:13px;color:#f1f0ff}
+.cinema-calendar .cal-next-copy>span:last-child{font-size:9px;color:#b8b9d9}
+.cinema-calendar .cal-days-left{
+  min-width:53px;padding:6px 7px;
+  background:rgba(151,145,255,.13);
+  border-color:rgba(174,174,255,.22);
+}
+.cinema-calendar .cal-days-left strong{font-size:20px;color:#c7c5ff}
+.cinema-calendar .cal-days-left span{font-size:7px;color:#c5c4ef}
+.cinema-calendar .cal-panel{
+  padding:9px 10px;
+  border:1px solid rgba(190,190,255,.16);
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 58%,rgba(113,111,202,.055));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 24px rgba(0,0,0,.22);
+  -webkit-backdrop-filter:blur(24px) saturate(1.45);
+  backdrop-filter:blur(24px) saturate(1.45);
+}
+.cinema-calendar .cal-monthbar{margin-bottom:7px}
+.cinema-calendar .cal-monthbar strong{font-size:13px}
+.cinema-calendar .cal-monthbar button{
+  height:27px;min-width:29px;border-radius:9px;
+  background:rgba(255,255,255,.075);
+  border-color:rgba(255,255,255,.12);
+  color:#ededff;
+}
+.cinema-calendar .cal-monthbar .cal-today{color:#c7c5ff}
+.cinema-calendar .cal-weekdays,.cinema-calendar .cal-grid{gap:3px}
+.cinema-calendar .cal-weekdays{margin-bottom:4px}
+.cinema-calendar .cal-weekdays span{font-size:8px;color:#9293b5}
+.cinema-calendar .cal-day-empty{min-height:31px}
+.cinema-calendar .cal-day{
+  min-height:31px;
+  padding:2px 1px;
+  gap:1px;
+  border-radius:8px;
+  background:rgba(255,255,255,.035);
+  color:#ececff;
+}
+.cinema-calendar .cal-day-number{font-size:10px}
+.cinema-calendar .cal-day.has-release{
+  background:rgba(127,125,232,.13);
+  border-color:rgba(164,162,255,.20);
+}
+.cinema-calendar .cal-day.is-selected{
+  background:linear-gradient(145deg,rgba(147,143,255,.38),rgba(89,117,211,.23));
+  border-color:rgba(190,188,255,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 2px 10px rgba(115,111,230,.16);
+}
+.cinema-calendar .cal-day-count{color:#c9c7ff}
+.cinema-calendar .cal-day-watched{color:#80d9b0}
+.cinema-calendar .cal-legend{margin-top:7px;color:#999ab8}
+.cinema-calendar .cal-legend-release{background:#a6a2ff}
+.cinema-calendar .cal-list-head h2{font-size:13px}
+.cinema-calendar .cal-info-button{
+  color:#c8c6ff;
+  background:rgba(255,255,255,.07);
+  border-color:rgba(190,190,255,.18);
+}
+.cinema-calendar .cal-info-panel{
+  background:rgba(87,85,145,.16);
+  border-color:rgba(174,174,255,.18);
+  color:#c5c5dc;
+  -webkit-backdrop-filter:blur(18px);
+  backdrop-filter:blur(18px);
+}
+.cinema-calendar .cal-info-panel strong{color:#d1ceff}
+.cinema-calendar .cal-load-more{
+  color:#d4d2ff;
+  background:rgba(133,129,237,.12);
+  border-color:rgba(174,174,255,.24);
+}
+.cinema-calendar .cal-spinner{border-top-color:#aaa6ff}
+.cinema-calendar .cal-section-title span{
+  color:#c9c7ff;background:rgba(133,129,237,.14);
+}
+.cinema-calendar .cal-release-copy span{color:#b8b8d7}
+.cinema-calendar .cal-release-arrow{color:#aaa8e8}
+.cinema-calendar .cal-release{
+  background:linear-gradient(120deg,rgba(255,255,255,.065),rgba(255,255,255,.018))!important;
+  border-color:rgba(255,255,255,.10);
+}
+.cinema-calendar .cal-release .cal-poster-wrap::before{opacity:.12}
+.cinema-calendar .cal-release .cal-poster-wrap::after{border-color:rgba(255,255,255,.13)}
+.cinema-calendar .cal-detail-panel{
+  background:rgba(25,25,39,.94);
+  border-color:rgba(190,190,255,.20);
+  -webkit-backdrop-filter:blur(28px) saturate(1.5);
+  backdrop-filter:blur(28px) saturate(1.5);
+}
+.cinema-calendar .cal-detail-close{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.15)}
+@media(min-width:600px){
+  .cinema-calendar .cal-day-empty,.cinema-calendar .cal-day{min-height:36px}
+}
+@media(max-width:390px){
+  .cinema-calendar .cal-next-card{padding:9px 10px}
+  .cinema-calendar .cal-panel{padding:8px}
+  .cinema-calendar .cal-day-empty,.cinema-calendar .cal-day{min-height:29px}
+  .cinema-calendar .cal-weekdays,.cinema-calendar .cal-grid{gap:2px}
+}
