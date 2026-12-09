@@ -58,10 +58,24 @@ function editor(entryId){
   overlay.remove();query='';mood='All';collection='All';render();toast(old?'Memory updated ✦':'Memory saved to your scrapbook ✦');
  };
 }
+function exportMemoryCard(x,m){
+ var canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;var c=canvas.getContext('2d');
+ var g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#29213e');g.addColorStop(.55,'#141b2e');g.addColorStop(1,'#080d19');c.fillStyle=g;c.fillRect(0,0,1080,1350);
+ c.fillStyle='#d8bdff';c.font='bold 27px system-ui';c.fillText('✦  MY CINEMA MEMORIES',76,94);
+ c.fillStyle='#ffffff';c.font='800 66px system-ui';var title=String(x.title||'A moment worth keeping');wrap(title,76,205,920,78,2);
+ c.fillStyle='#aeb8d0';c.font='28px system-ui';c.fillText(date(x.date||x.createdAt)+(m?'  ·  '+m.title:''),76,385);
+ var photos=x.photos||[];var loaded=photos.slice(0,2).map(function(p){return new Promise(function(resolve){var im=new Image();im.onload=function(){resolve(im)};im.onerror=function(){resolve(null)};im.src=p.data})});
+ function wrap(t,x0,y,maxW,lineH,maxLines){var words=t.split(/\s+/),line='',n=0;for(var i=0;i<words.length;i++){var test=line?line+' '+words[i]:words[i];if(c.measureText(test).width>maxW&&line){c.fillText(line,x0,y);line=words[i];y+=lineH;n++;if(n>=maxLines-1)break}else line=test}if(line)c.fillText(line,x0,y)}
+ Promise.all(loaded).then(function(imgs){var usable=imgs.filter(Boolean);if(usable.length){var y=445,w=usable.length===1?920:445;usable.forEach(function(im,i){var x0=usable.length===1?80:80+i*475,ratio=Math.max(w/im.width,420/im.height),iw=im.width*ratio,ih=im.height*ratio;c.save();c.beginPath();c.roundRect(x0,y,w,420,22);c.clip();c.drawImage(im,x0+(w-iw)/2,y+(420-ih)/2,iw,ih);c.restore()})}
+ c.fillStyle='#eee9fa';c.font='30px system-ui';var story=String(x.story||'');wrap(story,80,usable.length?930:530,900,43,5);
+ c.fillStyle='#cbb4f3';c.font='bold 22px system-ui';c.fillText((x.moods||[]).map(function(v){return (moodEmoji[v]||'')+' '+v}).join('   '),80,1190);
+ c.fillStyle='#8e9ab4';c.font='22px system-ui';c.fillText(x.location||'A moment worth keeping',80,1260);
+ canvas.toBlob(function(blob){if(!blob){toast('Could not create memory image',1);return}var file=new File([blob],'DCT-Cinema-Memory.png',{type:'image/png'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:x.title||'My Cinema Memory'}).catch(function(){})}else{var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='DCT-Cinema-Memory.png';a.click();setTimeout(function(){URL.revokeObjectURL(url)},1500);toast('Memory image exported')}} ,'image/png')});
+}
 function detail(idValue){
  var x=read().find(function(a){return a.id===idValue});if(!x)return;var m=linked(x.movieId),overlay=document.createElement('div');overlay.className='dct-memory-overlay';overlay.id='dct-sb-detail';
  overlay.innerHTML='<section class="dct-memory-sheet dct-sb-detail" role="dialog" aria-modal="true"><header class="dct-memory-sheet-head"><div><small>YOUR PERSONAL SCRAPBOOK</small><h2>'+esc2(x.title)+'</h2></div><button class="dct-memory-close" data-sb-close>✕</button></header><div class="dct-sb-detail-meta">'+date(x.date)+' '+(m?' · 🎬 '+esc2(m.title):'')+(x.location?' · 📍 '+esc2(x.location):'')+'</div><div class="dct-sb-gallery">'+(x.photos||[]).map(function(p,i){return '<figure><img src="'+p.data+'"><figcaption>'+esc2(p.caption||'')+'</figcaption></figure>'}).join('')+'</div><div class="dct-sb-detail-moods">'+(x.moods||[]).map(function(v){return '<span>'+moodEmoji[v]+' '+esc2(v)+'</span>'}).join('')+'</div><p class="dct-sb-story">'+esc2(x.story)+'</p><div class="dct-sb-collections">'+(x.collections||[]).map(function(v){return '<span>📁 '+esc2(v)+'</span>'}).join('')+'</div><div class="dct-memory-form-actions"><button class="dct-memory-cancel" data-sb-close>Close</button><button class="dct-memory-save" id="sb-share">Share memory</button><button class="dct-memory-cancel" id="sb-edit">Edit</button></div></section>';
- document.body.appendChild(overlay);overlay.addEventListener('click',function(e){if(e.target.closest('[data-sb-close]'))overlay.remove();if(e.target.id==='sb-edit'){overlay.remove();editor(idValue)}if(e.target.id==='sb-share'){var text=(x.title+'\n'+date(x.date)+'\n'+(m?m.title+'\n':'')+(x.story||''));if(navigator.share)navigator.share({title:x.title,text:text}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('Memory text copied')})}});
+ document.body.appendChild(overlay);overlay.addEventListener('click',function(e){if(e.target.closest('[data-sb-close]'))overlay.remove();if(e.target.id==='sb-edit'){overlay.remove();editor(idValue)}if(e.target.id==='sb-share'){exportMemoryCard(x,m)}});
 }
 function dctMemoriesBind(){
  var s=document.getElementById('dct-memory-search');if(s)s.oninput=function(){query=s.value;var p=s.selectionStart;render();var n=document.getElementById('dct-memory-search');if(n){n.focus();n.setSelectionRange(p,p)}};
