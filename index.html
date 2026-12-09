@@ -2013,7 +2013,7 @@ panel.querySelectorAll('[data-gc-copy]').forEach(function(b){b.onclick=function(
 }
 $('#st').onclick=function(){
  var md=document.createElement('div');md.className='mod';
- md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">TMDB</button></div><div id="account-panel"></div></div>';
+ md.innerHTML='<div class="sheet"><div class="dct-account-menu-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><div style="display:flex;align-items:center;gap:10px"><img class="dct-account-avatar" src="https://i.pinimg.com/originals/28/e3/bc/28e3bc6b9ed27377b2e9fa3f216da1af.png" alt="Profile photo"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3></div><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">TMDB</button></div><div id="account-panel"></div></div>';
  document.body.appendChild(md);
  function q(x){return md.querySelector(x)}
  function err(t){var e=q('#se');if(e)e.textContent=t}
@@ -4036,6 +4036,297 @@ html body header.app-header.fixed.top-0:after{
     background-color:rgba(10,10,20,.72)!important;
   }
 }
+</style>
+
+<style id="dct-vercel-home-redesign-v1">
+/* Home screen redesign — presentation only; all diary data and actions remain unchanged */
+body.dct-home-view{
+  --home-accent:#bda2f4;
+  --home-bg:#0b0c12;
+  --home-surface:#14151d;
+  --home-line:rgba(238,239,248,.10);
+  --home-muted:#9294a3;
+  background:var(--home-bg)!important;
+  background-image:none!important;
+  color:#eeedf4!important;
+  font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,sans-serif!important;
+}
+body.dct-home-view .app-header{
+  background:rgba(11,12,18,.94)!important;
+  background-image:none!important;
+  border:0!important;
+  border-bottom:1px solid var(--home-line)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:blur(16px) saturate(115%)!important;
+  backdrop-filter:blur(16px) saturate(115%)!important;
+}
+body.dct-home-view .app-header>div{height:62px!important;padding-left:18px!important;padding-right:16px!important}
+body.dct-home-view .app-header .dct-logo-mark,
+body.dct-home-view .app-header .dct-hub-chevron,
+body.dct-home-view .app-header .dct-hub-trigger .text-outline{display:none!important}
+body.dct-home-view .app-header .dct-hub-trigger{gap:0!important}
+body.dct-home-view .app-header .dct-hub-trigger .font-title-md{
+  color:#f2f0f8!important;font-size:16px!important;font-weight:700!important;
+  letter-spacing:.35px!important;line-height:1!important
+}
+body.dct-home-view .month-control{
+  width:auto!important;max-width:148px!important;min-width:112px!important;
+  height:34px!important;min-height:34px!important;padding:0 10px!important;
+  justify-content:flex-end!important;gap:5px!important;
+  background:transparent!important;border:1px solid transparent!important;
+  border-radius:10px!important;box-shadow:none!important
+}
+body.dct-home-view .month-control .month-label{font-size:12px!important;color:#d6d3df!important}
+body.dct-home-view .month-control .month-chevron{font-size:16px!important;color:var(--home-muted)!important}
+body.dct-home-view #st{
+  width:32px!important;height:32px!important;min-width:32px!important;
+  border:0!important;border-radius:50%!important;background:rgba(255,255,255,.055)!important;
+  box-shadow:none!important;color:#d9d5e5!important;font-size:0!important
+}
+body.dct-home-view #st img{display:none!important}
+body.dct-home-view #st:after{
+  content:"more_horiz"!important;font-family:"Material Symbols Outlined"!important;
+  font-size:19px!important;font-weight:400!important;color:#d5d1df!important
+}
+body.dct-home-view .app-main{
+  padding-top:calc(76px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important;
+  background:transparent!important
+}
+body.dct-home-view #main{gap:18px!important;padding-bottom:8px!important}
+body.dct-home-view .home-swipe{
+  gap:0!important;
+  animation:dctHomeFade .22s ease both;
+}
+body.dct-home-view .home-swipe-page>div{gap:22px!important}
+body.dct-home-view .home-swipe-page h2,
+body.dct-home-view .home-swipe-page h3,
+body.dct-home-view .home-swipe-page h4{
+  font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,sans-serif!important;
+  font-size:16px!important;font-weight:650!important;letter-spacing:0!important
+}
+body.dct-home-view .home-swipe-page p,
+body.dct-home-view .home-swipe-page span,
+body.dct-home-view .home-swipe-page button{
+  font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,sans-serif!important
+}
+/* Quiet welcome heading — no decorative glow panels */
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child{
+  min-height:0!important;padding:0!important;margin:0!important;
+  overflow:visible!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child>div.absolute{display:none!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child>div.relative{
+  min-height:0!important;max-width:none!important;padding:0!important;
+  display:block!important;background:transparent!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child h2{
+  max-width:none!important;color:#f0eef6!important;font-size:21px!important;
+  line-height:1.2!important;font-weight:650!important;letter-spacing:-.45px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child h2 span{
+  color:var(--home-accent)!important;background:none!important;
+  -webkit-text-fill-color:var(--home-accent)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child p{
+  margin-top:5px!important;color:var(--home-muted)!important;font-size:12px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>section:first-child .flex.items-center.gap-1\.5.mt-space-md{display:none!important}
+/* Two uncluttered stats: one clear monthly highlight, one quieter yearly total */
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important;
+  margin:0!important;padding:14px 0!important;border-top:1px solid var(--home-line);
+  border-bottom:1px solid var(--home-line);background:transparent!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div{
+  min-height:0!important;padding:0 14px 0 0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div+div{
+  padding:0 0 0 16px!important;border-left:1px solid var(--home-line)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div>div:first-child{display:block!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div>div:first-child>span:first-child{
+  display:block!important;font-size:42px!important;line-height:1!important;
+  font-weight:650!important;letter-spacing:-1.5px!important;color:var(--home-accent)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div+div>div:first-child>span:first-child{
+  font-size:30px!important;color:#d5d2df!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div>div:first-child>span:last-child{display:none!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div .mt-space-sm{margin-top:7px!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div p{
+  margin:0!important;color:#d5d2df!important;font-size:12px!important;font-weight:550!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div p.text-outline,
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div p span{
+  color:var(--home-muted)!important;font-size:10px!important;font-weight:450!important
+}
+/* Spending becomes a clean data section, not a card */
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg{
+  padding:15px 0!important;margin:0!important;border:0!important;
+  border-bottom:1px solid var(--home-line)!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg>div:first-child{
+  padding-bottom:10px!important;border-bottom:1px solid var(--home-line)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg>div:first-child>span:first-child{
+  color:#d2cfda!important;font-size:12px!important;font-weight:600!important;letter-spacing:0!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg>div:first-child>span:last-child{
+  background:transparent!important;color:var(--home-accent)!important;padding:0!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3{
+  padding:13px 0!important;gap:0!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div{
+  align-items:flex-start!important;padding:0 9px!important;border-right:1px solid var(--home-line)
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div:first-child{padding-left:0!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div:last-child{border:0;padding-right:0!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3 span{
+  color:var(--home-muted)!important;font-size:10px!important;letter-spacing:0!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3 span.font-title-lg{
+  color:#e5e2ec!important;font-size:15px!important;font-weight:600!important;text-decoration:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div:nth-child(2) span.font-title-lg{
+  color:var(--home-accent)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .h-2.rounded-full{height:3px!important;padding:0!important;background:#252630!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>div.relative.rounded-xl.p-space-lg .h-2.rounded-full>div{
+  background:var(--home-accent)!important
+}
+/* Visits heading and list */
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.flex.items-center.justify-between.mt-space-xs{margin:0!important}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.flex.items-center.justify-between.mt-space-xs h3{
+  margin:0!important;color:#d8d5e0!important;font-size:13px!important;font-weight:650!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.flex.items-center.justify-between.mt-space-xs span{
+  color:var(--home-muted)!important;background:transparent!important;padding:0!important;font-size:10px!important
+}
+body.dct-home-view article[data-home-movie]{
+  padding:11px!important;gap:10px!important;border-radius:15px!important;
+  border:1px solid rgba(238,239,248,.075)!important;
+  background:var(--home-surface)!important;box-shadow:none!important
+}
+body.dct-home-view article[data-home-movie] h4{
+  font-size:14px!important;line-height:1.25!important;color:#f0eef6!important
+}
+body.dct-home-view article[data-home-movie] p,
+body.dct-home-view article[data-home-movie] .font-label-sm,
+body.dct-home-view article[data-home-movie] .font-label-md{font-size:11px!important;color:var(--home-muted)!important}
+body.dct-home-view article[data-home-movie] .text-primary{color:var(--home-accent)!important}
+body.dct-home-view article[data-home-movie] .text-secondary{color:#c3bfce!important}
+body.dct-home-view article[data-home-movie] .text-tertiary{color:#c3bfce!important}
+body.dct-home-view article[data-home-movie] .border-t{border-color:var(--home-line)!important}
+/* Year overview follows the same typography and divider system */
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.flex.items-center.justify-between:first-child{
+  padding:0!important;align-items:flex-end!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.flex.items-center.justify-between:first-child h2{
+  color:var(--home-accent)!important;font-size:26px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.flex.items-center.justify-between:first-child>span{
+  background:transparent!important;color:var(--home-muted)!important;padding:0!important;font-size:10px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.grid.grid-cols-2{
+  gap:0!important;padding:13px 0!important;border-top:1px solid var(--home-line);
+  border-bottom:1px solid var(--home-line)
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.grid.grid-cols-2>div{
+  padding:0 12px 0 0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.grid.grid-cols-2>div+div{
+  padding:0 0 0 14px!important;border-left:1px solid var(--home-line)!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.grid.grid-cols-2 p:first-child{
+  color:var(--home-muted)!important;font-size:10px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>.grid.grid-cols-2 p:last-child{
+  color:#e7e4ee!important;font-size:19px!important;font-weight:650!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg{
+  padding:14px 0!important;border:0!important;border-bottom:1px solid var(--home-line)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3{
+  gap:0!important;padding:12px 0!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div{
+  padding:0 8px!important;border-right:1px solid var(--home-line)
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div:first-child{padding-left:0!important}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3>div:last-child{border:0;padding-right:0!important}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3 span{
+  color:var(--home-muted)!important;font-size:10px!important
+}
+body.dct-home-view .home-swipe-page[aria-label="Full year overview"]>div>div.relative.rounded-xl.p-space-lg .grid.grid-cols-3 p{
+  color:#e5e2ec!important;font-size:14px!important;font-weight:600!important
+}
+body.dct-home-view [data-month-select]{
+  padding:12px 2px!important;border:0!important;border-bottom:1px solid var(--home-line)!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+body.dct-home-view [data-month-select] .text-primary{color:var(--home-accent)!important}
+body.dct-home-view [data-month-select] .text-secondary{color:var(--home-muted)!important}
+body.dct-home-view [data-month-select] .bg-gradient-to-r{background:var(--home-accent)!important}
+body.dct-home-view [data-month-select] .bg-surface-container-highest{background:#242530!important}
+body.dct-home-view .home-swipe-page h3{color:#d8d5e0!important}
+body.dct-home-view .home-swipe-page .text-secondary,
+body.dct-home-view .home-swipe-page .text-tertiary{color:#aaa6b5!important}
+body.dct-home-view .home-swipe-page .bg-secondary\/10,
+body.dct-home-view .home-swipe-page .bg-primary\/10{background:transparent!important}
+body.dct-home-view .home-swipe-page .rounded-full.bg-secondary\/10{color:var(--home-accent)!important}
+/* Compact, translucent iOS navigation; reserve room below content */
+body.dct-home-view #nav.glass-nav{
+  left:16px!important;right:16px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+  height:54px!important;min-height:54px!important;border-radius:22px!important;
+  background:rgba(24,24,32,.82)!important;border:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(120%)!important;
+  backdrop-filter:blur(22px) saturate(120%)!important
+}
+body.dct-home-view #nav.glass-nav .row{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  padding:0 5px!important
+}
+body.dct-home-view #nav.glass-nav .row>.tab{
+  min-width:0!important;width:100%!important;gap:2px!important;
+  color:#9694a2!important;font-size:9px!important;font-weight:550!important
+}
+body.dct-home-view #nav.glass-nav .row>.tab.active{color:var(--home-accent)!important}
+body.dct-home-view #nav.glass-nav .row>.tab .ico{font-size:17px!important;height:19px!important}
+body.dct-home-view #nav.glass-nav .row>.tab .ico svg{width:17px!important;height:17px!important}
+body.dct-home-view #nav.glass-nav .row>.tab.plus{flex:initial!important}
+body.dct-home-view #nav.glass-nav .row>.tab.plus .plus-btn{
+  width:31px!important;height:31px!important;background:var(--home-accent)!important;
+  color:#171321!important;box-shadow:none!important
+}
+body.dct-home-view #nav.glass-nav .row>.tab.plus .plus-btn svg{stroke:#171321!important}
+body.dct-home-view #nav.glass-nav .bubble{display:none!important}
+body.dct-home-view .app-main{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+body.dct-home-view .mod .sheet{
+  background:#15151e!important;border:1px solid var(--home-line)!important;
+  border-radius:22px 22px 0 0!important;box-shadow:none!important
+}
+body.dct-home-view .dct-account-menu-head{padding-bottom:13px;border-bottom:1px solid var(--home-line)}
+body.dct-home-view .dct-account-avatar{
+  width:34px;height:34px;flex:none;border-radius:50%;object-fit:cover
+}
+body.dct-home-view .mod .sheet h3{font-size:16px!important;color:#f0eef6!important}
+body.dct-home-view .mod .sheet .btn{box-shadow:none!important}
+@keyframes dctHomeFade{from{opacity:0}to{opacity:1}}
+@media(max-width:380px){
+  body.dct-home-view .app-header>div{padding-left:14px!important;padding-right:12px!important}
+  body.dct-home-view .month-control{min-width:105px!important}
+  body.dct-home-view .home-swipe-page[aria-label="Monthly view"]>div>.grid.grid-cols-2>div>div:first-child>span:first-child{font-size:38px!important}
+  body.dct-home-view #nav.glass-nav{left:10px!important;right:10px!important}
+}
+@media(prefers-reduced-motion:reduce){body.dct-home-view .home-swipe{animation:none!important}}
 </style>
 </body></html>
 
