@@ -4028,6 +4028,27 @@ html body header.app-header.fixed.top-0{
   }
 }
 </style>
+
+<style id="dct-home-glass-header-override">
+/* Explicit Home-state override: keep the shared header glass visible above the Home swipe viewport */
+html body.dct-home-view>header.app-header.fixed.top-0,
+html body.dct-home-view header.app-header.fixed.top-0{
+  position:fixed!important;
+  top:0!important;
+  z-index:1000!important;
+  background:rgba(10,10,20,.35)!important;
+  background-color:rgba(10,10,20,.35)!important;
+  background-image:none!important;
+  border:0!important;
+  border-bottom:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%)!important;
+  backdrop-filter:blur(18px) saturate(160%)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent)!important;
+  mask-image:linear-gradient(to bottom,#000 70%,transparent)!important;
+  isolation:isolate!important;
+}
+</style>
 </body></html>
 
 <!-- GitHub Pages publish refresh: Apple Liquid Glass Spending Tracker -->
