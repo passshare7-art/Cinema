@@ -4067,41 +4067,17 @@ body.dct-home-view #main .home-swipe-page [data-month-select]{
 body.dct-home-view #main .home-swipe-page [data-home-movie]{overflow:hidden!important}
 </style>
 
-<style id="dct-home-shared-document-scroll">
-/* Home uses the same document scroll surface as Masterpiece; the single global header stays shared. */
-html body main.app-main:has(> #main > .home-swipe){
-  position:relative!important;
-  top:auto!important;bottom:auto!important;left:auto!important;right:auto!important;
-  transform:none!important;
-  width:100%!important;max-width:448px!important;
-  min-height:100dvh!important;height:auto!important;
-  margin:0 auto!important;
-  padding:calc(76px + env(safe-area-inset-top,0px)) 16px calc(132px + env(safe-area-inset-bottom,0px))!important;
-  display:flex!important;flex-direction:column!important;
-  overflow:visible!important;overscroll-behavior:auto!important;
-}
-html body main.app-main:has(> #main > .home-swipe) > #sync{
-  position:relative!important;flex:0 0 auto!important;
-}
-html body main.app-main:has(> #main > .home-swipe) > #main{
-  display:block!important;position:relative!important;
-  flex:0 0 auto!important;min-height:0!important;height:auto!important;
-  width:100%!important;max-width:100%!important;
-  margin:0!important;padding:0!important;
-  overflow:visible!important;overscroll-behavior:auto!important;
-  contain:none!important;
-}
-html body #main > .home-swipe{
-  height:auto!important;min-height:0!important;
-  overflow:visible!important;overscroll-behavior:visible!important;
-  touch-action:pan-y!important;
-}
-html body #main > .home-swipe > .home-swipe-page{
-  height:auto!important;min-height:0!important;max-height:none!important;
-  overflow:visible!important;overscroll-behavior:visible!important;
-  -webkit-overflow-scrolling:auto!important;
-  padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
-  scroll-padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+
+<style id="dct-home-header-scroll-viewport">
+/* Home keeps its original independent month/year swipe and vertical page scrollers.
+   Only extend that existing viewport behind the shared fixed header. */
+@media(max-width:600px){
+  html body main.app-main:has(> #main > .home-swipe){
+    top:0!important;
+    bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+    padding:calc(80px + env(safe-area-inset-top,0px)) 16px 8px!important;
+    overflow:hidden!important;
+  }
 }
 </style>
 </body></html>
