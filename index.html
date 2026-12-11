@@ -1493,7 +1493,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
   <div class="bubble" id="bubble"><div class="lens" id="lens"></div></div>
 </nav><script>
 var TG={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Other',18:'Drama',10751:'Other',14:'Fantasy',36:'Biopic',27:'Horror',10402:'Other',9648:'Thriller',10749:'Romance',878:'Sci-Fi',10770:'Other',53:'Thriller',10752:'Drama',37:'Action'};
-var KEY='mt_movies_v2',CUR='₹',movies=[],view='home',period=today().slice(0,7),col=null,gone={};
+var KEY='mt_movies_v3_guest',CUR='₹',movies=[],view='home',period=today().slice(0,7),col=null,gone={};
 var MF=['January','February','March','April','May','June','July','August','September','October','November','December'],MN=MF.map(function(m){return m.slice(0,3)});
 var G=['Action','Adventure','Animation','Comedy','Crime','Drama','Fantasy','Horror','Romance','Sci-Fi','Thriller','Biopic','Other'],EM=['🎬','🍿','🚀','🕵️','👻','🦸','🌌','🔥','💥','🎭','🐉','🌊'];
 function $(s,e){return(e||document).querySelector(s)}
@@ -1510,10 +1510,32 @@ function setSync(t){$('#sync').textContent=t}
 var sb=null,uid=null,mail='',sbUrl='';
 function cfgGet(){try{return JSON.parse(localStorage.getItem('sb_cfg')||'null')}catch(e){return null}}
 function push(m){if(!sb||!uid)return;sb.from('movies').upsert({id:m.id,user_id:uid,data:m,updated_at:new Date().toISOString()},{onConflict:'user_id,id'}).then(function(r){setSync(r.error?'⚠️ Not synced: '+r.error.message:'☁️ Synced · '+mail)})}
-function cdel(id){if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});var owner=uid;return sb.from('movies').delete().eq('id',id).eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Delete not synced: '+r.error.message);return{ok:false,error:r.error}}var key=KEY+'_cloud_deleted_'+owner,removed={};try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}removed[String(id)]=1;try{localStorage.setItem(key,JSON.stringify(removed))}catch(e){}return{ok:true}}).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}})}
+function cdel(id){if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});var owner=uid;return sb.from('movies').delete().eq('id',id).eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Delete not synced: '+r.error.message);return{ok:false,error:r.error}}var key='mt_movies_v3_'+owner+'_cloud_deleted_'+owner,removed={};try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}removed[String(id)]=1;try{localStorage.setItem(key,JSON.stringify(removed))}catch(e){}return{ok:true}}).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}})}
 function pull(){setSync('Syncing…');var owner=uid,removed={},seedRemoved={};try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}try{seedRemoved=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}for(var restoredSeedIndex=1;restoredSeedIndex<=55;restoredSeedIndex++){delete removed[String(202600000000+restoredSeedIndex)]}try{localStorage.setItem(KEY+'_cloud_deleted_'+owner,JSON.stringify(removed))}catch(e){}sb.from('movies').select('id,data').eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}if(uid!==owner)return;var cl=r.data.map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return !!m&&!gone[m.id]&&!removed[String(m.id)]&&!seedRemoved[String(m.id)]}),ids={};cl.forEach(function(m){ids[m.id]=1});var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]&&!seedRemoved[String(m.id)]});loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail)})}
 var sbInitPromise=null;
-function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(_e,se){var u=se&&se.user?se.user:null;if(u){if(uid!==u.id){uid=u.id;mail=u.email||'';setTimeout(pull,0)}}else{uid=null;mail='';setSync('Saved on this device (not signed in)')}});return sb})}
+function dctAccountScope(u){var next=u?u.id:null;if(uid===next)return;if(uid!==null){document.querySelectorAll('.mod, .dct-sb-overlay').forEach(function(el){el.remove()});view='home';}uid=next;mail=u&&u.email||'';KEY='mt_movies_v3_'+(next||'guest');gone={};movies=[];if(typeof gcCards!=='undefined'){gcCards=[];gcRevealed={};gcEditingId=null;gcFormOpen=false}ld();render();}
+async function dctMigrateLegacy(owner){
+  // The original single-account device cache is never assigned to a new account.
+  // Keep original keys intact for recovery; migrate only after matching the original account.
+  try{
+    var bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(owner));
+    var hash=Array.from(new Uint8Array(bytes),function(x){return x.toString(16).padStart(2,'0')}).join('');
+    if(uid!==owner||hash!=='7b8487570f578246d41b4fcf4807a40ecbb51350b3dbf0d3e06d0f8c174d2041')return;
+    var key='mt_movies_v3_'+owner,done=key+'_legacy_migrated';
+    if(localStorage.getItem(done))return;
+    var legacy=JSON.parse(localStorage.getItem('mt_movies_v2')||'[]');
+    if(!Array.isArray(legacy))throw new Error('Invalid legacy cache');
+    var copy=function(from,to){var value=localStorage.getItem(from);if(value!==null&&localStorage.getItem(to)===null)localStorage.setItem(to,value)};
+    copy('mt_movies_v2_cloud_deleted_'+owner,key+'_cloud_deleted_'+owner);
+    copy('mt_movies_v2_seed_deleted',key+'_seed_deleted');
+    copy('dct_memories_scrapbook_v2','dct_memories_scrapbook_v2_'+owner);
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('dct_spending_goal_v1_')===0)copy(k,'dct_spending_goal_v2_'+owner+'_'+k.slice('dct_spending_goal_v1_'.length))}
+    var ids=new Set(movies.map(function(m){return String(m.id)}));
+    movies=movies.concat(legacy.filter(function(m){return m&&m.id!=null&&!ids.has(String(m.id))}));
+    localStorage.setItem(key,JSON.stringify(movies));localStorage.setItem(done,'1');render();
+  }catch(e){toast('Original device backup retained; migration could not complete',1)}
+}
+function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(event,se){var u=se&&se.user?se.user:null;var previous=uid;dctAccountScope(u);if(u&&previous!==u.id)setTimeout(async function(){if(uid!==u.id)return;await dctMigrateLegacy(u.id);if(uid===u.id)pull()},0);if(!u)setSync('Saved on this device (not signed in)');if(event==='PASSWORD_RECOVERY')setTimeout(function(){window.dctRecoveryDialog&&window.dctRecoveryDialog()},0);});return sb})}
 var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
@@ -1669,7 +1691,7 @@ function dctBudgetPage(){
  var priorObj=new Date(Number(year),Number(month)-2,1),priorMonth=priorObj.getFullYear()+'-'+String(priorObj.getMonth()+1).padStart(2,'0');var priorDate=yearly?String(Number(year)-1):priorMonth;
  var priorRecords=movies.filter(function(m){return m&&!m.releaseEntry&&m.date&&(yearly?String(m.date).slice(0,4)===priorDate:String(m.date).slice(0,7)===priorDate)});
  var priorPaid=priorRecords.reduce(function(t,m){return t+(Number(m.price)||0)},0),delta=paid-priorPaid;
- var goalKey='dct_spending_goal_v1_'+(yearly?'y_'+year:'m_'+period),goal=0;
+ var goalKey='dct_spending_goal_v2_'+(uid||'guest')+'_'+(yearly?'y_'+year:'m_'+period),goal=0;
  try{goal=Number(localStorage.getItem(goalKey))||0}catch(e){}
  var goalPct=goal?Math.min(100,paid/goal*100):0;
  var months=Array.from({length:yearly?12:6},function(_,i){
@@ -1750,7 +1772,7 @@ if(view==='budget'){
  if(ys)ys.onchange=function(){budgetYear=ys.value;render()};
  var goalSave=$('#dct-spend-goal-save'),goalInput=$('#dct-spend-goal-input');
  if(goalSave)goalSave.onclick=function(){
-  var val=Number(goalInput&&goalInput.value||0),key='dct_spending_goal_v1_'+(dctBudgetScope==='year'?'y_'+budgetYear:'m_'+period);
+  var val=Number(goalInput&&goalInput.value||0),key='dct_spending_goal_v2_'+(uid||'guest')+'_'+(dctBudgetScope==='year'?'y_'+budgetYear:'m_'+period);
   if(!Number.isFinite(val)||val<0){toast('Enter a valid spending limit',1);return}
   try{if(val>0)localStorage.setItem(key,String(val));else localStorage.removeItem(key);toast(val>0?'Spending limit saved':'Spending limit cleared');render()}catch(e){toast('Could not save spending limit',1)}
  };
@@ -2026,9 +2048,8 @@ $('#st').onclick=function(){
   q('#tab-account').className=tab==='account'?'btn':'btn g';
   q('#tab-tmdb').className=tab==='tmdb'?'btn':'btn g';
   if(tab==='account'){
-   q('#account-panel').innerHTML=uid?'<p class="note">Cloud sync active</p><p style="margin:8px 0 16px">Signed in as <b>'+esc(mail)+'</b></p><button class="btn g" id="so">Sign out</button>':'<label style="margin-top:0">Email</label><input id="em" type="email" placeholder="Email address" autocomplete="email"><label>Password</label><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="btn" id="si" style="margin-top:14px">Sign in</button><p class="note" style="margin-top:10px">Sign in to sync your private cinema diary and configure TMDB.</p><div class="err" id="se"></div>';
-   if(q('#so'))q('#so').onclick=function(){sb.auth.signOut().then(function(){uid=null;mail='';gcCards=[];gcRevealed={};close();if(view==='giftcards')gcShow();toast('Signed out')}).catch(function(){err('Could not sign out. Try again.')})};
-   if(q('#si'))q('#si').onclick=function(){var e=q('#em').value.trim(),p=q('#pw').value;if(!e||!p)return err('Enter your email and password.');err('Connecting securely…');sbInit().then(function(client){return client.auth.signInWithPassword({email:e,password:p})}).then(function(x){if(x.error){err(x.error.message);return}uid=x.data.user.id;mail=x.data.user.email||'';if(view==='giftcards'){close();gcShow()}else{showTab('tmdb')}}).catch(function(e){err('Connection failed: '+(e&&e.message?e.message:'Unknown error')+'. Check your internet or Supabase project status.')})};
+   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div>';q('#so').onclick=function(){sb.auth.signOut().then(function(r){if(r.error)throw r.error;dctAccountScope(null);close();toast('Signed out')}).catch(function(){err('Could not sign out. Try again.')})};}
+else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftcards')gcShow();toast('Signed in')});}
    return;
   }
   if(!uid){
@@ -2207,7 +2228,7 @@ for(var i=0;i<j.visits.length;i++){var m=j.visits[i];if(!m||!m.title||!/^\d{4}-\
  document.addEventListener('click',function(e){if(e.target.closest('#dct-ticket-scan')){$('#dct-ticket-file').click()}});
  document.addEventListener('change',function(e){if(e.target&&e.target.id==='dct-ticket-file'){readFile(e.target.files&&e.target.files[0]);e.target.value=''}});
 })();
-ld();render();sbInit().catch(function(){});
+ld();render();
 </script><script src="calendar.js?v=2"></script><script src="movie-alerts.js?v=2"></script>
 <script>
 (function(){
@@ -4163,8 +4184,8 @@ function dctMemoriesBind(){
 }
 </script>
 
-<script src="memories.js?v=4"></script>
-</body></html>
+<script src="memories.js?v=5"></script>
+<link rel="stylesheet" href="liquid-accounts.css?v=1"><script src="liquid-accounts.js?v=1"></script></body></html>
 
 
 
