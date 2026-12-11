@@ -4166,85 +4166,94 @@ function dctMemoriesBind(){
 <script src="memories.js?v=4"></script>
 
 <style id="dct-liquid-glass-pass-v1">
-/* DCT Cinema — restrained Liquid Glass pass.
-   Visual-only: no navigation handlers, movie data, storage, or feature logic changed. */
+/* DCT Cinema — stronger, clearly visible Liquid Glass treatment.
+   CSS-only presentation; preserves all app behavior and stored data. */
 :root{
-  --dct-glass-edge:rgba(226,220,255,.22);
-  --dct-glass-top:rgba(255,255,255,.17);
-  --dct-glass-base:rgba(18,19,31,.58);
-  --dct-glass-tint:rgba(169,145,255,.12);
+  --dct-glass-edge:rgba(239,232,255,.42);
+  --dct-glass-highlight:rgba(255,255,255,.42);
 }
 html body header.app-header.fixed.top-0{
   background:
-    linear-gradient(112deg,rgba(255,255,255,.075),transparent 36%,rgba(168,150,255,.045)),
-    rgba(10,10,20,.34)!important;
-  border-bottom:1px solid rgba(255,255,255,.075)!important;
-  -webkit-backdrop-filter:blur(24px) saturate(185%) contrast(1.04)!important;
-  backdrop-filter:blur(24px) saturate(185%) contrast(1.04)!important;
-  box-shadow:0 8px 26px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.10)!important;
+    linear-gradient(105deg,rgba(255,255,255,.13),transparent 32%,rgba(174,154,255,.11) 72%,rgba(255,255,255,.07)),
+    rgba(12,12,25,.24)!important;
+  border-bottom:1px solid rgba(255,255,255,.19)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(210%) contrast(1.08)!important;
+  backdrop-filter:blur(30px) saturate(210%) contrast(1.08)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.18)!important;
 }
 #nav.glass-nav{
   background:
-    linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.018) 48%,rgba(160,145,255,.055)),
-    rgba(17,18,29,.56)!important;
-  border:1px solid var(--dct-glass-edge)!important;
-  -webkit-backdrop-filter:blur(30px) saturate(195%) brightness(1.08)!important;
-  backdrop-filter:blur(30px) saturate(195%) brightness(1.08)!important;
+    radial-gradient(ellipse at 18% -35%,rgba(255,255,255,.30),transparent 48%),
+    radial-gradient(ellipse at 88% 120%,rgba(139,126,255,.23),transparent 56%),
+    linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 42%,rgba(177,156,255,.12)),
+    rgba(13,14,29,.52)!important;
+  border:1px solid rgba(242,235,255,.42)!important;
+  -webkit-backdrop-filter:blur(38px) saturate(220%) brightness(1.18)!important;
+  backdrop-filter:blur(38px) saturate(220%) brightness(1.18)!important;
   box-shadow:
-    inset 0 1.25px 0 rgba(255,255,255,.27),
-    inset 0 -1px 0 rgba(255,255,255,.035),
-    inset 0 0 24px rgba(255,255,255,.035),
-    0 16px 42px rgba(0,0,0,.38),
-    0 3px 10px rgba(0,0,0,.16)!important;
+    inset 0 1.5px 0 rgba(255,255,255,.48),
+    inset 0 -1px 0 rgba(255,255,255,.10),
+    inset 0 0 26px rgba(255,255,255,.075),
+    0 18px 48px rgba(0,0,0,.48),
+    0 3px 12px rgba(0,0,0,.22)!important;
 }
 #nav.glass-nav:before{
-  content:"";position:absolute;z-index:4;pointer-events:none;
-  left:9%;right:9%;top:1px;height:1px;border-radius:99px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.52),transparent);
+  content:"";position:absolute;z-index:5;pointer-events:none;
+  left:7%;right:7%;top:1px;height:1.5px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.9) 24%,rgba(255,255,255,.48) 72%,transparent);
 }
+#nav.glass-nav:after{
+  content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:1;
+  background:linear-gradient(155deg,rgba(255,255,255,.11),transparent 31%,transparent 68%,rgba(174,150,255,.08));
+}
+#nav.glass-nav>.row{z-index:3!important}
 #nav.glass-nav>.bubble{
+  z-index:2!important;
   background:
-    linear-gradient(180deg,rgba(255,255,255,.23),rgba(255,255,255,.075) 52%,rgba(165,145,255,.10))!important;
-  border:1px solid rgba(255,255,255,.32)!important;
+    radial-gradient(ellipse at 50% -10%,rgba(255,255,255,.48),transparent 70%),
+    linear-gradient(155deg,rgba(255,255,255,.28),rgba(255,255,255,.10) 48%,rgba(164,143,255,.22))!important;
+  border:1px solid rgba(255,255,255,.58)!important;
   box-shadow:
-    inset 0 1px 1px rgba(255,255,255,.42),
-    inset 0 -9px 16px rgba(7,7,18,.12),
-    0 4px 15px rgba(0,0,0,.18)!important;
+    inset 0 1.5px 0 rgba(255,255,255,.72),
+    inset 0 -8px 15px rgba(16,13,37,.16),
+    0 4px 17px rgba(0,0,0,.22),
+    0 0 18px rgba(174,150,255,.13)!important;
 }
 #nav.glass-nav>.bubble:before{
-  content:"";position:absolute;inset:1px 7px auto;height:46%;
+  content:"";position:absolute;left:9%;right:9%;top:1px;height:44%;
   border-radius:999px 999px 55% 55%;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.045) 76%,transparent);
+  background:linear-gradient(180deg,rgba(255,255,255,.50),rgba(255,255,255,.08) 75%,transparent);
 }
+#nav.glass-nav .tab.active{color:#fff!important;text-shadow:0 1px 9px rgba(255,255,255,.32)}
 #nav.glass-nav .plus-btn{
   position:relative;overflow:hidden;
-  background:linear-gradient(150deg,rgba(211,190,255,.96),rgba(143,119,224,.88) 58%,rgba(107,93,184,.94))!important;
-  border:1px solid rgba(255,255,255,.48)!important;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.68),inset 0 -2px 5px rgba(44,31,93,.20),0 5px 16px rgba(124,99,205,.32)!important;
+  background:linear-gradient(145deg,#e4d5ff 0%,#b59bff 46%,#829eff 100%)!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.82),inset 0 -3px 7px rgba(57,39,111,.22),0 5px 19px rgba(148,123,255,.48)!important;
 }
 #nav.glass-nav .plus-btn:after{
-  content:"";position:absolute;inset:1px 3px 48%;border-radius:999px 999px 45% 45%;
-  background:linear-gradient(180deg,rgba(255,255,255,.34),transparent);pointer-events:none;
+  content:"";position:absolute;inset:1px 3px 43%;border-radius:999px 999px 45% 45%;
+  background:linear-gradient(180deg,rgba(255,255,255,.58),transparent);pointer-events:none;
 }
 .dct-memory-add,.dct-review-save,.dct-memory-save,.dct-review-action,
 .dct-budget-switch button.active,.gc-focus-copy{
-  border:1px solid rgba(231,220,255,.34)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(30,20,55,.10),0 5px 16px rgba(0,0,0,.16)!important;
-  -webkit-backdrop-filter:blur(16px) saturate(165%);
-  backdrop-filter:blur(16px) saturate(165%);
+  border:1px solid rgba(242,233,255,.46)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.56),inset 0 -1px 0 rgba(30,20,55,.14),0 7px 20px rgba(0,0,0,.22)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(185%);
+  backdrop-filter:blur(20px) saturate(185%);
 }
 .dct-hub-panel,.dct-memory-sheet,.dct-review-sheet,.gc-focus-panel{
-  border-color:rgba(225,216,255,.22)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 70px rgba(0,0,0,.48)!important;
-  -webkit-backdrop-filter:blur(28px) saturate(175%);
-  backdrop-filter:blur(28px) saturate(175%);
+  border-color:rgba(235,226,255,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 26px 72px rgba(0,0,0,.52)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(190%);
+  backdrop-filter:blur(32px) saturate(190%);
 }
 @media(prefers-reduced-motion:reduce){
   #nav.glass-nav .row>.tab,.dct-memory-add,.dct-review-save,.dct-memory-save{transition:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  #nav.glass-nav{background:rgba(20,21,34,.94)!important}
-  html body header.app-header.fixed.top-0{background:rgba(10,10,20,.94)!important}
+  #nav.glass-nav{background:rgba(22,22,42,.96)!important}
+  html body header.app-header.fixed.top-0{background:rgba(10,10,20,.96)!important}
 }
 </style>
 
