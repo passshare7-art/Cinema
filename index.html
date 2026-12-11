@@ -1513,14 +1513,25 @@ function push(m){if(!sb||!uid)return;sb.from('movies').upsert({id:m.id,user_id:u
 function cdel(id){if(!sb||!uid)return Promise.resolve({ok:false,error:new Error('Cloud account is not ready')});var owner=uid;return sb.from('movies').delete().eq('id',id).eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Delete not synced: '+r.error.message);return{ok:false,error:r.error}}var key='mt_movies_v3_'+owner+'_cloud_deleted_'+owner,removed={};try{removed=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}removed[String(id)]=1;try{localStorage.setItem(key,JSON.stringify(removed))}catch(e){}return{ok:true}}).catch(function(e){setSync('⚠️ Delete not synced: '+(e.message||e));return{ok:false,error:e}})}
 function pull(){setSync('Syncing…');var owner=uid,removed={},seedRemoved={};try{removed=JSON.parse(localStorage.getItem(KEY+'_cloud_deleted_'+owner)||'{}')}catch(e){}try{seedRemoved=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(e){}for(var restoredSeedIndex=1;restoredSeedIndex<=55;restoredSeedIndex++){delete removed[String(202600000000+restoredSeedIndex)]}try{localStorage.setItem(KEY+'_cloud_deleted_'+owner,JSON.stringify(removed))}catch(e){}sb.from('movies').select('id,data').eq('user_id',owner).then(function(r){if(r.error){setSync('⚠️ Sync failed: '+r.error.message);return}if(uid!==owner)return;var cl=r.data.map(function(x){var d=x.data||{};d.id=x.id;return d}).filter(function(m){return !!m&&!gone[m.id]&&!removed[String(m.id)]&&!seedRemoved[String(m.id)]}),ids={};cl.forEach(function(m){ids[m.id]=1});var loc=movies.filter(function(m){return!ids[m.id]&&!gone[m.id]&&!removed[String(m.id)]&&!seedRemoved[String(m.id)]});loc.forEach(push);movies=cl.concat(loc);sv();render();setSync('☁️ Synced · '+mail)})}
 var sbInitPromise=null;
+var dctAuthStorageKey='sb-gjkofwebsbfvlmsrtelm-auth-token',dctSigningOut=false;
 function dctIsMissingSession(error){return !!error&&(error.name==='AuthSessionMissingError'||error.code==='session_not_found'||error.code==='session_missing'||/^Auth session missing!?$/i.test(error.message||''))}
-async function dctEndDeviceSession(client){
- var result=await client.auth.signOut({scope:'local'});
- if(result.error&&!dctIsMissingSession(result.error))throw result.error;
- var check=await client.auth.getSession();
- if(check.error&&!dctIsMissingSession(check.error))throw check.error;
- if(check.data&&check.data.session)throw new Error('Session is still active. Please retry.');
- if(!check.data&&!dctIsMissingSession(check.error))throw new Error('Unable to confirm session status.');
+function dctRemoveAuthStorage(storage){var keys=[dctAuthStorageKey,dctAuthStorageKey+'-code-verifier',dctAuthStorageKey+'-user'];keys.forEach(function(key){storage.removeItem(key)});if(keys.some(function(key){return storage.getItem(key)!==null}))throw new Error('Could not clear authentication storage.');}
+async function dctEndDeviceSession(client,storage){
+ dctSigningOut=true;
+ try{
+  // Stop refresh before attempting logout so a stale token cannot be restored during cleanup.
+  await client.auth.stopAutoRefresh();
+  var result,remoteError;
+  try{result=await client.auth.signOut({scope:'local'});remoteError=result&&result.error}catch(e){remoteError=e}
+  // Explicit logout is local even if a remote session was already missing.
+  // Do not touch movie, ratings, budget, gift card or scrapbook storage.
+  dctRemoveAuthStorage(storage);
+  var check=await client.auth.getSession();
+  if(check.data&&check.data.session)throw new Error('Authentication storage still contains a session.');
+  if(check.error&&!dctIsMissingSession(check.error))throw check.error;
+  if(!check.data&&!dctIsMissingSession(check.error))throw new Error('Could not confirm local session removal.');
+  return {remoteConfirmed:!remoteError};
+ }catch(e){dctSigningOut=false;try{await client.auth.startAutoRefresh()}catch(_){}throw e}
 }
 function dctAccountScope(u){var next=u?u.id:null;if(uid===next)return;if(uid!==null){document.querySelectorAll('.mod, .dct-sb-overlay').forEach(function(el){el.remove()});view='home';}uid=next;mail=u&&u.email||'';KEY='mt_movies_v3_'+(next||'guest');gone={};movies=[];if(typeof gcCards!=='undefined'){gcCards=[];gcRevealed={};gcEditingId=null;gcFormOpen=false}ld();render();}
 async function dctMigrateLegacy(owner){
@@ -1544,7 +1555,7 @@ async function dctMigrateLegacy(owner){
     localStorage.setItem(key,JSON.stringify(movies));localStorage.setItem(done,'1');render();
   }catch(e){toast('Original device backup retained; migration could not complete',1)}
 }
-function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key);sb.auth.onAuthStateChange(function(event,se){var u=se&&se.user?se.user:null;setTimeout(function(){var previous=uid;try{dctAccountScope(u)}catch(e){console.error('DCT account view refresh',e)}if(u&&previous!==u.id)setTimeout(async function(){if(uid!==u.id)return;await dctMigrateLegacy(u.id);if(uid===u.id)pull()},0);if(!u)setSync('Saved on this device (not signed in)');if(event==='PASSWORD_RECOVERY'&&window.dctRecoveryDialog)window.dctRecoveryDialog()},0);});return sb})}
+function mk(c){return import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm').catch(function(){return import('https://esm.sh/@supabase/supabase-js@2.45.4')}).then(function(m){sbUrl=c.url;sb=m.createClient(c.url,c.key,{auth:{storageKey:dctAuthStorageKey,storage:{getItem:function(key){return localStorage.getItem(key)},setItem:function(key,value){if(!dctSigningOut)localStorage.setItem(key,value)},removeItem:function(key){localStorage.removeItem(key)}}}});sb.auth.onAuthStateChange(function(event,se){var u=se&&se.user?se.user:null;setTimeout(function(){if(dctSigningOut)return;var previous=uid;try{dctAccountScope(u)}catch(e){console.error('DCT account view refresh',e)}if(u&&previous!==u.id)setTimeout(async function(){if(uid!==u.id)return;await dctMigrateLegacy(u.id);if(uid===u.id)pull()},0);if(!u)setSync('Saved on this device (not signed in)');if(event==='PASSWORD_RECOVERY'&&window.dctRecoveryDialog)window.dctRecoveryDialog()},0);});return sb})}
 var SB_URL='https://gjkofwebsbfvlmsrtelm.supabase.co';var SB_KEY='sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd';function sbInit(){if(sb)return Promise.resolve(sb);if(!sbInitPromise)sbInitPromise=mk({url:SB_URL,key:SB_KEY}).catch(function(e){sbInitPromise=null;setSync('Cloud unavailable — retry sign-in');throw e});return sbInitPromise}
 function pz(m,l){var b=m.img?'background-image:url('+m.img+')':(function(){var a=hs(m.title.toLowerCase())%360;return'background:linear-gradient(160deg,'+(m.c1||'hsl('+a+',70%,42%)')+','+(m.c2||'hsl('+((a+60)%360)+',65%,14%)')+')'})();
 return'<div class="pz '+(l?'l':'')+'" style="'+b+'">'+(m.img?'':'<span>'+(m.em||EM[hs(m.title.toLowerCase())%EM.length])+'</span>')+'</div>'}
@@ -2057,7 +2068,7 @@ $('#st').onclick=function(){
   q('#tab-account').className=tab==='account'?'btn':'btn g';
   q('#tab-tmdb').className=tab==='tmdb'?'btn':'btn g';
   if(tab==='account'){
-   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div>';q('#so').onclick=async function(){var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();await dctEndDeviceSession(client);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');toast('Signed out successfully');if(!document.getElementById('account-panel'))document.getElementById('st').click()}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
+   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div>';q('#so').onclick=async function(){var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
 else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftcards')gcShow();toast('Signed in')});}
    return;
   }
