@@ -1,0 +1,22 @@
+/* Liquid Cinema account UI – isolated to the account panel and recovery modal */
+#account-panel,.dct-recovery-modal .sheet{color:#f6f4ff;font-family:inherit}
+.dct-auth-brand{position:relative;text-align:center;padding:25px 8px 20px;isolation:isolate}
+.dct-auth-brand::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 22%,#a78bfa26,transparent 70%);pointer-events:none}
+.dct-auth-emblem{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 20px;border-radius:22px;background:linear-gradient(145deg,#f0eaff48,#8b5cf65c 45%,#1b163a88);border:1px solid #dfd4ff66;box-shadow:inset 0 2px 3px #ffffff44,0 12px 32px #5f44c933;color:white;font-size:25px;font-weight:800;letter-spacing:-2px}
+.dct-auth-brand small{display:block;color:#c9baff;font-size:10px;letter-spacing:2px;font-weight:700}
+.dct-auth-brand h2{font-size:clamp(24px,6vw,32px);font-weight:700;line-height:1.15;letter-spacing:-1px;margin:12px 0 7px;color:#f8f7ff;text-transform:none}
+.dct-auth-brand p,.dct-auth-foot{color:#b7b2c8;font-size:13px;line-height:1.5;margin:0}
+.dct-auth-form{display:grid;gap:9px}
+.dct-auth-form label{font-size:12px;letter-spacing:.2px;text-transform:none;color:#d6d1e7;margin:3px 0 0}
+.dct-auth-form input:not([type=checkbox]){width:100%;min-height:52px;background:#ffffff0b!important;border:1px solid #ffffff22!important;border-radius:15px!important;color:#f8f7ff!important;padding:12px 14px;font-size:16px;outline:none;box-sizing:border-box}
+.dct-auth-form input:focus{border-color:#a78bfa!important;box-shadow:0 0 0 3px #a78bfa20}
+.dct-auth-check{display:flex;align-items:center;gap:8px;min-height:32px}
+.dct-auth-check input{width:16px!important;height:16px!important;accent-color:#b49aff}
+.dct-auth-primary{min-height:52px!important;border-radius:17px!important;margin:8px 0 0!important;background:linear-gradient(135deg,#d0bbff,#a491ff 55%,#85a9ff)!important;color:#15102d!important;font-size:15px!important;font-weight:700!important;border:1px solid #ffffff66!important;box-shadow:inset 0 1px 0 #fff8,0 8px 22px #8b5cf629!important}
+.dct-auth-primary:disabled{opacity:.55}
+.dct-auth-status{min-height:18px;font-size:12px;line-height:1.5;color:#dfd3ff;overflow-wrap:anywhere;margin:0}
+.dct-auth-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 22px}
+.dct-auth-links button{background:none;border:none;color:#c3b2ff;min-height:44px;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+.dct-auth-foot{text-align:center;font-size:11px;letter-spacing:.4px}
+.dct-recovery-modal{z-index:10000!important}
+@media(prefers-reduced-motion:reduce){.dct-auth-primary{transition:none!important}}
