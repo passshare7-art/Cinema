@@ -4164,6 +4164,90 @@ function dctMemoriesBind(){
 </script>
 
 <script src="memories.js?v=4"></script>
+
+<style id="dct-liquid-glass-pass-v1">
+/* DCT Cinema — restrained Liquid Glass pass.
+   Visual-only: no navigation handlers, movie data, storage, or feature logic changed. */
+:root{
+  --dct-glass-edge:rgba(226,220,255,.22);
+  --dct-glass-top:rgba(255,255,255,.17);
+  --dct-glass-base:rgba(18,19,31,.58);
+  --dct-glass-tint:rgba(169,145,255,.12);
+}
+html body header.app-header.fixed.top-0{
+  background:
+    linear-gradient(112deg,rgba(255,255,255,.075),transparent 36%,rgba(168,150,255,.045)),
+    rgba(10,10,20,.34)!important;
+  border-bottom:1px solid rgba(255,255,255,.075)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(185%) contrast(1.04)!important;
+  backdrop-filter:blur(24px) saturate(185%) contrast(1.04)!important;
+  box-shadow:0 8px 26px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.10)!important;
+}
+#nav.glass-nav{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.018) 48%,rgba(160,145,255,.055)),
+    rgba(17,18,29,.56)!important;
+  border:1px solid var(--dct-glass-edge)!important;
+  -webkit-backdrop-filter:blur(30px) saturate(195%) brightness(1.08)!important;
+  backdrop-filter:blur(30px) saturate(195%) brightness(1.08)!important;
+  box-shadow:
+    inset 0 1.25px 0 rgba(255,255,255,.27),
+    inset 0 -1px 0 rgba(255,255,255,.035),
+    inset 0 0 24px rgba(255,255,255,.035),
+    0 16px 42px rgba(0,0,0,.38),
+    0 3px 10px rgba(0,0,0,.16)!important;
+}
+#nav.glass-nav:before{
+  content:"";position:absolute;z-index:4;pointer-events:none;
+  left:9%;right:9%;top:1px;height:1px;border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.52),transparent);
+}
+#nav.glass-nav>.bubble{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.23),rgba(255,255,255,.075) 52%,rgba(165,145,255,.10))!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.42),
+    inset 0 -9px 16px rgba(7,7,18,.12),
+    0 4px 15px rgba(0,0,0,.18)!important;
+}
+#nav.glass-nav>.bubble:before{
+  content:"";position:absolute;inset:1px 7px auto;height:46%;
+  border-radius:999px 999px 55% 55%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.045) 76%,transparent);
+}
+#nav.glass-nav .plus-btn{
+  position:relative;overflow:hidden;
+  background:linear-gradient(150deg,rgba(211,190,255,.96),rgba(143,119,224,.88) 58%,rgba(107,93,184,.94))!important;
+  border:1px solid rgba(255,255,255,.48)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.68),inset 0 -2px 5px rgba(44,31,93,.20),0 5px 16px rgba(124,99,205,.32)!important;
+}
+#nav.glass-nav .plus-btn:after{
+  content:"";position:absolute;inset:1px 3px 48%;border-radius:999px 999px 45% 45%;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),transparent);pointer-events:none;
+}
+.dct-memory-add,.dct-review-save,.dct-memory-save,.dct-review-action,
+.dct-budget-switch button.active,.gc-focus-copy{
+  border:1px solid rgba(231,220,255,.34)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(30,20,55,.10),0 5px 16px rgba(0,0,0,.16)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(165%);
+  backdrop-filter:blur(16px) saturate(165%);
+}
+.dct-hub-panel,.dct-memory-sheet,.dct-review-sheet,.gc-focus-panel{
+  border-color:rgba(225,216,255,.22)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 24px 70px rgba(0,0,0,.48)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(175%);
+  backdrop-filter:blur(28px) saturate(175%);
+}
+@media(prefers-reduced-motion:reduce){
+  #nav.glass-nav .row>.tab,.dct-memory-add,.dct-review-save,.dct-memory-save{transition:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #nav.glass-nav{background:rgba(20,21,34,.94)!important}
+  html body header.app-header.fixed.top-0{background:rgba(10,10,20,.94)!important}
+}
+</style>
+
 </body></html>
 
 
