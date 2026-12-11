@@ -1456,6 +1456,40 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 <link rel="stylesheet" href="calendar.css?v=2"><link rel="stylesheet" href="movie-alerts.css?v=1">
 
 
+
+<style id="dct-lovable-add-screening-flow">
+.dct-add-choice-modal{position:fixed;inset:0;z-index:10050;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(4,7,16,.76);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+.dct-choice-sheet{box-sizing:border-box;width:100%;max-width:560px;padding:12px 20px calc(24px + env(safe-area-inset-bottom,0px));border:1px solid rgba(235,188,135,.25);border-bottom:0;border-radius:34px 34px 0 0;background:radial-gradient(ellipse at 90% 0%,rgba(155,94,48,.18),transparent 45%),linear-gradient(155deg,rgba(45,30,25,.985),rgba(30,20,18,.99) 60%,rgba(23,17,17,.995));box-shadow:0 -22px 70px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,235,210,.16);color:#f8eee5;display:flex;flex-direction:column;gap:14px}
+.dct-choice-grabber{width:44px;height:4px;border-radius:99px;background:rgba(255,255,255,.25);margin:0 auto 8px}
+.dct-choice-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}
+.dct-choice-head h2{margin:0;color:#fff4e9;font-family:Georgia,'Times New Roman',serif;font-size:29px;font-weight:400;letter-spacing:-.7px}
+.dct-choice-head p{margin:7px 0 0;color:rgba(255,238,222,.62);font-size:14px}
+.dct-choice-close{flex:none;width:54px;height:54px;border:0;border-radius:50%;background:rgba(255,255,255,.09);color:#f8eee5;display:grid;place-items:center}
+.dct-choice-close .material-symbols-outlined{font-size:27px}
+.dct-choice-scan,.dct-choice-manual{box-sizing:border-box;width:100%;min-height:116px;border-radius:29px;padding:20px 22px;display:flex;align-items:center;gap:20px;text-align:left;transition:transform .16s ease,filter .16s ease}
+.dct-choice-scan:active,.dct-choice-manual:active{transform:scale(.985)}
+.dct-choice-scan{border:1px solid rgba(255,213,153,.75);background:linear-gradient(135deg,#ffc15d,#f5a83f);color:#24170d;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 28px rgba(229,143,47,.16)}
+.dct-choice-manual{border:1px solid rgba(228,168,99,.28);background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:#f8eee5}
+.dct-choice-scan>.material-symbols-outlined,.dct-choice-manual>.material-symbols-outlined{font-size:42px;flex:none}
+.dct-choice-manual>.material-symbols-outlined{color:#f6b34f}
+.dct-choice-scan span:last-child,.dct-choice-manual span:last-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dct-choice-scan b,.dct-choice-manual b{font-size:17px;font-weight:850;letter-spacing:.35px}
+.dct-choice-scan small,.dct-choice-manual small{font-size:14px;line-height:1.45;font-weight:450;opacity:.78}
+@media(min-width:600px){.dct-add-choice-modal{align-items:center;padding:20px}.dct-choice-sheet{border-bottom:1px solid rgba(235,188,135,.25);border-radius:30px;max-width:480px}}
+@media(max-width:380px){.dct-choice-sheet{padding-left:15px;padding-right:15px}.dct-choice-scan,.dct-choice-manual{min-height:104px;padding:17px;border-radius:25px;gap:15px}.dct-choice-scan b,.dct-choice-manual b{font-size:15px}.dct-choice-scan small,.dct-choice-manual small{font-size:12px}}
+/* Match the reference's warm smoked-glass screening sheet while retaining the existing DCT form and scanner logic. */
+.movie-form-modal{background:rgba(5,7,14,.78)!important;-webkit-backdrop-filter:blur(20px) saturate(135%)!important;backdrop-filter:blur(20px) saturate(135%)!important}
+.movie-form-modal>.cinema-sheet{background:radial-gradient(ellipse at 92% 8%,rgba(151,88,45,.19),transparent 43%),linear-gradient(155deg,rgba(45,30,25,.985),rgba(34,23,20,.99) 58%,rgba(25,18,17,.995))!important;border-color:rgba(234,187,143,.24)!important;box-shadow:0 -20px 65px #000b,inset 0 1px 0 rgba(255,230,205,.16)!important}
+.movie-form-modal .cm-head-title h2{font-family:Georgia,'Times New Roman',serif!important;font-size:29px!important;font-weight:400!important;letter-spacing:-.6px!important;color:#fff4e9!important}
+.movie-form-modal .cm-head-title>div>p{color:#d8bda5!important}
+.movie-form-modal .cm-head-title>div>span{color:rgba(255,238,222,.58)!important}
+.movie-form-modal .cm-close{background:rgba(255,255,255,.09)!important;color:#f8eee5!important}
+.movie-form-modal .cm-label,.movie-form-modal .cm-section-heading b{color:rgba(255,240,225,.78)!important}
+.movie-form-modal .cm-title-input,.movie-form-modal .cm-venue-wrap,.movie-form-modal .cm-date-wrap,.movie-form-modal .cm-money-input,.movie-form-modal .cm-control{background:rgba(255,255,255,.055)!important;border-color:rgba(238,207,180,.18)!important;box-shadow:inset 0 1px 0 rgba(255,235,215,.08)!important}
+.movie-form-modal .cm-submit{background:#fff!important;color:#171313!important;border-radius:999px!important;min-height:58px!important;font-size:16px!important}
+@media(max-width:380px){.movie-form-modal>.cinema-sheet{padding-left:14px!important;padding-right:14px!important}}
+</style>
+
 </head>
 <body class="bg-surface text-on-surface font-body-md min-h-screen">
 
@@ -1792,7 +1826,7 @@ var browse=$('#main [data-browse-all]');if(browse)browse.onclick=function(){view
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.addEventListener('tabchange',function(e){
  var tab=e.detail;
- if(tab==='add'){form();return}
+ if(tab==='add'){startAddScreening();return}
  if(tab==='giftcards'){view='giftcards';var activeModal=document.querySelector('.mod');if(activeModal)activeModal.remove();render();gcShow();window.scrollTo(0,0);return}
  if(tab==='home')view='home';
  else if(tab==='masterpiece')view='masterpiece';
@@ -1841,6 +1875,19 @@ if(b.dataset.e)form(m);
 else if(b.dataset.mp!==undefined){m.masterpiece=!m.masterpiece;sv();push(m);render();toast(m.masterpiece?'Added to Masterpieces ✦':'Removed from Masterpieces')}
 else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;if(m.releaseEntry){var rm={};try{rm=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(x){}rm[id]=1;localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(rm))}movies=movies.filter(function(x){return String(x.id)!==id});sv();cdel(id);render()}
 };
+
+function startAddScreening(){
+ var old=document.querySelector('.dct-add-choice-modal');if(old)old.remove();
+ var layer=document.createElement('div');layer.className='mod dct-add-choice-modal';
+ layer.innerHTML='<section class="dct-choice-sheet" role="dialog" aria-modal="true" aria-labelledby="dct-choice-title"><div class="dct-choice-grabber"></div><header class="dct-choice-head"><div><h2 id="dct-choice-title">Add a screening</h2><p>Log a theatrical viewing to your diary.</p></div><button type="button" class="dct-choice-close" aria-label="Close"><span class="material-symbols-outlined">close</span></button></header><button type="button" class="dct-choice-scan"><span class="material-symbols-outlined">document_scanner</span><span><b>SCAN CINEMA TICKET</b><small>BookMyShow, PVR INOX, Cinepolis and more</small></span></button><button type="button" class="dct-choice-manual"><span class="material-symbols-outlined">edit</span><span><b>ADD MANUALLY</b><small>Type in every detail yourself</small></span></button></section>';
+ document.body.appendChild(layer);
+ function close(){layer.remove()}
+ layer.querySelector('.dct-choice-close').onclick=close;
+ layer.addEventListener('click',function(e){if(e.target===layer)close()});
+ layer.querySelector('.dct-choice-manual').onclick=function(){close();form()};
+ layer.querySelector('.dct-choice-scan').onclick=function(){close();form();var input=document.getElementById('dct-ticket-file');if(input)input.click()};
+}
+
 function form(v){
 var img=v?v.img||null:null,md=document.createElement('div'),cin=[],seenCinema={};
 movies.forEach(function(m){if(m.cin&&!seenCinema[m.cin]){seenCinema[m.cin]=1;cin.push(m.cin)}});
@@ -1852,7 +1899,7 @@ md.innerHTML=`
     <div class="cm-head-row">
       <div class="cm-head-title">
         <div class="cm-icon"><span class="material-symbols-outlined">confirmation_number</span></div>
-        <div><p>DCT CINEMA · REPERTORY DESK</p><h2>${v?'Edit Screening':'Add Movie Manually'}</h2><span>Preserve every screening. One frame at a time.</span></div>
+        <div><p>DCT CINEMA · REPERTORY DESK</p><h2>${v?'Edit Screening':'Add a screening'}</h2><span>Preserve every screening. One frame at a time.</span></div>
       </div>
       <button type="button" id="x" aria-label="Close" class="cm-close"><span class="material-symbols-outlined">close</span></button>
     </div>
@@ -1938,7 +1985,7 @@ md.innerHTML=`
     <div class="cm-economics-values"><small>Saved <b id="fs">₹0</b></small><strong>Paid <b id="fa">₹0</b></strong></div>
   </section>
   <div class="err cm-error" id="er"></div>
-  <button type="submit" class="cm-submit"><span class="material-symbols-outlined">confirmation_number</span><span>${v?'Save Changes':'Log & Add Movie'}</span><span class="material-symbols-outlined">arrow_forward</span></button>
+  <button type="submit" class="cm-submit"><span class="material-symbols-outlined">confirmation_number</span><span>${v?'Save Changes':'Save screening'}</span><span class="material-symbols-outlined">arrow_forward</span></button>
   <p class="cm-private"><span class="material-symbols-outlined">lock</span> Saved privately to your DCT Cinema diary</p>
 
 </form>`;
