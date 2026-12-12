@@ -11,8 +11,8 @@ android {
         applicationId 'com.dctcinema'
         minSdk 23
         targetSdk 35
-        versionCode 9
-        versionName '1.8'
+        versionCode 10
+        versionName '1.9'
     }
 
     signingConfigs {
@@ -42,5 +42,6 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core-splashscreen:1.0.1'
 }

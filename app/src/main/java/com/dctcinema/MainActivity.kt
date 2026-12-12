@@ -33,6 +33,7 @@ import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private var vaultBiometrics: VaultBiometrics? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val fileRequest = 1001
     private val siteUrl = "https://passshare7-art.github.io/Cinema/"
@@ -304,6 +305,7 @@ class MainActivity : Activity() {
         webView.settings.javaScriptCanOpenWindowsAutomatically = true
         webView.settings.setSupportMultipleWindows(false)
         webView.addJavascriptInterface(DctAlertBridge(), "DCTAlerts")
+        vaultBiometrics = VaultBiometrics(this, webView).also { it.install() }
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -364,6 +366,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        vaultBiometrics?.cancel()
         mainHandler.removeCallbacksAndMessages(null)
         if (updateReceiverRegistered) {
             try { unregisterReceiver(downloadReceiver) } catch (_: Exception) {}

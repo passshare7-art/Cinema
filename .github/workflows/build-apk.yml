@@ -70,12 +70,12 @@ jobs:
       - name: Publish GitHub release for in-app updater
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v9
-          name: DCT Cinema 1.8
+          tag_name: v10
+          name: DCT Cinema 1.9
           body: |
-            DCT Cinema version 1.8 (Android version code 9).
-            Adds per-movie India theatrical release reminders with Android notifications.
-            Removes only the Android startup splash logo; preserves the DCT Cinema clapperboard intro.
+            DCT Cinema version 1.9 (Android version code 10).
+            Optional biometric gift card vault unlocking using Android Keystore on compatible Android 11+ devices.
+            Existing vault passwords and recovery codes remain valid.
             Install over your existing app; do not uninstall first.
           files: app/build/outputs/apk/release/app-release.apk
           draft: false
