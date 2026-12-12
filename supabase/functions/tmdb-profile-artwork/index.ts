@@ -7,6 +7,17 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const tmdbCache = new Map<string,{until:number,payload:unknown}>();
+async function cachedTmdbFetch(url:string,init?:RequestInit):Promise<Response>{
+ const parsed=new URL(url);parsed.searchParams.delete("api_key");
+ const cacheKey=parsed.toString();
+ const saved=tmdbCache.get(cacheKey);
+ if(saved && saved.until>Date.now())return new Response(JSON.stringify(saved.payload),{headers:{"Content-Type":"application/json"}});
+ const response=await fetch(url,{...init,signal:AbortSignal.timeout(12000)});
+ if(response.ok){try{const payload=await response.clone().json();if(tmdbCache.size>=128){const oldest=tmdbCache.keys().next().value;if(oldest!==undefined)tmdbCache.delete(oldest)}tmdbCache.set(cacheKey,{until:Date.now()+300000,payload});}catch(_){}}
+ return response;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -33,14 +44,21 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    if (settingsError) return json({ error: "Could not load your TMDB settings." }, 500);
-    if (!settings?.api_key) return json({ error: "Add your TMDB API Key in Account → TMDB first." }, 400);
+    if (settingsError) return json({ error: "Could not load TMDB settings." }, 500);
+    const personalKey = String(settings?.api_key || "").trim();
+    const sharedKey = String(Deno.env.get("TMDB_API_KEY") || "").trim();
+    const selectedKey = personalKey || sharedKey;
+    if (!selectedKey) return json({ error: "Movie services are not configured yet. Contact the app administrator or use a personal key in Advanced settings." }, 503);
+    const server = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {auth:{persistSession:false,autoRefreshToken:false}});
+    const quota = await server.rpc("dct_tmdb_allow", {p_user:userData.user.id,p_cost:1});
+    if (quota.error) return json({error:"Movie service temporarily unavailable."},503);
+    if (quota.data !== true) return json({error:"Too many movie requests. Please try again later."},429);
 
     const body = await req.json().catch(() => ({}));
     const movieId = Number(body.movie_id);
     if (!Number.isSafeInteger(movieId) || movieId < 1 || movieId > 2147483647) return json({error:"Choose a movie first."},400);
-    const params = new URLSearchParams({api_key:settings.api_key.trim(),append_to_response:"credits,images",include_image_language:"en,null",language:"en-US"});
-    const upstream = await fetch(`https://api.themoviedb.org/3/movie/${movieId}?${params.toString()}`,{signal:AbortSignal.timeout(12000)});
+    const params = new URLSearchParams({api_key:selectedKey,append_to_response:"credits,images",include_image_language:"en,null",language:"en-US"});
+    const upstream = await cachedTmdbFetch(`https://api.themoviedb.org/3/movie/${movieId}?${params.toString()}`,{signal:AbortSignal.timeout(12000)});
     const payload = await upstream.json().catch(()=>({}));
     if (!upstream.ok) return json({error:"TMDB artwork could not be loaded."});
     if (payload.adult) return json({error:"Artwork unavailable."});
