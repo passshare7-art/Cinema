@@ -2,6 +2,17 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DCT Cinema (TMDB)</title>
+<meta name="theme-color" content="#05070e">
+<script id="dct-appearance-init">
+(function(){
+ var key='dct_appearance_v1',root=document.documentElement;
+ function get(){try{return localStorage.getItem(key)==='amoled'?'amoled':'glass'}catch(e){return 'glass'}}
+ function apply(value){var theme=value==='amoled'?'amoled':'glass';root.setAttribute('data-dct-appearance',theme);var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='amoled'?'#000000':'#05070e';return theme}
+ window.dctGetAppearance=function(){return root.getAttribute('data-dct-appearance')==='amoled'?'amoled':'glass'};
+ window.dctSetAppearance=function(value){var theme=apply(value);try{localStorage.setItem(key,theme);return true}catch(e){return false}};
+ apply(get());
+})();
+</script>
 <style>
 :root{--bg:#0e0e10;--s1:#17171a;--s2:#222228;--bd:#ffffff14;--tx:#f2efe9;--mu:#8d8d96;--ac:#d9a441;--ok:#6fcf97;--bad:#ff6b6b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -2056,9 +2067,15 @@ panel.querySelectorAll('[data-gc-copy]').forEach(function(b){b.onclick=function(
  panel.querySelectorAll('[data-gc-edit]').forEach(function(b){b.onclick=function(){gcEditingId=b.dataset.gcEdit;var selected=gcCards.find(function(c){return c.id===gcEditingId});if(selected)gcProvider=selected.provider;gcFormOpen=true;gcPanelRender()}});
  panel.querySelectorAll('[data-gc-delete]').forEach(function(b){b.onclick=function(){var id=b.dataset.gcDelete;if(!confirm('Delete this gift card from your vault?'))return;sb.from('gift_cards').delete().eq('id',id).eq('user_id',uid).then(function(r){if(r.error)throw r.error;gcCards=gcCards.filter(function(c){return c.id!==id});delete gcRevealed[id+'_number'];delete gcRevealed[id+'_pin'];toast('Gift card deleted');gcPanelRender()}).catch(function(e){toast('Delete failed: '+(e.message||'Unknown error'),1)})}});
 }
+function dctAppearancePanel(panel){
+ panel.innerHTML='<div class="dct-appearance-heading"><h2>Appearance</h2><p>Choose how your cinema diary looks.</p></div><div class="dct-theme-options" role="group" aria-label="App appearance"><button type="button" class="dct-theme-option" data-appearance="glass"><span class="dct-theme-swatch dct-theme-glass"><i></i><i></i><i></i></span><span class="dct-theme-copy"><b>Liquid Glass</b><small>Original cinematic theme</small></span><span class="dct-theme-check" aria-hidden="true"></span></button><button type="button" class="dct-theme-option" data-appearance="amoled"><span class="dct-theme-swatch dct-theme-black"><i></i><i></i><i></i></span><span class="dct-theme-copy"><b>AMOLED Black</b><small>True black · #000000</small></span><span class="dct-theme-check" aria-hidden="true"></span></button></div><p class="dct-theme-note" role="status">Theme preference is saved on this device.</p>';
+ var buttons=panel.querySelectorAll('[data-appearance]');
+ function sync(){buttons.forEach(function(b){var selected=b.dataset.appearance===window.dctGetAppearance();b.setAttribute('aria-pressed',String(selected));b.querySelector('.dct-theme-check').textContent=selected?'✓':''})}
+ buttons.forEach(function(b){b.onclick=function(){var saved=window.dctSetAppearance(b.dataset.appearance);sync();panel.querySelector('.dct-theme-note').textContent=saved?'Theme saved on this device.':'Theme applied; device storage is unavailable.'}});sync();
+}
 $('#st').onclick=function(){
  var md=document.createElement('div');md.className='mod';
- md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">TMDB</button></div><div id="account-panel"></div></div>';
+ md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Account & Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">TMDB</button><button class="btn g" id="tab-appearance" style="flex:1;padding:10px 6px;font-size:12px">Appearance</button></div><div id="account-panel"></div></div>';
  document.body.appendChild(md);
  function q(x){return md.querySelector(x)}
  function err(t){var e=q('#se');if(e)e.textContent=t}
@@ -2067,6 +2084,8 @@ $('#st').onclick=function(){
  function showTab(tab){
   q('#tab-account').className=tab==='account'?'btn':'btn g';
   q('#tab-tmdb').className=tab==='tmdb'?'btn':'btn g';
+  q('#tab-appearance').className=tab==='appearance'?'btn':'btn g';
+  if(tab==='appearance'){dctAppearancePanel(q('#account-panel'));return;}
   if(tab==='account'){
    if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div>';q('#so').onclick=async function(){var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
 else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftcards')gcShow();toast('Signed in')});}
@@ -2089,7 +2108,7 @@ else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftca
    sbInit().then(function(client){return client.functions.invoke('tmdb-search',{body:{query:'The Matrix'}})}).then(function(r){if(r.error)throw r.error;if(r.data&&r.data.error)throw new Error(r.data.error);var n=(r.data&&r.data.results||[]).length;if(!n)throw new Error('TMDB responded, but no test results were returned.');q('#tmdb-status').textContent='Connected · TMDB search is working ✓';err('');toast('TMDB connected ✓')}).catch(function(e){err('TMDB test failed: '+(e.message||'Check your API key and try again.'))}).finally(function(){q('#test-tmdb').disabled=false});
   };
  }
- q('#tab-account').onclick=function(){showTab('account')};q('#tab-tmdb').onclick=function(){showTab('tmdb')};showTab('account');
+ q('#tab-account').onclick=function(){showTab('account')};q('#tab-tmdb').onclick=function(){showTab('tmdb')};q('#tab-appearance').onclick=function(){showTab('appearance')};showTab('account');
 };;$('#ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'dct-cinema',visits:movies},null,2)],{type:'application/json'}));a.download='dct-cinema-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#imb').onclick=function(){$('#im').click()};
 $('#im').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var j;try{j=JSON.parse(t)}catch(x){return toast('Not a valid backup file',1)}if(!j||!Array.isArray(j.visits))return toast('Not a DCT backup',1);var have={},n=0;function k(m){return[m.title,m.date,m.price,m.disc].join('|')}movies.forEach(function(m){have[k(m)]=1});
@@ -4205,7 +4224,32 @@ function dctMemoriesBind(){
 </script>
 
 <script src="memories.js?v=5"></script>
-<link rel="stylesheet" href="liquid-accounts.css?v=1"><script src="liquid-accounts.js?v=2"></script></body></html>
+<link rel="stylesheet" href="liquid-accounts.css?v=1"><script src="liquid-accounts.js?v=2"></script><style id="dct-appearance-theme">
+.dct-appearance-heading{padding:10px 2px 15px}.dct-appearance-heading h2{font-size:23px;font-weight:750;letter-spacing:-.65px;margin:0 0 5px;color:var(--tx,#fff)}.dct-appearance-heading p,.dct-theme-note{font-size:12px;color:#aeb4c8;margin:0;line-height:1.5}.dct-theme-options{display:grid;gap:10px}.dct-theme-option{display:flex;align-items:center;gap:12px;width:100%;padding:11px;border:1px solid #ffffff24;background:#ffffff08;border-radius:18px;text-align:left;color:#f7f5ff;min-height:78px}.dct-theme-option[aria-pressed=true]{border-color:#b49aff;background:#a78bfa10}.dct-theme-option:focus-visible{outline:2px solid #b49aff;outline-offset:3px}.dct-theme-swatch{width:57px;height:64px;flex:0 0 57px;display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #ffffff35;border-radius:13px;overflow:hidden}.dct-theme-glass{background:linear-gradient(145deg,#312347,#15283d 60%,#090c1b)}.dct-theme-black{background:#000}.dct-theme-swatch i{display:block;height:8px;background:#ffffff20;border:1px solid #ffffff15;border-radius:4px}.dct-theme-swatch i:first-child{width:65%;background:#ad92ee}.dct-theme-swatch i:nth-child(2){height:19px}.dct-theme-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.dct-theme-copy b{font-size:14px;font-weight:750}.dct-theme-copy small{font-size:11px;color:#b4b9ca}.dct-theme-check{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border:1px solid #ffffff42;border-radius:50%;font-size:13px}.dct-theme-option[aria-pressed=true] .dct-theme-check{background:#b9a1ff;color:#111;border-color:#b9a1ff}.dct-theme-note{margin:14px 3px 6px}
+html[data-dct-appearance="amoled"]{--bg:#000!important;--s1:#080808!important;--s2:#121212!important;--bd:#ffffff20!important;--tx:#f5f5f5!important;--mu:#aaa!important;--cinema-base:#000!important;--md-sys-color-surface:#000!important;--md-sys-color-surface-container:#080808!important;--md-sys-color-surface-container-lowest:#000!important;--md-sys-color-surface-container-low:#080808!important;--md-sys-color-surface-container-high:#111!important;--md-sys-color-surface-container-highest:#171717!important;background:#000!important;color-scheme:dark}
+html[data-dct-appearance="amoled"] body,html[data-dct-appearance="amoled"] body .app-main,html[data-dct-appearance="amoled"] body #main,html[data-dct-appearance="amoled"] body .home-swipe,html[data-dct-appearance="amoled"] body .home-swipe-page{background:#000!important;background-image:none!important}
+html[data-dct-appearance="amoled"] body::before,html[data-dct-appearance="amoled"] body::after{display:none!important;animation:none!important}
+html[data-dct-appearance="amoled"] body .app-header,html[data-dct-appearance="amoled"] body.dct-home-view .app-header{background:rgba(0,0,0,.82)!important;background-image:none!important;border-color:#ffffff16!important;box-shadow:none!important}
+html[data-dct-appearance="amoled"] body #nav.glass-nav{--bar-bg:rgba(12,12,12,.9);--bar-border:#ffffff30;background:rgba(12,12,12,.9)!important;border-color:#ffffff30!important;box-shadow:inset 0 1px 0 #ffffff1f!important}
+html[data-dct-appearance="amoled"] body #nav.glass-nav .bubble{background:linear-gradient(145deg,#ffffff24,#ffffff0d)!important;box-shadow:inset 0 1px 1px #ffffff40!important;border-color:#ffffff38!important}
+html[data-dct-appearance="amoled"] body #main>.home-swipe>.home-swipe-page>div>section:first-child,
+html[data-dct-appearance="amoled"] body #main>.home-swipe>.home-swipe-page>div>.grid.grid-cols-2>div,
+html[data-dct-appearance="amoled"] body #main>.home-swipe>.home-swipe-page>div>div:nth-child(3),
+html[data-dct-appearance="amoled"] body #main>.home-swipe>.home-swipe-page>div>div:nth-child(5)>article,
+html[data-dct-appearance="amoled"] body #main article[data-mp-card],
+html[data-dct-appearance="amoled"] body #main :is(.g-card,.g-empty,.mp-hero,.gc-stat,.gc-item,.gc-form,.gc-signin-card,.gc-company-tabs,.dct-budget-card,.dct-budget-total,.dct-spend-hero,.dct-spend-stat-grid article,.dct-spend-ticket,.dct-spend-cinema,.dct-spend-insight,.dct-review-hero,.dct-review-card,.dct-review-empty,.dct-review-insight,.dct-memory-hero,.dct-memory-stat,.dct-memory-featured,.dct-memory-card,.dct-memory-empty,.dct-sb-hero,.dct-sb-feature,.dct-sb-card,.dct-hub-placeholder,.cal-panel,.cal-release,.cal-next-card,.cal-empty-state,.cal-info-panel){background:#090909!important;background-image:none!important;box-shadow:inset 0 1px 0 #ffffff0b!important;border-color:#ffffff20!important}
+html[data-dct-appearance="amoled"] body #main :is(.bg-surface-container,.bg-surface-container-low,.bg-surface-container-high,.bg-surface-container-highest,.bg-surface-container-lowest){background-color:#090909!important}
+html[data-dct-appearance="amoled"] body #main>.home-swipe>.home-swipe-page>div>section:first-child>div:is(:first-child,:nth-child(2),:nth-child(3)),html[data-dct-appearance="amoled"] body .dct-review-orb{background:transparent!important;box-shadow:none!important;filter:none!important}
+html[data-dct-appearance="amoled"] body #main article[data-mp-card],html[data-dct-appearance="amoled"] body #main .mp-hero{border-color:#d6ad5d45!important}
+html[data-dct-appearance="amoled"] body :is(.mod .sheet,.movie-form-modal>.sheet,.movie-detail-panel,.dct-hub-panel,.dct-review-sheet,.dct-memory-sheet,.dct-sb-sheet,.dct-sb-dialog,.cal-detail-panel){background:#080808!important;background-image:none!important;box-shadow:0 10px 32px #000a!important;border-color:#ffffff25!important}
+html[data-dct-appearance="amoled"] body :is(.cm-block,.cm-ticket,.cm-rating-card,.cm-poster-card,.cm-art-tools,.dct-review-prompt,.dct-review-rating-row,.dct-hub-item){background:#111!important;background-image:none!important;border-color:#ffffff20!important}
+html[data-dct-appearance="amoled"] body :is(.mod,.movie-detail-overlay,.dct-review-overlay,.dct-memory-overlay,.dct-sb-overlay,.cal-detail-overlay){background-color:#000b!important}
+html[data-dct-appearance="amoled"] body :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){background-color:#101010!important;color:#f5f5f5!important}
+html[data-dct-appearance="amoled"] body :is(.month-control,.btn.g,.dct-theme-option){background:#101010!important;box-shadow:inset 0 1px 0 #ffffff12!important;border-color:#ffffff28!important}
+html[data-dct-appearance="amoled"] body .dct-theme-option[aria-pressed=true]{border-color:#b49aff!important;background:#14101c!important}
+html[data-dct-appearance="amoled"] body .dct-auth-brand::before{background:none!important}
+</style>
+</body></html>
 
 
 
