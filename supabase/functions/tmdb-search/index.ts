@@ -1,11 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const tmdbCache = new Map<string,{until:number,payload:unknown}>();
+async function cachedTmdbFetch(url:string,init?:RequestInit):Promise<Response>{
+ const parsed=new URL(url);parsed.searchParams.delete("api_key");
+ const cacheKey=parsed.toString();
+ const saved=tmdbCache.get(cacheKey);
+ if(saved && saved.until>Date.now())return new Response(JSON.stringify(saved.payload),{headers:{"Content-Type":"application/json"}});
+ const response=await fetch(url,{...init,signal:AbortSignal.timeout(12000)});
+ if(response.ok){try{const payload=await response.clone().json();if(tmdbCache.size>=128){const oldest=tmdbCache.keys().next().value;if(oldest!==undefined)tmdbCache.delete(oldest)}tmdbCache.set(cacheKey,{until:Date.now()+300000,payload});}catch(_){}}
+ return response;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -33,15 +44,22 @@ Deno.serve(async (req: Request) => {
       .eq("user_id", userData.user.id)
       .maybeSingle();
 
-    if (settingsError) return json({ error: "Could not load your TMDB settings." }, 500);
-    if (!settings?.api_key) return json({ error: "Add your TMDB API Key in Account → TMDB first." }, 400);
+    if (settingsError) return json({ error: "Could not load TMDB settings." }, 500);
+    const personalKey = String(settings?.api_key || "").trim();
+    const sharedKey = String(Deno.env.get("TMDB_API_KEY") || "").trim();
+    const selectedKey = personalKey || sharedKey;
+    if (!selectedKey) return json({ error: "Movie services are not configured yet. Contact the app administrator or use a personal key in Advanced settings." }, 503);
+    const server = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {auth:{persistSession:false,autoRefreshToken:false}});
+    const quota = await server.rpc("dct_tmdb_allow", {p_user:userData.user.id,p_cost:1});
+    if (quota.error) return json({error:"Movie service temporarily unavailable."},503);
+    if (quota.data !== true) return json({error:"Too many movie requests. Please try again later."},429);
 
     const body = await req.json().catch(() => ({}));
     const query = typeof body.query === "string" ? body.query.trim() : "";
     if (query.length < 2 || query.length > 100) return json({ results: [] });
 
     const params = new URLSearchParams({
-      api_key: settings.api_key.trim(),
+      api_key: selectedKey,
       query,
       include_adult: "false",
       language: "en-US",
@@ -51,10 +69,10 @@ Deno.serve(async (req: Request) => {
       params.set("primary_release_year", String(body.year));
     }
 
-    const upstream = await fetch(`https://api.themoviedb.org/3/search/movie?${params.toString()}`);
+    const upstream = await cachedTmdbFetch(`https://api.themoviedb.org/3/search/movie?${params.toString()}`);
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      const message = String(payload.status_message || "TMDB request failed.");
+      const message = "Movie provider request failed.";
       // Return an application-level error so the client can display TMDB's actual reason.
       return json({
         error: `TMDB API error (${upstream.status}): ${message}`,
