@@ -1708,7 +1708,7 @@ return '<div class="flex flex-col w-full pb-6 space-y-space-lg"><div class="rela
 (cinemas.length?'<div class="flex flex-col space-y-space-xs"><div class="flex items-center justify-between px-1"><span class="font-label-lg text-label-lg tracking-wider text-outline uppercase">Cinemas</span><span class="font-label-sm text-label-sm text-secondary">'+a.length+' Visits Total</span></div><div class="rounded-xl bg-surface-container/70 p-space-md shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex flex-col space-y-space-md">'+gBreakdown(cinemas,a.length)+'</div></div>':'')+
 (formats.length?'<div class="flex flex-col space-y-space-xs"><div class="flex items-center justify-between px-1"><span class="font-label-lg text-label-lg tracking-wider text-outline uppercase">Formats</span><span class="font-label-sm text-label-sm text-tertiary">Screening Mix</span></div><div class="rounded-xl bg-surface-container/70 p-space-md shadow-[0_8px_24px_rgba(0,0,0,0.4)] flex flex-col space-y-space-md">'+gBreakdown(formats,a.length)+'</div></div>':'')+
 (missing.length?'<button type="button" class="g-btn w-full" id="dg"><span class="material-symbols-outlined text-primary">auto_awesome</span>Detect genre for '+missing.length+' screening'+(missing.length===1?'':'s')+'</button>':'')+
-'<div class="grid grid-cols-2 gap-space-sm pt-2"><button type="button" class="flex items-center justify-center gap-space-xs py-3 px-4 rounded-xl bg-surface-container-high/80 text-on-surface font-title-md text-title-md" data-backup="export"><span class="material-symbols-outlined text-[18px] text-primary">cloud_upload</span>Export backup</button><button type="button" class="flex items-center justify-center gap-space-xs py-3 px-4 rounded-xl bg-surface-container-high/80 text-on-surface font-title-md text-title-md" data-backup="import"><span class="material-symbols-outlined text-[18px] text-secondary">cloud_download</span>Import backup</button></div>'
+''
 :'<div class="g-empty"><span class="material-symbols-outlined">query_stats</span><h2 class="font-title-lg text-title-lg text-on-surface">No insights yet</h2><p class="font-body-md text-body-md">Log screenings to see your cinema habits and spending breakdown.</p></div>')+'</div>';
 }
 
@@ -1826,7 +1826,7 @@ function dctBudgetPage(){
  '<div class="dct-spend-history-tools"><input id="dct-spend-search" type="search" placeholder="Search movie or cinema…" aria-label="Search ticket history"><select id="dct-spend-sort" aria-label="Sort ticket history"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="high">Highest paid</option><option value="low">Lowest paid</option></select></div>'+
  '<div id="dct-spend-history">'+(count?records.slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))}).map(function(m){var p=Number(m.price)||0,d=Number(m.disc)||0,poster=m.img||m.poster||m.poster_path||'';if(poster&&poster.charAt(0)==='/'&&poster.charAt(1)!=='/')poster='https://image.tmdb.org/t/p/w185'+poster;return '<article class="dct-budget-movie dct-spend-ticket" data-title="'+esc((m.title||'').toLowerCase())+'" data-cinema="'+esc((m.cin||'').toLowerCase())+'" data-date="'+esc(m.date)+'" data-paid="'+p+'"><div class="dct-spend-ticket-art">'+(poster?'<img src="'+esc(poster)+'" alt="'+esc(m.title||'Movie poster')+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="material-symbols-outlined">movie</span>')+'</div><div class="dct-budget-movie-copy"><b>'+esc(m.title||'Untitled movie')+'</b><small>'+esc(m.date)+(m.cin?' · '+esc(m.cin):'')+(m.fmt?' · '+esc(m.fmt):'')+'</small>'+(d>0?'<small class="dct-spend-saving">Saved '+inr(d)+'</small>':'')+'</div><div class="dct-budget-movie-cost"><b>'+inr(p)+'</b><small>PAID</small></div></article>'}).join(''):'<div class="dct-budget-empty"><span class="material-symbols-outlined">confirmation_number</span><b>No ticket expenses in this period</b><small>Your existing movie tickets will appear here automatically. Nothing needs to be re-entered.</small></div>')+'</div></div>'+
  (highest?'<div class="dct-spend-insight"><span class="material-symbols-outlined">auto_awesome</span><div><b>Your highest ticket spend</b><p>'+esc(highest.title||'Untitled movie')+' · '+inr(Number(highest.price)||0)+'</p></div></div>':'')+
- '<div class="dct-spend-actions"><button type="button" id="dct-spend-export"><span class="material-symbols-outlined">download</span> Export this report</button></div></section>';
+ '</section>';
  return html;
 }
 
@@ -1905,16 +1905,7 @@ if(view==='budget'){
  }
  if(search)search.oninput=filterSpendHistory;
  if(sort)sort.onchange=filterSpendHistory;
- var exportBtn=$('#dct-spend-export');
- if(exportBtn)exportBtn.onclick=function(){
-  var rows=movies.filter(function(m){return m&&!m.releaseEntry&&m.date&&(dctBudgetScope==='year'?String(m.date).slice(0,4)===budgetYear:String(m.date).slice(0,7)===period)});
-  function csv(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
-  var lines=[['Movie','Watch date','Cinema','Format','Original ticket value','Savings','Actual paid'].map(csv).join(',')];
-  rows.forEach(function(m){var paid=Number(m.price)||0,saved=Number(m.disc)||0;lines.push([m.title,m.date,m.cin,m.fmt,paid+saved,saved,paid].map(csv).join(','))});
-  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='DCT-Cinema-Spending-'+(dctBudgetScope==='year'?budgetYear:period)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
-  toast('Spending report exported');
- };
+ 
 }
 var monthCardClick=function(e){var card=e.target.closest('#main [data-month-select]');if(!card)return;period=card.dataset.monthSelect;view='home';render();window.scrollTo(0,0)};
 var mainForMonths=$('#main');if(mainForMonths){mainForMonths.addEventListener('click',monthCardClick);mainForMonths.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-month-select]')){e.preventDefault();monthCardClick(e)}})}
@@ -1971,7 +1962,7 @@ var detailMp=e.target.closest('[data-detail-mp]');if(detailMp){var mm=movies.fin
 var homeCard=e.target.closest('[data-home-movie]');if(homeCard&&!e.target.closest('button')){var hm=movies.find(function(x){return String(x.id)===homeCard.dataset.homeMovie});if(hm)showMovieDetails(hm);return}
 var masterpieceCard=e.target.closest('[data-mp-movie]');if(masterpieceCard&&!e.target.closest('button')){var mmc=movies.find(function(x){return String(x.id)===masterpieceCard.dataset.mpMovie});if(mmc)showMovieDetails(mmc);return}
 var filter=e.target.closest('[data-filter]');if(filter)return;
-var backup=e.target.closest('[data-backup]');if(backup){if(backup.dataset.backup==='export')$('#ex').click();else $('#imb').click();return}
+
 var browse=e.target.closest('[data-browse-all]');if(browse){view='home';render();window.scrollTo(0,0);return}
 var b=e.target.closest('[data-e],[data-d],[data-mp]');if(!b)return;
 var id=b.dataset.e||b.dataset.d||b.dataset.mp,m=movies.filter(function(x){return String(x.id)===id})[0];if(!m)return;
@@ -2165,9 +2156,27 @@ function dctAppearancePanel(panel){
  function sync(){buttons.forEach(function(b){var selected=b.dataset.appearance===window.dctGetAppearance();b.setAttribute('aria-pressed',String(selected));b.querySelector('.dct-theme-check').textContent=selected?'✓':''})}
  buttons.forEach(function(b){b.onclick=function(){var saved=window.dctSetAppearance(b.dataset.appearance);sync();panel.querySelector('.dct-theme-note').textContent=saved?'Theme saved on this device.':'Theme applied; device storage is unavailable.'}});sync();panel.querySelector('#dct-appearance-avatar').onclick=dctOpenAvatar;
 }
+function dctExportSpending(scope,month,year){
+  var rows=movies.filter(function(m){return m&&!m.releaseEntry&&m.date&&(scope==='year'?String(m.date).slice(0,4)===year:String(m.date).slice(0,7)===month)});
+  function csv(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  var lines=[['Movie','Watch date','Cinema','Format','Original ticket value','Savings','Actual paid'].map(csv).join(',')];
+  rows.forEach(function(m){var paid=Number(m.price)||0,saved=Number(m.disc)||0;lines.push([m.title,m.date,m.cin,m.fmt,paid+saved,saved,paid].map(csv).join(','))});
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='DCT-Cinema-Spending-'+(scope==='year'?year:month)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast('Spending report exported');
+}
+function dctDataBackupPanel(panel){
+ panel.innerHTML='<section class="dct-data-panel"><h2>Data &amp; Backup</h2><p>Manage your cinema diary files in one place.</p><div class="dct-data-group"><h3>Movie diary</h3><button type="button" id="ed-export" class="dct-data-action"><span class="material-symbols-outlined">download</span><span><b>Export diary</b><small>Save your movie records as JSON</small></span><span aria-hidden="true">›</span></button><button type="button" id="ed-import" class="dct-data-action"><span class="material-symbols-outlined">upload_file</span><span><b>Import diary</b><small>Add screenings from a DCT JSON backup</small></span><span aria-hidden="true">›</span></button></div><div class="dct-data-group"><h3>Spending report</h3><label for="ed-report-scope">Report period</label><select id="ed-report-scope"><option value="month">Month</option><option value="year">Year</option></select><label for="ed-report-month" id="ed-report-label">Choose month</label><input type="month" id="ed-report-month"><select id="ed-report-year" aria-label="Choose year" hidden></select><button type="button" class="dct-data-action" id="ed-report-export"><span class="material-symbols-outlined">description</span><span><b>Export spending report</b><small>CSV file for spreadsheets</small></span><span aria-hidden="true">›</span></button></div><p class="dct-data-note">Keep exported files private. Diary backups include movie records, not gift cards, account credentials or other separate app data.</p></section>';
+ var q=function(s){return panel.querySelector(s)},scope=q('#ed-report-scope'),month=q('#ed-report-month'),year=q('#ed-report-year'),label=q('#ed-report-label');
+ month.value=period;scope.value=dctBudgetScope==='year'?'year':'month';var currentYear=String(budgetYear||period.slice(0,4));
+ Array.from(new Set([currentYear,period.slice(0,4),today().slice(0,4)].concat(movies.filter(function(m){return m&&/^\d{4}-/.test(m.date||'')}).map(function(m){return m.date.slice(0,4)})))).sort().reverse().forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;year.appendChild(o)});year.value=currentYear;
+ function sync(){month.hidden=scope.value==='year';year.hidden=!month.hidden;label.textContent=month.hidden?'Choose year':'Choose month';label.htmlFor=month.hidden?'ed-report-year':'ed-report-month'}scope.onchange=sync;sync();
+ q('#ed-export').onclick=function(){$('#ex').click()};q('#ed-import').onclick=function(){$('#imb').click()};q('#ed-report-export').onclick=function(){if(scope.value==='month'&&!/^\d{4}-\d{2}$/.test(month.value))return toast('Choose a valid month',1);dctExportSpending(scope.value,month.value,year.value)};
+}
+
 $('#st').onclick=function(){
  var md=document.createElement('div');md.className='mod ed-settings-modal'+(uid?' ed-signed-in':' ed-auth-modal');
- md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">Movies</button><button class="btn g" id="tab-appearance" style="flex:1;padding:10px 6px;font-size:12px">Appearance</button></div><div id="account-panel"></div></div>';
+ md.innerHTML='<div class="sheet"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0">Settings</h3><button class="btn g" id="tc" style="width:auto;padding:8px 12px;margin:0">Close</button></div><div style="display:flex;gap:7px;margin:16px 0 12px"><button class="btn" id="tab-account" style="flex:1;padding:10px 6px;font-size:12px">Account</button><button class="btn g" id="tab-tmdb" style="flex:1;padding:10px 6px;font-size:12px">Movies</button><button class="btn g" id="tab-appearance" style="flex:1;padding:10px 4px;font-size:12px">Appearance</button><button class="btn g" id="tab-data" style="flex:1;padding:10px 4px;font-size:12px">Data</button></div><div id="account-panel"></div></div>';
  document.body.appendChild(md);
  function q(x){return md.querySelector(x)}
  function err(t){var e=q('#se');if(e)e.textContent=t}
@@ -2177,9 +2186,11 @@ $('#st').onclick=function(){
   q('#tab-account').className=tab==='account'?'btn':'btn g';
   q('#tab-tmdb').className=tab==='tmdb'?'btn':'btn g';
   q('#tab-appearance').className=tab==='appearance'?'btn':'btn g';
+  q('#tab-data').className=tab==='data'?'btn':'btn g';
+  if(tab==='data'){dctDataBackupPanel(q('#account-panel'));return;}
   if(tab==='appearance'){dctAppearancePanel(q('#account-panel'));return;}
   if(tab==='account'){
-   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><button type="button" class="dct-auth-emblem dct-avatar-account" data-dct-profile-preview id="dct-avatar-edit" aria-label="Change profile picture"><span>DT</span><i class="material-symbols-outlined">edit</i></button><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div><section class="ed-data-settings"><h3>Data management</h3><p>Export your movie diary or import additional screenings. Keep your backups private.</p><div><button type="button" class="btn g" id="ed-export">Export backup</button><button type="button" class="btn g" id="ed-import">Import backup</button></div></section>';q('#dct-avatar-edit').onclick=dctOpenAvatar;dctAvatarPaint();q('#ed-export').onclick=function(){$('#ex').click()};q('#ed-import').onclick=function(){$('#imb').click()};q('#so').onclick=async function(){if(!confirm('Log out? Your records stay saved in your private cloud account.'))return;var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
+   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><button type="button" class="dct-auth-emblem dct-avatar-account" data-dct-profile-preview id="dct-avatar-edit" aria-label="Change profile picture"><span>DT</span><i class="material-symbols-outlined">edit</i></button><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div>';q('#dct-avatar-edit').onclick=dctOpenAvatar;dctAvatarPaint();q('#so').onclick=async function(){if(!confirm('Log out? Your records stay saved in your private cloud account.'))return;var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
 else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftcards')gcShow();toast('Signed in')});}
    return;
   }
@@ -2201,7 +2212,7 @@ else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftca
    sbInit().then(function(client){return client.functions.invoke('tmdb-search',{body:{query:'The Matrix'}})}).then(function(r){if(r.error){var detail=null;return Promise.resolve(r.error.context&&r.error.context.json?r.error.context.json():null).catch(function(){return null}).then(function(detail){throw new Error(detail&&detail.error||r.error.message)})}if(r.data&&r.data.error)throw new Error(r.data.error);var n=(r.data&&r.data.results||[]).length;if(!n)throw new Error('TMDB responded, but no test results were returned.');q('#tmdb-status').textContent='Connected · TMDB search is working ✓';err('');toast('TMDB connected ✓')}).catch(function(e){err('TMDB test failed: '+(e.message||'Check the app connection and try again.'))}).finally(function(){q('#test-tmdb').disabled=false});
   };
  }
- q('#tab-account').onclick=function(){showTab('account')};q('#tab-tmdb').onclick=function(){showTab('tmdb')};q('#tab-appearance').onclick=function(){showTab('appearance')};showTab('account');
+ q('#tab-account').onclick=function(){showTab('account')};q('#tab-tmdb').onclick=function(){showTab('tmdb')};q('#tab-appearance').onclick=function(){showTab('appearance')};q('#tab-data').onclick=function(){showTab('data')};showTab('account');
 };;$('#ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'dct-cinema',visits:movies},null,2)],{type:'application/json'}));a.download='dct-cinema-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#imb').onclick=function(){$('#im').click()};
 $('#im').onchange=function(e){var f=e.target.files[0];if(!f)return;f.text().then(function(t){var j;try{j=JSON.parse(t)}catch(x){return toast('Not a valid backup file',1)}if(!j||!Array.isArray(j.visits))return toast('Not a DCT backup',1);var have={},n=0;function k(m){return[m.title,m.date,m.price,m.disc].join('|')}movies.forEach(function(m){have[k(m)]=1});
@@ -4550,6 +4561,9 @@ html[data-dct-appearance] body:is([data-ed-view="masterpiece"],[data-ed-view="in
 #main .ed-insight-year select{width:auto!important;min-width:92px;min-height:36px!important;padding:6px 12px!important;font-size:13px!important;border-radius:12px!important}
 </style>
 <style id="dct-tmdb-optional-settings">.dct-movie-services h2{font:400 28px/1.2 var(--ed-serif);margin:12px 0}.dct-movie-services p{line-height:1.6}.dct-tmdb-advanced{padding:14px;margin:16px 0;border:1px solid var(--glass-edge);background:var(--glass);border-radius:16px}.dct-tmdb-advanced summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--foreground)}.dct-tmdb-advanced[open] summary{margin-bottom:10px}.dct-movie-services a{color:var(--primary)}</style>
+<style id="dct-central-data-settings">
+.dct-data-panel h2{font:400 30px/1.2 var(--ed-serif);margin:12px 0 6px}.dct-data-panel>p{font-size:13px;color:var(--muted-foreground);line-height:1.5;margin:0 0 16px}.dct-data-group{padding:14px;border:1px solid var(--glass-edge);background:var(--glass);border-radius:20px;margin:12px 0}.dct-data-group h3{font:600 14px/1.4 Inter,system-ui!important;text-transform:none!important;letter-spacing:0!important;margin:0 0 10px!important;color:var(--foreground)}.dct-data-action{width:100%!important;display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important;padding:12px 8px!important;min-height:54px!important;margin:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:12px!important;color:var(--foreground)!important}.dct-data-action+.dct-data-action{border-top:1px solid var(--glass-edge)!important;border-radius:0!important}.dct-data-action>span:nth-child(2){flex:1;min-width:0}.dct-data-action b,.dct-data-action small{display:block}.dct-data-action b{font-size:14px;font-weight:600}.dct-data-action small{font-size:11px;color:var(--muted-foreground);line-height:1.4;margin-top:3px}.dct-data-action>.material-symbols-outlined{font-size:22px;color:var(--muted-foreground)}.dct-data-panel [hidden]{display:none!important}.dct-data-note{font-size:11px!important}
+</style>
 </body></html>
 
 
