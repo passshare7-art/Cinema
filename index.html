@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DCT Cinema (TMDB)</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif&family=JetBrains+Mono&display=swap">
 <meta name="theme-color" content="#05070e">
 <script id="dct-appearance-init">
 (function(){
@@ -1487,7 +1487,7 @@ body{margin:0!important;padding:0!important;font-family:'Plus Jakarta Sans',sans
 </div>
 <header class="app-header fixed top-0 z-50 bg-surface-container-lowest/90 backdrop-blur-2xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] pt-[env(safe-area-inset-top,0px)]">
  <div class="h-20 px-5 flex items-center justify-between gap-2">
-  <button id="dct-hub-trigger" type="button" class="dct-hub-trigger flex items-center gap-2 min-w-0 text-left" aria-label="Open Cinema Hub" aria-haspopup="dialog" aria-expanded="false"><span class="dct-logo-mark ed-logo" aria-hidden="true">DT</span><span class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Every film. Every memory.</span></span><span class="material-symbols-outlined dct-hub-chevron" aria-hidden="true">expand_more</span></button>
+  <button id="dct-hub-trigger" type="button" class="dct-hub-trigger flex items-center gap-2 min-w-0 text-left" aria-label="Open Cinema Hub" aria-haspopup="dialog" aria-expanded="false"><span class="ed-source-logo"><svg width="40" height="40" viewBox="0 0 64 64" role="img" aria-label="DCT Cinema"><defs><linearGradient id="dct-header-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#60a5fa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="#14141f" stroke="url(#dct-header-grad)" stroke-width="2"/><g fill="#ffffff" opacity=".22"><rect x="7" y="10" width="5" height="7" rx="1.5"/><rect x="52" y="10" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="22" width="5" height="7" rx="1.5"/><rect x="52" y="22" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="34" width="5" height="7" rx="1.5"/><rect x="52" y="34" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="46" width="5" height="7" rx="1.5"/><rect x="52" y="46" width="5" height="7" rx="1.5"/></g><text x="32" y="41" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="24" fill="url(#dct-header-grad)" letter-spacing="-1">DT</text></svg></span><span class="flex flex-col min-w-0"><span class="font-title-md text-title-md text-primary tracking-wide">DCT CINEMA</span><span class="font-label-sm text-label-sm text-outline truncate">Every film. Every memory.</span></span><span class="material-symbols-outlined dct-hub-chevron" aria-hidden="true">expand_more</span></button>
   <div class="flex items-center gap-2 shrink-0"><label class="month-control" aria-label="Choose viewing month"><span class="month-label" id="month-label">November 2026</span><span class="month-chevron material-symbols-outlined" aria-hidden="true">expand_more</span><input type="month" id="pm" aria-label="Select month" class="month-input"></label><button type="button" id="ed-header-wallet" aria-label="Gift card vault" class="ed-header-icon"><span class="material-symbols-outlined">account_balance_wallet</span></button><button id="st" type="button" aria-label="Settings" class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary overflow-hidden"><span class="material-symbols-outlined">settings</span></button></div>
  </div>
 </header>
@@ -1608,7 +1608,7 @@ function dctEditorialRows(){return movies.filter(function(m){return m&&m.date&&!
 function dctEditorialCard(m){
  var paid=Number(m.price)||0,saved=Number(m.disc)||0,rating=Number(m.rating)||0;
  return '<article class="ed-visit" data-home-movie="'+esc(m.id)+'" role="button" tabindex="0" aria-label="Open '+esc(m.title)+' details">'+
- '<div class="ed-visit-poster">'+gPoster(m)+'</div><div class="ed-visit-copy"><h3>'+esc(m.title)+'</h3><p>'+esc(m.cin||'Cinema not specified')+'</p><p>'+esc(fd(m.date))+(m.time?' · '+esc(m.time):'')+(m.fmt?' · '+esc(m.fmt):'')+'</p>'+(rating?'<span class="ed-rating">★ '+rating.toFixed(1)+'</span>':'')+(m.masterpiece?'<span class="ed-rating"> ♛ Masterpiece</span>':'')+'</div><div class="ed-visit-cost"><strong>'+inr(paid)+'</strong>'+(saved>0?'<small>saved '+inr(saved)+'</small>':'')+'</div></article>';
+ '<div class="ed-visit-poster">'+gPoster(m)+'</div><div class="ed-visit-copy"><h3>'+esc(m.title)+'</h3><p>'+esc([m.cin,m.fmt].filter(Boolean).join(' · ')||'Cinema not set')+'</p><p>'+esc(fd(m.date))+(m.time?' · '+esc(m.time):'')+'</p>'+(rating?'<span class="ed-rating">★ '+rating.toFixed(1)+'</span>':'')+(m.masterpiece?'<span class="ed-rating"> ♛ Masterpiece</span>':'')+'</div><div class="ed-visit-cost"><strong>'+inr(paid)+'</strong>'+(saved>0?'<small>saved '+inr(saved)+'</small>':'')+'</div></article>';
 }
 function dctEditorialSummaryCard(label,main,sub,a,b,chips,percent){
  return '<section class="ed-summary-card"><div class="ed-summary-top"><div><p>'+esc(label)+'</p><strong>'+esc(main)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div><div class="ed-comparisons">'+a+(b||'')+'</div></div><div class="ed-summary-pills">'+chips.map(function(x){return '<div><span>'+esc(x[0])+'</span><b class="'+(x[2]?'ed-green':'')+'">'+esc(x[1])+'</b></div>'}).join('')+'</div><div class="ed-progress-label"><span>Saved of original value</span><span>'+percent+'%</span></div><div class="ed-progress"><i style="width:'+Math.max(0,Math.min(100,percent))+'%"></i></div></section>';
@@ -1620,17 +1620,17 @@ function dctEditorialHome(){
  var monthCard=dctEditorialSummaryCard('Movies in '+title,String(mo.length),'',dctEditorialCompare(mo.length-lastMonth,MN[prev.getMonth()]),'<small>'+yr.length+' in '+y+'</small>'+dctEditorialCompare(yr.length-lastYear,String(Number(y)-1)),[['Original',inr(o)],['Saved',inr(s),true],['Paid',inr(p)]],o?Math.round(s/o*100):0);
  var yearCard=dctEditorialSummaryCard(y+' · January – December',inr(yp),'total paid',dctEditorialCompare(yr.length-lastYear,String(Number(y)-1)),'',[['Movies',String(yr.length)],['Saved',inr(ys),true],['Original',inr(yo)]],yo?Math.round(ys/yo*100):0);
  var months=MF.map(function(n,i){var key=y+'-'+String(i+1).padStart(2,'0');return '<button type="button" class="ed-month" data-ed-month="'+key+'" aria-pressed="'+(key===period)+'"><b>'+MN[i]+'</b><span>'+yr.filter(function(v){return v.date.slice(0,7)===key}).length+'</span></button>'}).join('');
- return '<div class="ed-home"><label class="ed-search"><span class="material-symbols-outlined">search</span><input id="ed-search" type="search" aria-label="Search your diary" placeholder="Search your diary" value="'+esc(dctEditorialQuery)+'"></label><div class="ed-year-row"><div class="ed-year"><button type="button" data-ed-year="-1" aria-label="Previous year">‹</button><b>'+y+'</b><button type="button" data-ed-year="1" aria-label="Next year">›</button></div>'+(period!==today().slice(0,7)?'<button type="button" id="ed-now">Back to this month</button>':'')+'</div><div class="ed-months" aria-label="Choose a month">'+months+'</div><div class="ed-carousel" aria-label="Monthly and yearly summary" tabindex="0">'+monthCard+yearCard+'</div><div class="ed-dots" aria-label="Summary pages"><button type="button" data-ed-summary="0" aria-label="Monthly summary"></button><button type="button" data-ed-summary="1" aria-label="Yearly summary"></button></div><div class="ed-visits-head"><h2 id="ed-visits-title">'+title+' visits</h2><button type="button" class="ed-add" id="ed-add">＋ Add movie</button></div><div id="ed-visits" class="ed-visits"></div><button type="button" class="ed-wallet" data-ed-route="giftcards"><span class="material-symbols-outlined">confirmation_number</span><b>Gift card vault</b><span>›</span></button><details class="ed-year-detail"><summary>Full year breakdown · '+y+'</summary>'+MF.map(function(n,i){var key=y+'-'+String(i+1).padStart(2,'0'),a=yr.filter(function(v){return v.date.slice(0,7)===key});return '<button type="button" data-ed-month="'+key+'"><span>'+n+' · '+a.length+' movies</span><b>'+inr(sum(a,'price'))+'</b></button>'}).join('')+'</details></div>';
+ return '<div class="ed-home"><label class="ed-search"><span class="material-symbols-outlined">search</span><input id="ed-search" type="search" aria-label="Search your diary" placeholder="Search your diary" value="'+esc(dctEditorialQuery)+'"><button type="button" id="ed-clear-search" aria-label="Clear search">×</button></label><div class="ed-year-row"><div class="ed-year"><button type="button" data-ed-year="-1" aria-label="Previous year">‹</button><b>'+y+'</b><button type="button" data-ed-year="1" aria-label="Next year">›</button></div>'+(period!==today().slice(0,7)?'<button type="button" id="ed-now">Back to this month</button>':'')+'</div><div class="ed-months" aria-label="Choose a month">'+months+'</div><div class="ed-carousel" aria-label="Monthly and yearly summary" tabindex="0">'+monthCard+yearCard+'</div><div class="ed-dots" aria-label="Summary pages"><button type="button" data-ed-summary="0" aria-label="Monthly summary"></button><button type="button" data-ed-summary="1" aria-label="Yearly summary"></button></div><div class="ed-visits-head"><h2 id="ed-visits-title">'+title+' visits</h2><button type="button" class="ed-add" id="ed-add">＋ Add movie</button></div><div id="ed-visits" class="ed-visits"></div><button type="button" class="ed-wallet" data-ed-route="giftcards"><span class="material-symbols-outlined">confirmation_number</span><b>Gift card vault</b><span>›</span></button><details class="ed-year-detail"><summary>Full year breakdown · '+y+'</summary>'+MF.map(function(n,i){var key=y+'-'+String(i+1).padStart(2,'0'),a=yr.filter(function(v){return v.date.slice(0,7)===key});return '<button type="button" data-ed-month="'+key+'"><span>'+n+' · '+a.length+' movies</span><b>'+inr(sum(a,'price'))+'</b></button>'}).join('')+'</details></div>';
 }
 function dctEditorialBind(){
  var root=document.querySelector('.ed-home');if(!root)return;
  var search=root.querySelector('#ed-search'),list=root.querySelector('#ed-visits'),title=root.querySelector('#ed-visits-title');
  function visits(){var q=dctEditorialQuery.trim().toLowerCase(),a=sorted(dctEditorialRows().filter(function(m){return q?[m.title,m.cin,m.fmt,m.date].join(' ').toLowerCase().includes(q):m.date.slice(0,7)===period}));title.textContent=q?'Search results':MF[Number(period.slice(5))-1]+' visits';list.innerHTML=a.length?a.map(dctEditorialCard).join(''):'<div class="ed-empty"><span class="material-symbols-outlined">movie</span><b>'+(q?'No matching screenings':'No screenings in '+MF[Number(period.slice(5))-1]+' '+period.slice(0,4))+'</b><p>'+(q?'Try another title or cinema.':'Scan a ticket or add one manually to start.')+'</p></div>'}
- search.oninput=function(){dctEditorialQuery=search.value;visits()};visits();
+ function searchState(){var searching=!!dctEditorialQuery.trim();root.classList.toggle('ed-searching',searching);root.querySelector('#ed-clear-search').hidden=!searching;visits()}search.oninput=function(){dctEditorialQuery=search.value;searchState()};root.querySelector('#ed-clear-search').onclick=function(){search.value='';dctEditorialQuery='';searchState();search.focus()};searchState();
  root.querySelectorAll('[data-ed-month]').forEach(function(b){b.onclick=function(){period=b.dataset.edMonth;dctEditorialSummary=0;dctEditorialQuery='';render()}});
  root.querySelectorAll('[data-ed-year]').forEach(function(b){b.onclick=function(){var next=Number(period.slice(0,4))+Number(b.dataset.edYear);if(next>=1900&&next<=9999){period=next+period.slice(4);render()}}});
  var now=root.querySelector('#ed-now');if(now)now.onclick=function(){period=today().slice(0,7);dctEditorialSummary=0;render()};
- root.querySelector('#ed-add').onclick=function(){form()};
+ root.querySelector('#ed-add').onclick=function(){dctSourceAdd(period===today().slice(0,7)?null:period+'-01')};
  var carousel=root.querySelector('.ed-carousel'),dots=Array.from(root.querySelectorAll('[data-ed-summary]'));
  function mark(i){dctEditorialSummary=i;dots.forEach(function(b,n){b.setAttribute('aria-pressed',String(n===i))})}
  function go(i,behavior){var cards=carousel.children;carousel.scrollTo({left:cards[i].offsetLeft-cards[0].offsetLeft,behavior:behavior});mark(i)}
@@ -1885,7 +1885,7 @@ $('#ed-header-wallet').onclick=function(){document.dispatchEvent(new CustomEvent
 $('#pm').onchange=function(e){if(e.target.value){period=e.target.value;render()}};
 document.addEventListener('tabchange',function(e){
  var tab=e.detail;
- if(tab==='add'){form();return}
+ if(tab==='add'){dctSourceAdd();return}
  if(tab==='giftcards'){view='giftcards';var activeModal=document.querySelector('.mod');if(activeModal)activeModal.remove();render();gcShow();window.scrollTo(0,0);return}
  if(tab==='home')view='home';
  else if(tab==='masterpiece')view='masterpiece';
@@ -1935,6 +1935,13 @@ if(b.dataset.e)form(m);
 else if(b.dataset.mp!==undefined){m.masterpiece=!m.masterpiece;sv();push(m);render();toast(m.masterpiece?'Added to Masterpieces ✦':'Removed from Masterpieces')}
 else if(confirm('Delete "'+m.title+'"?')){gone[id]=1;if(m.releaseEntry){var rm={};try{rm=JSON.parse(localStorage.getItem(KEY+'_seed_deleted')||'{}')}catch(x){}rm[id]=1;localStorage.setItem(KEY+'_seed_deleted',JSON.stringify(rm))}movies=movies.filter(function(x){return String(x.id)!==id});sv();cdel(id);render()}
 };
+function dctSourceAdd(defaultDate){
+ var md=document.createElement('div');md.className='mod ed-add-choice';md.innerHTML='<section class="sheet" role="dialog" aria-modal="true" aria-label="Add a screening"><div class="ed-add-grabber"></div><header><div><h2>Add a screening</h2><p>Log a theatrical viewing to your diary.</p></div><button type="button" class="ed-choice-close" aria-label="Close">×</button></header><div class="ed-choice-options"><button type="button" class="ed-choice-scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V4h3m10 0h3v3m0 10v3h-3m-10 0H4v-3M4 12h16"/></svg><span><b>SCAN CINEMA TICKET</b><small>BookMyShow, PVR INOX, Cinepolis and more</small></span></button><button type="button" class="ed-choice-manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m13 5 6 6M4 20l5-1L21 7l-5-5L4 14zM3 22h18"/></svg><span><b>ADD MANUALLY</b><small>Type in every detail yourself</small></span></button></div></section>';
+ document.body.appendChild(md);
+ function close(){md.remove()}
+ function openForm(scan){close();form();var date=document.getElementById('dt');if(defaultDate&&date)date.value=defaultDate;if(scan){var file=document.getElementById('dct-ticket-file');if(file)file.click()}}
+ md.querySelector('.ed-choice-close').onclick=close;md.querySelector('.ed-choice-scan').onclick=function(){openForm(true)};md.querySelector('.ed-choice-manual').onclick=function(){openForm(false)};md.onclick=function(e){if(e.target===md)close()};
+}
 function form(v){
 var img=v?v.img||null:null,md=document.createElement('div'),cin=[],seenCinema={};
 movies.forEach(function(m){if(m.cin&&!seenCinema[m.cin]){seenCinema[m.cin]=1;cin.push(m.cin)}});
@@ -2128,7 +2135,7 @@ $('#st').onclick=function(){
   q('#tab-appearance').className=tab==='appearance'?'btn':'btn g';
   if(tab==='appearance'){dctAppearancePanel(q('#account-panel'));return;}
   if(tab==='account'){
-   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div><section class="ed-data-settings"><h3>Data management</h3><p>Export your movie diary or import additional screenings. Keep your backups private.</p><div><button type="button" class="btn g" id="ed-export">Export backup</button><button type="button" class="btn g" id="ed-import">Import backup</button></div></section>';q('#ed-export').onclick=function(){$('#ex').click()};q('#ed-import').onclick=function(){$('#imb').click()};q('#so').onclick=async function(){var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
+   if(uid){q('#account-panel').innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Your account</h2><p>'+esc(mail)+'</p></div><button class="btn g" id="so">Sign out</button><div class="err" id="se" role="status"></div><section class="ed-data-settings"><h3>Data management</h3><p>Export your movie diary or import additional screenings. Keep your backups private.</p><div><button type="button" class="btn g" id="ed-export">Export backup</button><button type="button" class="btn g" id="ed-import">Import backup</button></div></section>';q('#ed-export').onclick=function(){$('#ex').click()};q('#ed-import').onclick=function(){$('#imb').click()};q('#so').onclick=async function(){if(!confirm('Log out? Your records stay saved in your private cloud account.'))return;var button=this;button.disabled=true;button.textContent='Signing out…';err('Ending this device session securely…');try{var client=await sbInit();var outcome=await dctEndDeviceSession(client,localStorage);try{dctAccountScope(null)}catch(renderError){console.error('DCT signed-out view refresh',renderError)}close();setSync('Saved on this device (not signed in)');sessionStorage.removeItem('dct_welcome_seen');sessionStorage.setItem('dct_logout_notice',outcome.remoteConfirmed?'Signed out successfully':'Signed out on this device');location.replace(location.origin+location.pathname+'?signedout=1')}catch(e){err('Could not sign out: '+(e.message||'Please retry.'));button.disabled=false;button.textContent='Sign out'}};}
 else{window.dctAuthForm(q('#account-panel'),function(){close();if(view==='giftcards')gcShow();toast('Signed in')});}
    return;
   }
@@ -4266,7 +4273,45 @@ function dctMemoriesBind(){
 </script>
 
 <script src="memories.js?v=5"></script>
-<link rel="stylesheet" href="liquid-accounts.css?v=1"><script src="liquid-accounts.js?v=2"></script><style id="dct-appearance-theme">
+<link rel="stylesheet" href="liquid-accounts.css?v=1"><script id="dct-source-auth">
+(function(){
+"use strict";
+window.dctAuthForm=function(panel,onSignedIn){
+  var mode='signin',email='',name='';
+  function draw(){
+    if(mode==='verify'){
+      panel.innerHTML='<div class="dct-auth-brand"><span class="dct-auth-emblem">✉</span><small>ONE LAST STEP</small><h2>Verify your email</h2><p>Open the confirmation link in your email to activate your cinema account.</p><p id="dct-verify-email" style="margin-top:12px;font-weight:700;overflow-wrap:anywhere"></p></div><button type="button" class="btn dct-auth-primary" id="dct-resend" style="width:100%">Resend verification email</button><p class="dct-auth-status" role="status" aria-live="polite" style="margin-top:12px"></p><div class="dct-auth-links"><button type="button" id="dct-verify-back">Back to sign in</button></div><p class="dct-auth-foot">Check your spam folder if the message is missing.</p>';
+      panel.querySelector('#dct-verify-email').textContent=email;
+      var resend=panel.querySelector('#dct-resend'),status=panel.querySelector('[role=status]');
+      panel.querySelector('#dct-verify-back').onclick=function(){mode='signin';draw()};
+      resend.onclick=async function(){resend.disabled=true;status.textContent='Requesting a new confirmation email…';try{var client=await sbInit();var r=await client.auth.resend({type:'signup',email:email,options:{emailRedirectTo:'https://passshare7-art.github.io/Cinema/'}});if(r.error)throw r.error;status.textContent='If confirmation is pending, a new email has been requested.'}catch(ex){status.textContent=ex.message||'Could not request another email.'}finally{setTimeout(function(){resend.disabled=false},60000)}};
+      return;
+    }
+    var signup=mode==='signup',reset=mode==='reset';
+    panel.innerHTML='<div class="dct-auth-brand"><span class="ed-auth-logo"><svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="DCT Cinema"><defs><linearGradient id="dct-auth-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".55" stop-color="#60a5fa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="#14141f" stroke="url(#dct-auth-grad)" stroke-width="2"/><g fill="#ffffff" opacity=".22"><rect x="7" y="10" width="5" height="7" rx="1.5"/><rect x="52" y="10" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="22" width="5" height="7" rx="1.5"/><rect x="52" y="22" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="34" width="5" height="7" rx="1.5"/><rect x="52" y="34" width="5" height="7" rx="1.5"/></g><g fill="#ffffff" opacity=".22"><rect x="7" y="46" width="5" height="7" rx="1.5"/><rect x="52" y="46" width="5" height="7" rx="1.5"/></g><text x="32" y="41" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="24" fill="url(#dct-auth-grad)" letter-spacing="-1">DT</text></svg></span><h2>DCT Cinema</h2><p>Every film. Every memory.</p></div><form class="dct-auth-form"><h2 class="ed-auth-title">'+(signup?'Create your account':reset?'Reset your password':'Sign in')+'</h2>'+(signup?'<label for="dct-name">Your name</label><input id="dct-name" autocomplete="name" maxlength="80" required placeholder="Your name">':'')+'<label for="dct-email">Email</label><input id="dct-email" type="email" autocomplete="email" required>'+(!reset?'<label for="dct-pass">Password</label><input id="dct-pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" '+(signup?'minlength="8"':'')+' required placeholder="'+(signup?'At least 8 characters':'Your password')+'"><label class="dct-auth-check"><input type="checkbox" id="dct-show-pass"> Show password</label>':'')+'<button class="btn dct-auth-primary" type="submit">'+(signup?'Create account':reset?'Send reset link':'Sign in')+'</button><p class="dct-auth-status" role="status" aria-live="polite"></p><div class="dct-auth-links">'+(mode==='signin'?'<button type="button" data-mode="signup">Create account</button><button type="button" data-mode="reset">Forgot password?</button>':'<button type="button" data-mode="signin">Back to sign in</button>')+'</div></form><p class="dct-auth-foot">Your diary, tickets and gift cards are private to your account.</p>';
+    var q=function(s){return panel.querySelector(s)},em=q('#dct-email'),nm=q('#dct-name'),pw=q('#dct-pass'),form=q('form'),status=q('[role=status]'),button=q('button[type=submit]');em.value=email;if(nm)nm.value=name;
+    if(pw)q('#dct-show-pass').onchange=function(){pw.type=this.checked?'text':'password'};
+    panel.querySelectorAll('[data-mode]').forEach(function(el){el.onclick=function(){email=em.value.trim();if(nm)name=nm.value.trim();mode=el.dataset.mode;draw()}});
+    form.onsubmit=async function(e){
+      e.preventDefault();email=em.value.trim();if(nm)name=nm.value.trim();button.disabled=true;panel.querySelectorAll('[data-mode]').forEach(function(el){el.disabled=true});status.textContent='Connecting securely…';
+      try{var client=await sbInit(),r,redirect='https://passshare7-art.github.io/Cinema/';
+      if(signup){r=await client.auth.signUp({email:email,password:pw.value,options:{data:{display_name:name},emailRedirectTo:redirect}});if(r.error)throw r.error;if(r.data.session){onSignedIn();return}mode='verify';draw()}
+      else if(reset){r=await client.auth.resetPasswordForEmail(email,{redirectTo:redirect});if(r.error)throw r.error;status.textContent='If the account exists, a recovery email will be sent.'}
+      else{r=await client.auth.signInWithPassword({email:email,password:pw.value});if(r.error)throw r.error;onSignedIn()}
+      }catch(ex){if(ex.code==='email_not_confirmed'){mode='verify';draw()}else{status.textContent=ex.message||'Authentication failed. Please try again.'}}
+      finally{button.disabled=false;panel.querySelectorAll('[data-mode]').forEach(function(el){el.disabled=false})}
+    };
+  }
+  draw();
+};
+window.dctRecoveryDialog=function(){
+  if(document.querySelector('.dct-recovery-modal'))return;
+  var md=document.createElement('div');md.className='mod dct-recovery-modal';md.innerHTML='<div class="sheet"><div class="dct-auth-brand"><span class="dct-auth-emblem">DT</span><h2>Choose a new password</h2><p>Secure your cinema account.</p></div><form class="dct-auth-form"><label for="dct-new-password">New password</label><input id="dct-new-password" type="password" autocomplete="new-password" minlength="8" required><button class="btn dct-auth-primary" type="submit">Update password</button><p role="status" class="dct-auth-status"></p></form><button class="btn g" type="button" id="dct-recovery-cancel">Cancel and sign out</button></div>';document.body.appendChild(md);
+  var form=md.querySelector('form'),btn=form.querySelector('button'),status=form.querySelector('[role=status]');md.querySelector('#dct-recovery-cancel').onclick=async function(){try{var r=await sb.auth.signOut();if(r.error)throw r.error;md.remove()}catch(ex){status.textContent=ex.message}};form.onsubmit=async function(e){e.preventDefault();btn.disabled=true;try{var r=await sb.auth.updateUser({password:md.querySelector('input').value});if(r.error)throw r.error;md.remove();toast('Password updated')}catch(ex){status.textContent=ex.message||'Could not update password'}finally{btn.disabled=false}};
+};
+sbInit().then(function(client){return client.auth.getSession()}).then(function(r){if(r.error)throw r.error;if(!r.data.session&&!sessionStorage.getItem('dct_welcome_seen')){sessionStorage.setItem('dct_welcome_seen','1');document.getElementById('st').click()}}).catch(function(){setSync('Cloud unavailable — retry sign-in')});
+})();
+</script><style id="dct-appearance-theme">
 .dct-appearance-heading{padding:10px 2px 15px}.dct-appearance-heading h2{font-size:23px;font-weight:750;letter-spacing:-.65px;margin:0 0 5px;color:var(--tx,#fff)}.dct-appearance-heading p,.dct-theme-note{font-size:12px;color:#aeb4c8;margin:0;line-height:1.5}.dct-theme-options{display:grid;gap:10px}.dct-theme-option{display:flex;align-items:center;gap:12px;width:100%;padding:11px;border:1px solid #ffffff24;background:#ffffff08;border-radius:18px;text-align:left;color:#f7f5ff;min-height:78px}.dct-theme-option[aria-pressed=true]{border-color:#b49aff;background:#a78bfa10}.dct-theme-option:focus-visible{outline:2px solid #b49aff;outline-offset:3px}.dct-theme-swatch{width:57px;height:64px;flex:0 0 57px;display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #ffffff35;border-radius:13px;overflow:hidden}.dct-theme-glass{background:linear-gradient(145deg,#312347,#15283d 60%,#090c1b)}.dct-theme-black{background:#000}.dct-theme-swatch i{display:block;height:8px;background:#ffffff20;border:1px solid #ffffff15;border-radius:4px}.dct-theme-swatch i:first-child{width:65%;background:#ad92ee}.dct-theme-swatch i:nth-child(2){height:19px}.dct-theme-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.dct-theme-copy b{font-size:14px;font-weight:750}.dct-theme-copy small{font-size:11px;color:#b4b9ca}.dct-theme-check{display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border:1px solid #ffffff42;border-radius:50%;font-size:13px}.dct-theme-option[aria-pressed=true] .dct-theme-check{background:#b9a1ff;color:#111;border-color:#b9a1ff}.dct-theme-note{margin:14px 3px 6px}
 html[data-dct-appearance="amoled"]{--bg:#000!important;--s1:#080808!important;--s2:#121212!important;--bd:#ffffff20!important;--tx:#f5f5f5!important;--mu:#aaa!important;--cinema-base:#000!important;--md-sys-color-surface:#000!important;--md-sys-color-surface-container:#080808!important;--md-sys-color-surface-container-lowest:#000!important;--md-sys-color-surface-container-low:#080808!important;--md-sys-color-surface-container-high:#111!important;--md-sys-color-surface-container-highest:#171717!important;background:#000!important;color-scheme:dark}
 html[data-dct-appearance="amoled"] body,html[data-dct-appearance="amoled"] body .app-main,html[data-dct-appearance="amoled"] body #main,html[data-dct-appearance="amoled"] body .home-swipe,html[data-dct-appearance="amoled"] body .home-swipe-page{background:#000!important;background-image:none!important}
@@ -4360,6 +4405,110 @@ html[data-dct-appearance] body .movie-form-modal .cm-block,html[data-dct-appeara
 html[data-dct-appearance] body .movie-form-modal :is(input:not([type=file]):not([type=range]),select,textarea){background:#ffffff08!important;border-color:#ffffff20!important;box-shadow:none!important;border-radius:18px!important;color:#fff!important}
 html[data-dct-appearance] body .movie-form-modal .cm-submit{background:#f4f4f5!important;color:#151515!important;border-radius:999px!important;border:0!important;box-shadow:none!important}
 @media(max-width:360px){.ed-summary-card{padding:14px}.ed-summary-pills>div{padding:10px 7px}.ed-summary-pills b{font-size:12px}.ed-month{width:47px;height:47px;flex-basis:47px}.ed-visit{gap:8px}.ed-header-icon,#st{width:34px!important;height:34px!important;flex-basis:34px!important}}
+</style>
+<style id="dct-lovable-source-design">
+/* Source: DCT Cinema Companion cc942236c9cbcf3af29e49cd50dd6a23e3fc6254. Original OKLCH tokens from src/styles.css. */
+html[data-dct-appearance] {
+  --radius: 1.25rem;
+  --background: oklch(0.145 0.022 285);
+  --foreground: oklch(0.97 0.005 285);
+  --card: oklch(0.22 0.015 285 / 0.55);
+  --card-foreground: oklch(0.97 0.005 285);
+  --popover: oklch(0.2 0.02 285);
+  --popover-foreground: oklch(0.97 0.005 285);
+  --primary: oklch(0.72 0.15 295);
+  --primary-foreground: oklch(0.14 0.02 285);
+  --secondary: oklch(0.26 0.015 285 / 0.7);
+  --secondary-foreground: oklch(0.95 0.005 285);
+  --muted: oklch(0.25 0.015 285 / 0.6);
+  --muted-foreground: oklch(0.7 0.02 285);
+  --accent: oklch(0.3 0.02 285 / 0.7);
+  --accent-foreground: oklch(0.97 0.005 285);
+  --destructive: oklch(0.66 0.2 22);
+  --destructive-foreground: oklch(0.98 0 0);
+  --success: oklch(0.76 0.16 155);
+  --warning: oklch(0.8 0.15 75);
+  --amber: oklch(0.8 0.14 70);
+  --amber-foreground: oklch(0.18 0.03 60);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.12);
+  --ring: oklch(0.72 0.15 295 / 0.6);
+  --glow-purple: oklch(0.5 0.22 295 / 0.35);
+  --glow-blue: oklch(0.55 0.18 255 / 0.28);
+  --glow-pink: oklch(0.6 0.2 350 / 0.22);
+  --glass: oklch(0.22 0.012 285 / 0.5);
+  --glass-strong: oklch(0.2 0.012 285 / 0.72);
+  --glass-amber: oklch(0.3 0.05 65 / 0.55);
+  --glass-edge: oklch(1 0 0 / 0.12);
+  --glass-highlight: oklch(1 0 0 / 0.08);
+  --chart-1: oklch(0.72 0.15 295);
+  --chart-2: oklch(0.7 0.14 255);
+  --chart-3: oklch(0.72 0.17 350);
+  --chart-4: oklch(0.8 0.14 70);
+  --chart-5: oklch(0.76 0.16 155);
+  --sidebar: oklch(0.18 0.02 285);
+  --sidebar-foreground: oklch(0.97 0.005 285);
+  --sidebar-primary: oklch(0.72 0.15 295);
+  --sidebar-primary-foreground: oklch(0.14 0.02 285);
+  --sidebar-accent: oklch(0.26 0.015 285);
+  --sidebar-accent-foreground: oklch(0.97 0.005 285);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: oklch(0.72 0.15 295);
+  color-scheme: dark;
+}
+html[data-dct-appearance="amoled"] {
+  --background: oklch(0 0 0);
+  --glow-purple: transparent;
+  --glow-blue: transparent;
+  --glow-pink: transparent;
+  --glass: oklch(0.17 0.006 285 / 0.75);
+  --glass-strong: oklch(0.15 0.006 285 / 0.88);
+}
+html[data-dct-appearance]{--ed-bg:var(--background);--ed-card:var(--glass);--ed-line:var(--glass-edge);--ed-muted:var(--muted-foreground);--ed-accent:var(--amber);--ed-serif:"Instrument Serif",Georgia,serif;--tx:var(--foreground);--mu:var(--muted-foreground)}
+html[data-dct-appearance] body{background-color:var(--background)!important;background-image:radial-gradient(60% 40% at 10% 0%,var(--glow-purple),transparent 70%),radial-gradient(50% 35% at 95% 10%,var(--glow-blue),transparent 70%),radial-gradient(60% 40% at 50% 105%,var(--glow-pink),transparent 70%)!important;background-attachment:fixed!important;font-family:Inter,system-ui,sans-serif!important;color:var(--foreground)!important;-webkit-font-smoothing:antialiased}
+html[data-dct-appearance] body .app-main,html[data-dct-appearance] body #main{background:transparent!important;background-image:none!important}
+html[data-dct-appearance] body .app-header,html[data-dct-appearance] body.dct-home-view .app-header{position:relative!important;top:auto!important;left:auto!important;right:auto!important;background:transparent!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-dct-appearance] body .app-header>.h-20{max-width:768px!important;width:100%!important;height:auto!important;min-height:40px!important;padding:0 16px!important;padding-top:max(16px,env(safe-area-inset-top))!important}
+html[data-dct-appearance] body .app-main{max-width:768px!important;padding:20px 16px calc(104px + env(safe-area-inset-bottom))!important;min-height:0!important}
+html[data-dct-appearance] body .app-header .font-title-md{font:400 11px/1.5 Inter,system-ui!important;letter-spacing:.2em!important;color:var(--muted-foreground)!important;text-transform:uppercase}
+html[data-dct-appearance] body .app-header .font-label-sm{font:400 24px/1.25 var(--ed-serif)!important;color:var(--foreground)!important;letter-spacing:normal!important}
+.ed-source-logo{display:block;flex:0 0 40px;height:40px}.ed-source-logo svg{display:block}
+html[data-dct-appearance] body .ed-header-icon,html[data-dct-appearance] body #st{width:40px!important;height:40px!important;flex-basis:40px!important;background:var(--glass)!important;border:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 var(--glass-highlight)!important;backdrop-filter:blur(22px) saturate(160%)!important}
+html[data-dct-appearance] body #sync{margin:0!important;height:0!important;overflow:hidden!important;position:absolute!important;width:1px!important;clip-path:inset(50%)}
+.ed-home{gap:20px;font-family:Inter,system-ui,sans-serif;color:var(--foreground)}
+.ed-search,.ed-year,.ed-month,.ed-summary-card,.ed-visit,.ed-wallet,.ed-empty,.ed-insight-stats>div{background:var(--glass)!important;border:1px solid var(--glass-edge)!important;backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 var(--glass-highlight),0 12px 32px -18px oklch(0 0 0/.7)!important}
+.ed-search{height:44px;padding:0 14px;gap:10px}.ed-search input{font-size:15px!important;color:var(--foreground)!important}.ed-search input::placeholder{color:var(--muted-foreground)}#ed-clear-search{background:transparent;color:var(--muted-foreground);font-size:20px;border:0;padding:0 3px}#ed-clear-search[hidden]{display:none!important}.ed-searching :is(.ed-year-row,.ed-months,.ed-carousel,.ed-dots,.ed-wallet,.ed-year-detail,#ed-add){display:none!important}
+.ed-year{gap:4px;padding:4px;height:42px}.ed-year button{width:32px;height:32px;font-size:20px}.ed-year b{width:48px;text-align:center}
+.ed-months{gap:8px;margin:0 -16px;padding:0 16px;scroll-snap-type:none}.ed-month{width:56px;height:56px;flex-basis:56px;border-radius:28px!important;gap:2px;color:var(--muted-foreground);border-radius:calc(var(--radius) + 8px)!important}.ed-month b,.ed-month span{font-size:12px;line-height:16px}.ed-month[aria-pressed=true]{background:var(--foreground)!important;color:var(--background)!important}
+.ed-summary-card{padding:20px;border-radius:28px;gap:16px}.ed-summary-top{min-height:0}.ed-summary-top p{font-size:14px;line-height:20px;margin:0;color:var(--muted-foreground)}.ed-summary-top strong{font:400 60px/1 var(--ed-serif);letter-spacing:normal;font-variant-numeric:tabular-nums}.ed-summary-card:nth-child(2) .ed-summary-top strong{font-size:36px}.ed-summary-top small{font-size:12px;color:var(--muted-foreground)}
+.ed-summary-pills{gap:8px}.ed-summary-pills>div{border-radius:calc(var(--radius) + 8px);padding:10px 12px;background:oklch(.97 .005 285/.05)}.ed-summary-pills span{font-size:11px;letter-spacing:.05em;color:var(--muted-foreground)}.ed-summary-pills b{font-size:16px;line-height:24px;margin:0;font-variant-numeric:tabular-nums}.ed-summary-pills b.ed-green{color:var(--success)}.ed-progress-label{font-size:12px;margin-bottom:-10px}.ed-progress{height:6px;background:oklch(.97 .005 285/.1)}.ed-progress i{background:var(--success)}.ed-compare{font-size:12px}.ed-compare.positive{color:var(--success);background:oklch(.76 .16 155/.15)}.ed-compare.negative{color:var(--destructive);background:oklch(.66 .2 22/.15)}
+.ed-dots{gap:6px;margin:-8px 0 0}.ed-dots button[aria-pressed=true]{width:20px;background:var(--foreground)}
+.ed-visits-head h2{font-size:18px;font-weight:600;letter-spacing:normal}.ed-add{height:36px;min-height:36px;padding:0 14px;font-size:14px;background:var(--amber);color:var(--amber-foreground)}.ed-visits{gap:8px;margin-top:-12px}.ed-visit{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;padding:10px 16px 10px 10px;border-radius:calc(var(--radius) + 8px)}.ed-visit-poster .g-poster{width:56px!important;height:84px!important;min-width:56px!important;border-radius:var(--radius)!important}.ed-visit-copy h3{font-size:16px!important;font-weight:600;line-height:24px;margin:0}.ed-visit-copy p{font-size:12px!important;color:var(--muted-foreground)!important;line-height:16px}.ed-visit-copy p:nth-of-type(2){margin-top:4px!important}.ed-visit-cost{max-width:none;min-width:0;gap:0}.ed-visit-cost strong{font-size:16px;font-weight:600}.ed-visit-cost small{font-size:11px;color:var(--success)}.ed-empty{padding:40px 24px;gap:4px;border-radius:24px}.ed-empty>.material-symbols-outlined{font-size:32px;margin-bottom:8px}.ed-empty b{font-size:16px;font-weight:600}.ed-empty p{font-size:14px}.ed-wallet{padding:16px;border-radius:calc(var(--radius) + 8px);font-size:14px}
+html[data-dct-appearance] body #nav.glass-nav{width:calc(100% - 32px)!important;max-width:384px!important;height:64px!important;min-height:64px!important;bottom:max(12px,env(safe-area-inset-bottom))!important;background:var(--glass-strong)!important;border:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 var(--glass-highlight),0 20px 50px -20px oklch(0 0 0/.8)!important;backdrop-filter:blur(28px) saturate(180%)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important}
+html[data-dct-appearance] body #nav.glass-nav .row{padding:6px!important}html[data-dct-appearance] body #nav.glass-nav .row>.tab{font:500 11px/1.25 Inter,system-ui!important;gap:2px!important;color:var(--muted-foreground)!important}html[data-dct-appearance] body #nav.glass-nav .row>.tab.active{color:var(--foreground)!important}html[data-dct-appearance] body #nav.glass-nav .bubble{background:oklch(.97 .005 285/.12)!important;border:1px solid oklch(.97 .005 285/.1)!important;box-shadow:none!important}html[data-dct-appearance] body #nav.glass-nav .plus-btn{width:32px!important;height:32px!important;min-width:32px!important;background:var(--amber)!important;color:var(--amber-foreground)!important}
+html[data-dct-appearance] body .ed-settings-modal .sheet,html[data-dct-appearance] body .ed-auth-modal,html[data-dct-appearance] body .ed-settings-modal.ed-signed-in{background:var(--background)!important;background-image:radial-gradient(60% 40% at 10% 0%,var(--glow-purple),transparent 70%),radial-gradient(50% 35% at 95% 10%,var(--glow-blue),transparent 70%),radial-gradient(60% 40% at 50% 105%,var(--glow-pink),transparent 70%)!important}
+html[data-dct-appearance] body .ed-auth-modal>.sheet{padding:40px 20px!important;max-width:424px!important;justify-content:center!important;background:transparent!important}
+.ed-auth-modal #account-panel{width:100%;max-width:384px;margin:auto}.ed-auth-modal .dct-auth-brand{padding:0;margin-bottom:32px}.ed-auth-logo{display:block;margin:auto;width:64px;height:64px}
+html[data-dct-appearance] body .ed-auth-modal .dct-auth-brand h2{font:400 36px/40px var(--ed-serif)!important;margin:20px 0 4px!important;letter-spacing:normal!important}.ed-auth-modal .dct-auth-brand p{font:400 14px/20px Inter,system-ui;color:var(--muted-foreground)}
+html[data-dct-appearance] body .dct-auth-form{background:var(--glass-strong)!important;border:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 var(--glass-highlight),0 20px 50px -20px oklch(0 0 0/.8)!important;backdrop-filter:blur(28px) saturate(180%)!important;border-radius:28px!important;padding:24px!important;gap:8px}
+.ed-auth-title{font:600 18px/28px Inter,system-ui!important;margin:0 0 8px;color:var(--foreground);letter-spacing:normal}
+html[data-dct-appearance] body .dct-auth-form label{font:500 12px/16px Inter,system-ui!important;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-foreground);margin:8px 0 0}
+html[data-dct-appearance] body .dct-auth-form input:not([type=checkbox]){height:44px!important;min-height:44px!important;background:oklch(.97 .005 285/.06)!important;border:1px solid var(--input)!important;border-radius:calc(var(--radius) + 4px)!important;padding:0 12px!important;font-size:15px!important;box-shadow:none!important}.dct-auth-form .dct-auth-check{display:none!important}
+html[data-dct-appearance] body .dct-auth-primary{height:48px!important;min-height:48px!important;background:var(--foreground)!important;color:var(--background)!important;font-weight:600!important;margin:8px 0 0!important;border-radius:999px!important}.dct-auth-status:empty{display:none}.dct-auth-links{margin:4px 0 0!important;gap:8px;flex-wrap:wrap}.dct-auth-links button{font:400 14px/20px Inter,system-ui!important;color:var(--muted-foreground)!important;min-height:28px;padding:0!important}.dct-auth-foot{margin:24px 0 0!important;font-size:12px;letter-spacing:normal;color:var(--muted-foreground)}
+html[data-dct-appearance] body .ed-add-choice{background:oklch(.145 .022 285/.6)!important;backdrop-filter:blur(4px)!important;-webkit-backdrop-filter:blur(4px)!important}
+html[data-dct-appearance] body .ed-add-choice>.sheet,html[data-dct-appearance] body .movie-form-modal>.sheet{background:var(--glass-amber)!important;background-image:none!important;backdrop-filter:blur(28px) saturate(170%)!important;-webkit-backdrop-filter:blur(28px) saturate(170%)!important;border:1px solid oklch(.85 .12 70/.22)!important;box-shadow:inset 0 1px 0 oklch(.95 .08 80/.14),0 24px 60px -24px oklch(0 0 0/.85)!important;border-radius:28px 28px 0 0!important;max-width:512px!important}
+html[data-dct-appearance] body .ed-add-choice>.sheet{padding:10px 20px calc(20px + env(safe-area-inset-bottom))!important;max-height:92dvh!important;animation:ed-sheet-enter .2s ease-out}
+@keyframes ed-sheet-enter{from{transform:translateY(32px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ed-add-grabber{height:4px;width:40px;border-radius:999px;background:oklch(.97 .005 285/.2);margin:0 auto 12px}
+.ed-add-choice header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.ed-add-choice header h2{font:400 24px/30px var(--ed-serif);margin:0;color:var(--foreground)}.ed-add-choice header p{font-size:14px;line-height:20px;color:var(--muted-foreground);margin:2px 0 0}.ed-choice-close{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border-radius:50%;border:0;background:oklch(.97 .005 285/.1);color:var(--foreground);font-size:22px}
+.ed-choice-options{display:grid;gap:12px}.ed-choice-options button{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border-radius:calc(var(--radius) + 8px);padding:20px;border:1px solid oklch(.8 .14 70/.25);color:var(--foreground);background:oklch(.97 .005 285/.05)}.ed-choice-options button svg{width:28px;height:28px;flex:0 0 28px;color:var(--amber)}.ed-choice-options button b{display:block;font-size:16px;line-height:24px;letter-spacing:.025em;font-weight:600}.ed-choice-options button small{display:block;font-size:14px;line-height:20px;color:var(--muted-foreground)}.ed-choice-options .ed-choice-scan{background:var(--amber);color:var(--amber-foreground);border:0}.ed-choice-options .ed-choice-scan svg{width:32px;height:32px;flex-basis:32px;color:inherit}.ed-choice-options .ed-choice-scan b{font-weight:700}.ed-choice-options .ed-choice-scan small{color:inherit;opacity:.8}
+html[data-dct-appearance] body .movie-form-modal .cm-head-title h2{font-size:24px!important}
+html[data-dct-appearance] body .movie-form-modal :is(input:not([type=file]):not([type=range]),select,textarea){border-radius:calc(var(--radius) + 4px)!important;background:oklch(.97 .005 285/.06)!important;border:1px solid var(--input)!important;font-size:15px!important}
+html[data-dct-appearance] body .movie-form-modal .cm-submit{background:var(--foreground)!important;color:var(--background)!important;min-height:48px!important}
+html[data-dct-appearance] body #main :is(.gc-stat,.gc-item,.gc-form,.gc-company-tabs,.g-empty,.dct-budget-card,.dct-spend-hero,.dct-spend-ticket,.dct-review-hero,.dct-review-card,.dct-sb-card,.dct-sb-hero,.cal-panel,.cal-release,.cal-next-card),html[data-dct-appearance] body #main article[data-mp-card]{background:var(--glass)!important;border-color:var(--glass-edge)!important}
+html[data-dct-appearance] body #main .mp-poster-grid{gap:20px 12px!important}html[data-dct-appearance] body #main article[data-mp-card]{border:0!important;box-shadow:none!important;background:transparent!important}html[data-dct-appearance] body #main article[data-mp-card] .mp-poster-wrap{aspect-ratio:2/3!important;border-radius:calc(var(--radius) + 4px)!important}html[data-dct-appearance] body #main article[data-mp-card] .mp-card-info h3{font-size:12px!important;font-weight:500!important}
+@media(max-width:360px){.ed-summary-card{padding:16px}.ed-summary-pills>div{padding:8px}.ed-summary-pills b{font-size:14px}.ed-visit-copy h3{font-size:14px!important}.ed-choice-options button{padding:16px}}
+@media(prefers-reduced-motion:reduce){.ed-add-choice>.sheet{animation:none!important}}
 </style>
 </body></html>
 
