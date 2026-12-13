@@ -75,7 +75,19 @@ import java.time.LocalDate
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Settings",Modifier.weight(1f),fontFamily=DctSerif,fontSize=34.sp,lineHeight=38.sp);TextButton(enabled=!working,onClick=close){Text("×",fontSize=24.sp)}}
             LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("Account","Appearance","Movie services","Data","Legal & support")){item->FilterChip(selected=section==item,enabled=!working,onClick={section=item;status=""},label={Text(item,fontSize=11.sp)})}}
             when(section){
-                "Account"->{Text("Your account",fontSize=20.sp,fontWeight=FontWeight.Bold);ProfileAvatar(profilePhoto,Modifier.size(76.dp));Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){TextButton(enabled=!working,onClick={photoPicker.launch(arrayOf("image/*"))}){Text("Change photo")};if(profilePhoto!=null)TextButton(enabled=!working,onClick={work{withContext(Dispatchers.IO){ProfilePhoto.remove(context,session.id)};onPhoto(null);"Profile photo removed."}}){Text("Remove")}};Text("Photo stored on this device, separately for each account.",fontSize=11.sp);Text(session.email);Text("Cloud account · your records stay private to your account.",fontSize=12.sp);OutlinedButton(enabled=!working,onClick=signOut){Text("Sign out")}}
+                "Account"->{
+                    Column(Modifier.fillMaxWidth().padding(vertical=16.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        Box(Modifier.size(64.dp).clickable(enabled=!working){photoPicker.launch(arrayOf("image/*"))},contentAlignment=Alignment.Center){
+                            ProfileAvatar(profilePhoto,Modifier.size(64.dp))
+                            Box(Modifier.align(Alignment.BottomEnd).size(23.dp).background(DctForeground,androidx.compose.foundation.shape.CircleShape).border(2.dp,MaterialTheme.colorScheme.background,androidx.compose.foundation.shape.CircleShape),contentAlignment=Alignment.Center){Text("✎",fontSize=13.sp,color=MaterialTheme.colorScheme.background)}
+                        }
+                        Text("Your account",fontFamily=DctSerif,fontSize=34.sp,lineHeight=38.sp,color=DctForeground)
+                        Text(session.email,fontSize=14.sp,color=DctMuted,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                        if(profilePhoto!=null)TextButton(enabled=!working,onClick={work{withContext(Dispatchers.IO){ProfilePhoto.remove(context,session.id)};onPhoto(null);"Profile photo removed."}}){Text("Remove photo",fontSize=12.sp)}
+                        Text("Profile photo is stored on this device.",fontSize=11.sp,color=DctMuted)
+                    }
+                    OutlinedButton(enabled=!working,onClick=signOut,modifier=Modifier.fillMaxWidth().height(44.dp),shape=androidx.compose.foundation.shape.RoundedCornerShape(99.dp)){Text("Sign out",fontSize=14.sp,color=DctForeground)}
+                }
                 "Appearance"->{
                     Text("Choose your appearance",fontSize=19.sp,fontWeight=FontWeight.Bold)
                     Row(verticalAlignment=Alignment.CenterVertically){RadioButton(!amoled,{onAppearance(false)});Column{Text("Liquid Glass");Text("Original deep-violet surfaces",fontSize=11.sp)}}

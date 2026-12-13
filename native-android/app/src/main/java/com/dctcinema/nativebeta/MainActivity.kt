@@ -216,7 +216,7 @@ class MainActivity : FragmentActivity() {
             val prefs=remember{getSharedPreferences("dct_appearance",MODE_PRIVATE)}
             var amoled by remember{mutableStateOf(prefs.getBoolean("amoled",false))}
             MaterialTheme(colorScheme=dctColorScheme(amoled),typography=DctTypography){
-                CinemaApp(amoled,reminderDestination,{reminderDestination=null}){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
+                CompositionLocalProvider(LocalContentColor provides DctInk){CinemaApp(amoled,reminderDestination,{reminderDestination=null}){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}}
             }
         }
     }
@@ -356,12 +356,12 @@ class MainActivity : FragmentActivity() {
     if(addMenu) AddScreeningSheet(enabled=!busy&&!mutationBusy,close={addMenu=false},scan={openEditor(null,true)},manual={openEditor(null)})
     var monthPicker by remember{mutableStateOf(false)}
     if(monthPicker)MonthChooser(period,{monthPicker=false},{p->period=p;monthPicker=false})
-    Scaffold(modifier=Modifier.dctBackdrop(amoled),containerColor=Color.Transparent,
+    Scaffold(modifier=Modifier.dctBackdrop(amoled),containerColor=Color.Transparent,contentColor=DctInk,
         contentWindowInsets=WindowInsets.safeDrawing,
         bottomBar={CinemaTabBar(tab,amoled,{item->if(item=="Add")addMenu=true else tab=item})}
     ){padding->
         Column(Modifier.fillMaxSize().padding(padding)){
-            Surface(color=Color.Transparent){
+            Surface(color=Color.Transparent,contentColor=DctInk){
                 Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=if(amoled).20f else .46f),Color.Transparent)))){
                     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
                         Box(Modifier.weight(1f)){

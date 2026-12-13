@@ -3,7 +3,8 @@ package com.dctcinema.nativebeta
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
@@ -27,7 +28,7 @@ class DiaryUiTest {
         rule.setContent{
             var period by remember{mutableStateOf(december)}
             MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){
-                Box(Modifier.fillMaxSize()){
+                Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
                     Diary(films,period,december,{period=it},{},false,{},{},{})
                 }
             }
@@ -48,7 +49,7 @@ class DiaryUiTest {
     @Test fun diarySearchAcrossMonths(){
         var chosen=""
         rule.setContent{
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Box(Modifier.fillMaxSize()){
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
                 Diary(films,december,december,{}, {},false,{chosen=it.id},{},{})
             }}
         }
@@ -63,7 +64,7 @@ class DiaryUiTest {
     @Test fun masterpieceGridOpensCorrectScreening(){
         var chosen=""
         rule.setContent{
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Box(Modifier.fillMaxSize()){
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
                 Masterpieces(films.filter{it.masterpiece},{chosen=it.id},{})
             }}
         }
