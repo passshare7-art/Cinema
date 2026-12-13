@@ -287,7 +287,7 @@ private object VaultApi{
         }
         item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Providers.forEach{p->FilterChip(selected=provider==p,onClick={provider=p;touched++},label={Text(if(p=="Cinepolis")"Cinépolis" else p,fontSize=10.sp)})}}}
         item{Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("All Cards","By Expiry","By Balance").forEach{v->FilterChip(selected=sort==v,onClick={sort=v;touched++},label={Text(v,fontSize=10.sp)})}}}
-        item{Surface(shape=RoundedCornerShape(18.dp),color=Color(0xFF191A29)){Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("Saved cards",fontSize=11.sp,color=Quiet);Text(filtered.size.toString(),fontSize=24.sp,fontWeight=FontWeight.Bold)};Column{Text("Total remaining",fontSize=11.sp,color=Quiet);Text(money(filtered.fold(BigDecimal.ZERO){a,c->a+(c.balance?:BigDecimal.ZERO)}),fontSize=23.sp,color=Accent)}}}}
+        item{Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("Saved cards",fontSize=11.sp,color=Quiet);Text(filtered.size.toString(),fontSize=24.sp,fontWeight=FontWeight.Bold)};Column{Text("Total remaining",fontSize=11.sp,color=Quiet);Text(money(filtered.fold(BigDecimal.ZERO){a,c->a+(c.balance?:BigDecimal.ZERO)}),fontSize=23.sp,color=Accent)}}}}
         if(legacy>0)item{Column{Text("$legacy legacy cards need encryption. They have not been deleted or modified.",color=Quiet,fontSize=12.sp);OutlinedButton(enabled=!busy,onClick={migrationConfirm=true}){Text("Upgrade legacy cards")}}}
         if(filtered.isEmpty())item{Text("No encrypted cards saved for this provider.",color=Quiet)}
         items(filtered,key={it.id}){card->VaultCardView(card,{touched++},{touched++;selected=card;editor=true;message=""},{touched++;deletion=card;message=""},busy)}
@@ -306,7 +306,7 @@ private object VaultApi{
         if(android.os.Build.VERSION.SDK_INT>=24)clip.description.extras=android.os.PersistableBundle().apply{putBoolean("android.content.extra.IS_SENSITIVE",true)}
         (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip);touch()
     }
-    Surface(shape=RoundedCornerShape(18.dp),color=Color(0xFF191A29)){
+    Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){
         Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(card.label.ifBlank{card.provider+" Gift Card"},fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text(money(card.balance),color=Accent,fontWeight=FontWeight.Bold)}
             Text(if(card.expiry.isBlank())"No expiry date saved" else "Expires "+card.expiry,fontSize=11.sp,color=Quiet)

@@ -8,7 +8,7 @@ Native code uses the same DCT Cinema account and existing Supabase tables. Packa
 - Test two independently registered accounts: signup/verification, password recovery, remembered login, local sign-out, access isolation, edit/create/delete, tombstone persistence after relogin and web/native consistency.
 - Verify actual gift vault passwords, recovery and biometric enrollment changes using test gift cards only; verify ciphertext round-trip with existing website and no sensitive data in logs/screenshots.
 - Verify scanner on real ticket screenshots and PDFs and calendar live feed, notification permission, timing and rescheduling.
-- Compare every screen and animation against production UI. Complete missing parity: exact Liquid Glass header and motion, profile/settings/account removal, and any other current functionality absent in native beta. Verify newly added legacy migration, custom poster selection, review support, and redemption links.
+- Compare every screen and animation against production UI. Complete missing parity: exact Liquid Glass header and motion, profile picture parity, native backup import, account deletion workflow verification, and any other current functionality absent in native beta. Verify newly added legacy migration, custom poster selection, review support, and redemption links.
 - Check policies, auth restrictions, privacy/terms, support and account removal flow. Perform dependency/security review.
 - Choose stable production app ID, configure protected release signing, versioning, reproducible release build, APK signature and hash checks, and test upgrade path.
 - Publish only the tested signed release, update official download landing page with version and checksum.

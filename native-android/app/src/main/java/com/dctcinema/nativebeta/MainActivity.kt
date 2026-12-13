@@ -199,14 +199,16 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary=Lilac, onPrimary=Night, background=Night, surface=Glass, onSurface=Color.White, onBackground=Color.White, secondary=Color(0xFF8BDECD))) {
-                CinemaApp()
+            val prefs=remember{getSharedPreferences("dct_appearance",MODE_PRIVATE)}
+            var amoled by remember{mutableStateOf(prefs.getBoolean("amoled",false))}
+            MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,onPrimary=Night,background=if(amoled)Color.Black else Night,surface=if(amoled)Color(0xFF101010)else Glass,onSurface=Color.White,onBackground=Color.White,secondary=Color(0xFF8BDECD))){
+                CinemaApp(amoled){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
             }
         }
     }
 }
 
-@Composable private fun CinemaApp() {
+@Composable private fun CinemaApp(amoled:Boolean,onAppearance:(Boolean)->Unit) {
     var session by remember { mutableStateOf<Session?>(null) }
     var films by remember { mutableStateOf<List<Screening>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
@@ -218,6 +220,8 @@ class MainActivity : FragmentActivity() {
     var details by remember { mutableStateOf<Screening?>(null) }
     var addMenu by remember { mutableStateOf(false) }
     var accountMenu by remember { mutableStateOf(false) }
+    var settingsOpen by remember{mutableStateOf(false)}
+    var signoutConfirm by remember{mutableStateOf(false)}
     var editor by remember { mutableStateOf(false) }
     var scanOnOpen by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Screening?>(null) }
@@ -293,6 +297,8 @@ class MainActivity : FragmentActivity() {
         }
         return
     }
+    if(settingsOpen)key(current.id){NativeSettings(current,films,amoled,onAppearance,{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
+    if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
     fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
     fun mutationMessage(e:Exception)=e.message?.takeIf{it.startsWith("Record")||it.startsWith("Sign in")||it.startsWith("Access denied")||it.startsWith("Service")||it.startsWith("Too many")} ?: "The operation could not be confirmed. Refresh before retrying."
@@ -331,8 +337,8 @@ class MainActivity : FragmentActivity() {
             Button(onClick={openEditor(null)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Manual entry")}
         }
     },confirmButton={TextButton(onClick={addMenu=false}){Text("Close")}})
-    Scaffold(containerColor=Night,bottomBar={
-        Surface(color=Glass.copy(alpha=.96f),shape=RoundedCornerShape(32.dp),modifier=Modifier.padding(horizontal=12.dp,vertical=5.dp).navigationBarsPadding().border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(32.dp))){
+    Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
+        Surface(color=MaterialTheme.colorScheme.surface.copy(alpha=.96f),shape=RoundedCornerShape(32.dp),modifier=Modifier.padding(horizontal=12.dp,vertical=5.dp).navigationBarsPadding().border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(32.dp))){
             Row(Modifier.fillMaxWidth().padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                 listOf("Home","Add","Masterpiece","Gift Cards","Insights").forEach{item->
                     val active=tab==item
@@ -359,8 +365,8 @@ class MainActivity : FragmentActivity() {
                     TextButton(onClick={accountMenu=true}){Text("◉",fontSize=21.sp,color=Lilac)}
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                         DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
-                        DropdownMenuItem(text={Text("Account, privacy & support")},onClick={accountMenu=false;runCatching{thisContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}})
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}})
+                        DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
+                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={accountMenu=false;signoutConfirm=true})
                     }
                 }
             }
@@ -386,7 +392,7 @@ class MainActivity : FragmentActivity() {
     var showPassword by remember { mutableStateOf(false) }
     val register=mode=="register"
     val recover=mode=="recover"
-    Column(Modifier.fillMaxSize().background(Night).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
         Text("◉  DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)
         Spacer(Modifier.height(32.dp))
         Text("Every film.\nEvery memory.",fontWeight=FontWeight.ExtraBold,fontSize=43.sp,lineHeight=48.sp)
@@ -421,7 +427,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     Text((if(count>0)"↗ +" else if(count<0)"↘ " else "— ")+count+" vs "+label,fontSize=10.sp,color=color)
 }
 @Composable private fun GlassPanel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(Glass).border(1.dp,Color.White.copy(alpha=.09f),RoundedCornerShape(23.dp)).padding(16.dp),content=content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.09f),RoundedCornerShape(23.dp)).padding(16.dp),content=content)
 }
 @Composable private fun SummaryCard(label:String,main:String,sub:String,comparison:Int,compareLabel:String,rows:List<Screening>,chips:List<Pair<String,String>>,annualLabel:String="",annualCompare:Int=0,annualCompareLabel:String=""){
     GlassPanel(Modifier.heightIn(min=187.dp)){
@@ -462,7 +468,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         }}
         item{LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
             items((1..12).toList()){m->val p=YearMonth.of(period.year,m);val active=p==period
-                Column(Modifier.width(50.dp).clip(RoundedCornerShape(15.dp)).background(if(active)Lilac.copy(alpha=.20f)else Glass).clickable{onPeriod(p);query="";scope.launch{pager.scrollToPage(0)}}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                Column(Modifier.width(50.dp).clip(RoundedCornerShape(15.dp)).background(if(active)Lilac.copy(alpha=.20f)else MaterialTheme.colorScheme.surface).clickable{onPeriod(p);query="";scope.launch{pager.scrollToPage(0)}}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
                     Text(p.format(monthShort),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active)Lilac else Muted)
                     Text(monthRows(yr,p).size.toString(),fontSize=11.sp,color=Color.White)
                 }
@@ -494,7 +500,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     f.rating?.let{Text("★ "+String.format(Locale.US,"%.1f",it),fontSize=11.sp,color=Color(0xFFF0D08A),fontWeight=FontWeight.Bold)}
 }
 @Composable private fun FilmCard(f:Screening,onClick:()->Unit){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Glass).clickable(onClick=onClick).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick=onClick).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
         Poster(f,Modifier.width(63.dp).height(94.dp))
         Column(Modifier.weight(1f).padding(horizontal=10.dp)){
             Text(f.title,fontWeight=FontWeight.Bold,fontSize=15.sp,maxLines=3,overflow=TextOverflow.Ellipsis)
@@ -559,7 +565,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     }
 }
 @Composable private fun MiniStat(label:String,value:String,modifier:Modifier){
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Glass).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Lilac,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)}
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Lilac,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)}
 }
 
 internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
@@ -651,7 +657,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={posterPicker.launch(arrayOf("image/*"))}){Text(if(posterLoading)"Loading…" else "Choose Poster")};if(poster.isNotBlank())TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={poster="";posterChanged=true}){Text("Remove poster")}}
             if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
             if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
-            hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Glass).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
+            hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
                 if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
                 Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
             }}

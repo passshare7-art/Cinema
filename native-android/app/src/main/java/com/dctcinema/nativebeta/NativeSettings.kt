@@ -1,0 +1,98 @@
+package com.dctcinema.nativebeta
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import org.json.JSONArray
+import java.time.LocalDate
+
+@Composable internal fun NativeSettings(session:Session,films:List<Screening>,amoled:Boolean,onAppearance:(Boolean)->Unit,close:()->Unit,signOut:()->Unit){
+    val scope=rememberCoroutineScope()
+    val context=LocalContext.current
+    var section by remember{mutableStateOf("Account")}
+    var working by remember{mutableStateOf(false)}
+    var status by remember{mutableStateOf("")}
+    var category by remember{mutableStateOf("other")}
+    var message by remember{mutableStateOf("")}
+    var apiKey by remember{mutableStateOf("")}
+    var showRemove by remember{mutableStateOf(false)}
+    val topics=linkedMapOf("vault" to "Gift card vault","privacy" to "Privacy / data / account deletion","account" to "Account access","other" to "Other")
+    fun work(block:suspend ()->String){
+        if(working)return
+        working=true;status=""
+        scope.launch{try{status=block()}catch(e:CancellationException){throw e}catch(e:Exception){status="Operation could not be confirmed. Please retry."}finally{working=false}}
+    }
+    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
+        if(uri!=null)work{
+            val a=JSONArray()
+            films.forEach{a.put(JSONObject(it.raw))}
+            val bytes=JSONObject().put("app","dct-cinema").put("visits",a).toString(2).toByteArray(Charsets.UTF_8)
+            withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"wt")?.use{it.write(bytes)}?:error("File unavailable")}
+            "Diary backup saved. Gift cards are not included."
+        }
+    }
+    if(showRemove)AlertDialog(onDismissRequest={showRemove=false},title={Text("Use shared movie connection?")},text={Text("Remove your personal TMDB key from your account. This also affects the website.")},confirmButton={TextButton(onClick={showRemove=false;work{Backend.call("/rest/v1/tmdb_settings?user_id=eq."+session.id,session.token,method="DELETE",prefer="return=minimal");"App connection selected."}}){Text("Remove personal key")}},dismissButton={TextButton(onClick={showRemove=false}){Text("Cancel")}})
+    AlertDialog(onDismissRequest={if(!working)close()},title={Text("DCT Cinema Settings",fontWeight=FontWeight.Bold)},text={
+        Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("Account","Appearance","Movie services","Data","Legal & support")){item->FilterChip(selected=section==item,enabled=!working,onClick={section=item;status=""},label={Text(item,fontSize=11.sp)})}}
+            when(section){
+                "Account"->{Text("Your account",fontSize=20.sp,fontWeight=FontWeight.Bold);Text(session.email);Text("Cloud account · your records stay private to your account.",fontSize=12.sp);OutlinedButton(enabled=!working,onClick=signOut){Text("Sign out")}}
+                "Appearance"->{
+                    Text("Choose your appearance",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Row(verticalAlignment=Alignment.CenterVertically){RadioButton(!amoled,{onAppearance(false)});Column{Text("Liquid Glass");Text("Original deep-violet surfaces",fontSize=11.sp)}}
+                    Row(verticalAlignment=Alignment.CenterVertically){RadioButton(amoled,{onAppearance(true)});Column{Text("AMOLED");Text("True black background and neutral panels",fontSize=11.sp)}}
+                    Text("Theme saved on this device.",fontSize=11.sp)
+                }
+                "Movie services"->{
+                    Text("TMDB connection",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Text("Movie searches, posters and release information use TMDB. A personal v3 API key is optional.",fontSize=12.sp)
+                    OutlinedButton(enabled=!working,onClick={work{val r=JSONArray(Backend.call("/rest/v1/tmdb_settings?select=updated_at&user_id=eq."+session.id,session.token));if(r.length()>0)"Personal key selected." else "App connection selected."}}){Text("Check connection preference")}
+                    OutlinedButton(enabled=!working,onClick={work{val result=Backend.search(session,"The Matrix");if(result.isEmpty())error("No result");"TMDB search returned results."}}){Text("Test movie search")}
+                    OutlinedTextField(apiKey,{apiKey=it.take(256)},label={Text("Optional TMDB v3 API key")},singleLine=true,enabled=!working,visualTransformation=androidx.compose.ui.text.input.PasswordVisualTransformation())
+                    Button(enabled=!working&&apiKey.isNotBlank(),onClick={val key=apiKey.trim();apiKey="";work{Backend.call("/rest/v1/tmdb_settings?on_conflict=user_id",session.token,JSONObject().put("user_id",session.id).put("api_key",key).put("updated_at",java.time.Instant.now().toString()),prefer="resolution=merge-duplicates,return=minimal");"Personal key saved. Test the connection."}}){Text("Save personal key")}
+                    TextButton(enabled=!working,onClick={showRemove=true}){Text("Use app connection")}
+                    Text("This product uses the TMDB API but is not endorsed or certified by TMDB.",fontSize=11.sp)
+                    TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://www.themoviedb.org/")))}){Text("About TMDB")}
+                }
+                "Data"->{
+                    Text("Diary data & backup",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Text("Export the loaded diary records in the existing DCT Cinema JSON format. No gift card codes, PINs or vault secrets are included.",fontSize=12.sp)
+                    Button(enabled=!working,onClick={export.launch("dct-cinema-backup-"+LocalDate.now()+".json")}){Text("Export diary backup")}
+                    Text("For import or advanced recovery, use the existing web app. Native import is not enabled until deletion and merge tests pass.",fontSize=12.sp)
+                }
+                else->{
+                    Text("Legal & Support",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Text("Policy version: 12 December 2026.",fontSize=11.sp)
+                    Text("Your account email and ID, diary, preferences, uploaded content and optional gift card details are used to provide app features. Supabase provides authentication and cloud storage. Some preferences are stored on your device.",fontSize=12.sp)
+                    Text("After vault encryption is enabled, card codes, PINs, names and notes are encrypted on your device. Provider, balance and expiry remain readable by the server. DCT Cinema does not collect fingerprint templates. Ticket OCR takes place on-device. Movie search and poster requests use TMDB.",fontSize=12.sp)
+                    Text("Use the app lawfully with information you are entitled to manage. Gift card validity, redemption and issuer terms apply. No software is completely risk-free. Applicable privacy and consumer rights are not waived.",fontSize=12.sp)
+                    TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://dct-cinema.github.io/")))}){Text("Full privacy policy and terms (web app)")}
+                    HorizontalDivider()
+                    Text("Contact & Support",fontSize=16.sp,fontWeight=FontWeight.Bold)
+                    Text("For privacy, access, correction or account deletion, submit a private request to the administrator. Do not include passwords, card numbers, PINs or recovery codes. Response time is not guaranteed.",fontSize=12.sp)
+                    topics.forEach{(key,label)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=category==key,onClick={category=key},enabled=!working);Text(label,fontSize=12.sp)}}
+                    OutlinedTextField(message,{message=it.take(1500)},label={Text("Describe your issue (no secrets)")},minLines=3,enabled=!working)
+                    Button(enabled=!working&&message.trim().length>=10,onClick={val value=message.trim();val topic=category;work{Backend.call("/rest/v1/dct_support_requests",session.token,JSONObject().put("user_id",session.id).put("category",topic).put("message",value),prefer="return=minimal");message="";"Your private request has been submitted."}}){Text("Submit private request")}
+                }
+            }
+            if(working)LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(status.isNotBlank())Text(status,fontSize=12.sp,color=Color(0xFFC8B8FF))
+        }
+    },confirmButton={TextButton(enabled=!working,onClick=close){Text("Close")}})
+}
