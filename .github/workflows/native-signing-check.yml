@@ -37,27 +37,42 @@ jobs:
           done
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$SIGNER"
+          test -x "$SIGNER" || { echo "::error::apksigner unavailable"; exit 1; }
           ZIPALIGN="$(dirname "$SIGNER")/zipalign"
           AAPT="$(dirname "$SIGNER")/aapt"
-          test -x "$ZIPALIGN"
-          test -x "$AAPT"
+          test -x "$ZIPALIGN" || { echo "::error::zipalign unavailable"; exit 1; }
+          test -x "$AAPT" || { echo "::error::aapt unavailable"; exit 1; }
           PRIVATE="$(mktemp -d)"
           chmod 700 "$PRIVATE"
           trap 'rm -rf "$PRIVATE"' EXIT
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$PRIVATE/signing.jks"
           chmod 600 "$PRIVATE/signing.jks"
+          echo "Aligning unsigned APK"
           "$ZIPALIGN" -f -P 16 4 native-android/app/build/outputs/apk/release/app-release-unsigned.apk "$PRIVATE/aligned.apk"
+          echo "Signing locally with existing protected key"
           "$SIGNER" sign --ks "$PRIVATE/signing.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out "$PRIVATE/candidate.apk" "$PRIVATE/aligned.apk"
+          echo "Verifying candidate signature"
           "$SIGNER" verify --verbose --print-certs "$PRIVATE/candidate.apk" > "$PRIVATE/candidate-cert.txt"
+          echo "Downloading original public APK for comparison"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/passshare7-art/Cinema/releases/download/v10/app-release.apk' -o "$PRIVATE/original.apk"
           "$SIGNER" verify --print-certs "$PRIVATE/original.apk" > "$PRIVATE/original-cert.txt"
           CANDIDATE_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$PRIVATE/candidate-cert.txt")"
           ORIGINAL_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$PRIVATE/original-cert.txt")"
-          test -n "$CANDIDATE_CERT"
+          test -n "$CANDIDATE_CERT" || { echo "::error::Candidate certificate digest not found"; exit 1; }
+          test -n "$ORIGINAL_CERT" || { echo "::error::Original certificate digest not found"; exit 1; }
           test "$CANDIDATE_CERT" = "$ORIGINAL_CERT" || { echo "::error::Candidate signing certificate differs from original v10"; exit 1; }
+          echo "Certificate match confirmed; verifying package and version"
           "$AAPT" dump badging "$PRIVATE/candidate.apk" > "$PRIVATE/badging.txt"
-          grep -F "package: name='com.dctcinema' versionCode='11' versionName='2.0'" "$PRIVATE/badging.txt"
+          python3 - "$PRIVATE/badging.txt" <<'PY'
+          import re, sys
+          line = next((l for l in open(sys.argv[1]) if l.startswith("package:")), "")
+          fields = dict(re.findall(r"(\w+)='([^']*)'", line))
+          for key, expected in {"name":"com.dctcinema", "versionCode":"11", "versionName":"2.0"}.items():
+              if fields.get(key) != expected:
+                  sys.exit(f"::error::Candidate {key} mismatch")
+          print("Package and version verified")
+          PY
+          echo "Checking APK alignment"
           "$ZIPALIGN" -c -P 16 4 "$PRIVATE/candidate.apk"
           mkdir -p verification
           {
