@@ -38,6 +38,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.time.Instant
+import java.math.BigDecimal
+import java.math.RoundingMode
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,7 +57,7 @@ private val Lilac = Color(0xFFC8B8FF)
 private val Muted = Color(0xFFB0AEC5)
 
 data class Session(val id: String, val email: String, val token: String)
-data class Screening(val id: String, val title: String, val date: String, val cinema: String, val format: String, val poster: String, val masterpiece: Boolean, val paid: Double?, val saved: Double?, val legacy: Boolean, val rating: Double?, val genre: String, val time: String, val seats: String, val bookingId: String, val platform: String)
+data class Screening(val id: String, val title: String, val date: String, val cinema: String, val format: String, val poster: String, val masterpiece: Boolean, val paid: Double?, val saved: Double?, val legacy: Boolean, val rating: Double?, val genre: String, val time: String, val seats: String, val bookingId: String, val platform: String, val raw: String, val updatedAt: String)
 private fun JSONObject.string(key: String) = if (isNull(key)) "" else optString(key, "")
 private fun JSONObject.amount(key: String): Double? = if (isNull(key) || string(key).isBlank()) null else optDouble(key).takeIf { it.isFinite() && it >= 0 }
 private fun rupees(n: Double) = NumberFormat.getCurrencyInstance(Locale("en", "IN")).format(n)
@@ -59,7 +65,7 @@ private fun rupees(n: Double) = NumberFormat.getCurrencyInstance(Locale("en", "I
 private object Backend {
     private const val BASE = "https://gjkofwebsbfvlmsrtelm.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd"
-    private suspend fun call(path: String, token: String? = null, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
+    private suspend fun call(path: String, token: String? = null, body: JSONObject? = null, method:String=if(body==null) "GET" else "POST", prefer:String?=null): String = withContext(Dispatchers.IO) {
         val conn = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = false
@@ -68,8 +74,9 @@ private object Backend {
             conn.setRequestProperty("apikey", PUBLIC_KEY)
             conn.setRequestProperty("Accept", "application/json")
             if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token)
+            conn.requestMethod = method
+            if(prefer!=null)conn.setRequestProperty("Prefer",prefer)
             if (body != null) {
-                conn.requestMethod = "POST"
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
@@ -79,6 +86,7 @@ private object Backend {
                 400 -> "Check your email, password or email verification."
                 401 -> "Sign in again. Your session may have expired."
                 403 -> "Access denied by your account permissions."
+                409 -> "Record conflict. Refresh your diary before retrying."
                 429 -> "Too many requests. Try again later."
                 else -> "Service unavailable (HTTP " + code + "). Try again."
             })
@@ -95,6 +103,45 @@ private object Backend {
     suspend fun register(email: String, password: String) {
         call("/auth/v1/signup", body = JSONObject().put("email", email).put("password", password))
     }
+    private fun enc(v:String)=URLEncoder.encode(v,"UTF-8")
+    suspend fun search(s:Session,query:String):List<MovieHit>{
+        val j=JSONObject(call("/functions/v1/tmdb-search",s.token,JSONObject().put("query",query)))
+        val a=j.optJSONArray("results")?:JSONArray()
+        val genres=mapOf(28 to "Action",12 to "Adventure",16 to "Animation",35 to "Comedy",80 to "Crime",18 to "Drama",14 to "Fantasy",27 to "Horror",10749 to "Romance",878 to "Sci-Fi",53 to "Thriller")
+        return (0 until minOf(a.length(),6)).mapNotNull{i->
+            val m=a.optJSONObject(i)?:return@mapNotNull null
+            val title=m.string("title");if(title.isBlank())return@mapNotNull null
+            val p=m.string("poster_path")
+            val ids=m.optJSONArray("genre_ids")?:JSONArray()
+            val g=(0 until ids.length()).mapNotNull{genres[ids.optInt(it)]}.firstOrNull().orEmpty()
+            MovieHit(title,m.string("release_date").take(4),if(p.startsWith("/")&&!p.startsWith("//"))"https://image.tmdb.org/t/p/w342"+p else "",g)
+        }
+    }
+    suspend fun save(s:Session,previous:Screening?,id:Long,draft:MovieDraft){
+        val m=if(previous==null)JSONObject().put("id",id) else JSONObject(previous.raw)
+        val changed=previous!=null&&!previous.title.equals(draft.title,true)
+        m.put("title",draft.title).put("date",draft.date).put("fmt",draft.format).put("cin",draft.cinema)
+            .put("rating",draft.rating?:JSONObject.NULL).put("masterpiece",draft.masterpiece)
+            .put("price",draft.paid).put("disc",draft.original.subtract(draft.paid).setScale(2,RoundingMode.HALF_UP))
+            .put("time",draft.time).put("seats",draft.seats).put("bookingId",draft.bookingId).put("ticketPlatform",draft.platform)
+        if(draft.genre.isNotBlank())m.put("g",draft.genre) else if(changed||previous==null)m.put("g",JSONObject.NULL)
+        if(draft.posterChanged||previous==null)m.put("img",draft.poster.takeIf{it.isNotBlank()}?:JSONObject.NULL)
+        if(changed&&draft.poster.isBlank())listOf("c1","c2","em","tg").forEach{m.put(it,JSONObject.NULL)}
+        val body=JSONObject().put("data",m).put("updated_at",Instant.now().toString())
+        val response=if(previous==null){
+            body.put("id",id).put("user_id",s.id)
+            call("/rest/v1/movies",s.token,body,prefer="return=representation")
+        }else{
+            require(previous.id==id.toString())
+            call("/rest/v1/movies?id=eq."+id+"&user_id=eq."+s.id+"&updated_at=eq."+enc(previous.updatedAt),s.token,body,"PATCH","return=representation")
+        }
+        if(JSONArray(response).length()!=1)throw IllegalStateException("Record changed elsewhere. Refresh before editing again.")
+    }
+    suspend fun delete(s:Session,f:Screening){
+        val id=f.id.toLong()
+        val n=call("/rest/v1/rpc/dct_delete_movies",s.token,JSONObject().put("p_ids",JSONArray().put(id))).trim().toIntOrNull()
+        if(n==null||n<0)throw IllegalStateException("Deletion was not confirmed.")
+    }
     suspend fun movies(s: Session): List<Screening> {
         val deleted = mutableSetOf<String>()
         var offset = 0
@@ -107,7 +154,7 @@ private object Backend {
         val result = linkedMapOf<String,Screening>()
         offset = 0
         while (true) {
-            val rows = JSONArray(call("/rest/v1/movies?select=id,data&user_id=eq."+s.id+"&order=id.asc&limit=200&offset="+offset,s.token))
+            val rows = JSONArray(call("/rest/v1/movies?select=id,data,updated_at&user_id=eq."+s.id+"&order=id.asc&limit=200&offset="+offset,s.token))
             for (i in 0 until rows.length()) {
                 val row=rows.getJSONObject(i)
                 val id=row.getString("id")
@@ -122,7 +169,7 @@ private object Backend {
                     raw.startsWith("https://image.tmdb.org/") -> raw
                     else -> ""
                 }
-                result[id]=Screening(id,m.string("title"),date,m.string("cin"),m.string("fmt"),poster,m.optBoolean("masterpiece",false),m.amount("price"),m.amount("disc"),m.optBoolean("releaseEntry",false),m.amount("rating")?.takeIf{it>0&&it<=5},m.string("g"),m.string("time"),m.string("seats"),m.string("bookingId"),m.string("ticketPlatform"))
+                result[id]=Screening(id,m.string("title"),date,m.string("cin"),m.string("fmt"),poster,m.optBoolean("masterpiece",false),m.amount("price"),m.string("disc").toDoubleOrNull()?.takeIf{it.isFinite()},m.optBoolean("releaseEntry",false),m.amount("rating")?.takeIf{it>0&&it<=5},m.string("g"),m.string("time"),m.string("seats"),m.string("bookingId"),m.string("ticketPlatform"),m.toString(),row.getString("updated_at"))
             }
             if(rows.length()<200) break
             offset += rows.length()
@@ -155,6 +202,11 @@ class MainActivity : ComponentActivity() {
     var details by remember { mutableStateOf<Screening?>(null) }
     var addMenu by remember { mutableStateOf(false) }
     var accountMenu by remember { mutableStateOf(false) }
+    var editor by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<Screening?>(null) }
+    var mutationBusy by remember { mutableStateOf(false) }
+    var mutationError by remember { mutableStateOf("") }
+    var deleteTarget by remember { mutableStateOf<Screening?>(null) }
     val scope=rememberCoroutineScope()
     fun refresh(s: Session) {
         if (busy) return
@@ -186,13 +238,39 @@ class MainActivity : ComponentActivity() {
         return
     }
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
+    fun openEditor(f:Screening?){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;mutationError="";editor=true}
+    fun mutationMessage(e:Exception)=e.message?.takeIf{it.startsWith("Record")||it.startsWith("Sign in")||it.startsWith("Access denied")||it.startsWith("Service")||it.startsWith("Too many")} ?: "The operation could not be confirmed. Refresh before retrying."
+    fun mutate(work:suspend ()->Unit,onSuccess:()->Unit){
+        if(busy||mutationBusy)return
+        mutationBusy=true;mutationError=""
+        scope.launch{
+            try{
+                work()
+                if(session==current){
+                    onSuccess()
+                    mutationBusy=false
+                    refresh(current)
+                }
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if(session==current)mutationError=mutationMessage(e)}
+            finally{mutationBusy=false}
+        }
+    }
     val selectedDetails=details
-    if(selectedDetails!=null) MovieDetails(selectedDetails){details=null}
+    if(selectedDetails!=null) MovieDetails(selectedDetails,{details=null},{openEditor(selectedDetails)},{details=null;mutationError="";deleteTarget=selectedDetails})
+    val deleting=deleteTarget
+    if(deleting!=null) AlertDialog(onDismissRequest={if(!mutationBusy)deleteTarget=null},title={Text("Delete screening?")},text={Column{Text("Delete "+deleting.title+" from your diary? This uses the existing cloud deletion markers.");if(mutationError.isNotBlank())Text(mutationError,color=Color(0xFFFF97AD),fontSize=12.sp)}},confirmButton={TextButton(enabled=!mutationBusy&&!busy,onClick={mutate({Backend.delete(current,deleting)},{deleteTarget=null;films=films.filter{it.id!=deleting.id};status="Screening deleted."})}){Text(if(mutationBusy)"Deleting…" else "Delete",color=Color(0xFFFF97AD))}},dismissButton={TextButton(enabled=!mutationBusy,onClick={deleteTarget=null}){Text("Cancel")}})
+    if(editor) key(editTarget?.id?: "new"){
+        MovieEditor(current,editTarget,period,mutationBusy,mutationError,{if(!mutationBusy){editor=false;editTarget=null;mutationError=""}},{draft,id->
+            val previous=editTarget
+            mutate({Backend.save(current,previous,id,draft)},{editor=false;editTarget=null;period=YearMonth.from(LocalDate.parse(draft.date));tab="Home";status="Saved to your account."})
+        })
+    }
     if(addMenu) AlertDialog(onDismissRequest={addMenu=false},title={Text("Add a movie")},text={
         Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Text("Ticket Scanner",fontWeight=FontWeight.Bold);Text("Native scanner not connected yet.",color=Muted,fontSize=12.sp)
+            Text("Ticket Scanner",fontWeight=FontWeight.Bold);Text("Native image/PDF scanner is not connected yet.",color=Muted,fontSize=12.sp)
             HorizontalDivider()
-            Text("Manual entry",fontWeight=FontWeight.Bold);Text("Saving is disabled until native sync and deletion tests pass.",color=Muted,fontSize=12.sp)
+            Button(onClick={openEditor(null)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Manual entry")}
         }
     },confirmButton={TextButton(onClick={addMenu=false}){Text("Close")}})
     Scaffold(containerColor=Night,bottomBar={
@@ -223,7 +301,7 @@ class MainActivity : ComponentActivity() {
                     TextButton(onClick={accountMenu=true}){Text("◉",fontSize=21.sp,color=Lilac)}
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                         DropdownMenuItem(text={Text("Signed in")},onClick={},enabled=false)
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy,onClick={accountMenu=false;details=null;session=null;films=emptyList();loaded=false;status="";tab="Home"})
+                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home"})
                     }
                 }
             }
@@ -257,7 +335,7 @@ class MainActivity : ComponentActivity() {
         Button(onClick={val secret=password;password="";submit(email.trim(),secret,register)},enabled=!busy&&email.contains("@")&&password.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(52.dp)){Text(if(busy)"Connecting…" else if(register)"Create account" else "Sign in")}
         TextButton(onClick={register=!register;password=""},enabled=!busy){Text(if(register)"Already have an account? Sign in" else "New here? Create an account")}
         if(status.isNotBlank()) Text(status,color=Muted)
-        Text("Native beta · read-only diary · sign in each time for now.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
+        Text("Native beta · cloud diary · sign in each time for now.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
     }
 }
 
@@ -384,13 +462,14 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your personal hall of fame",fontWeight=FontWeight.Bold);Text("Only films you choose belong in this collection.",fontSize=12.sp,color=Muted);TextButton(onClick=onBrowse){Text("Browse All Screenings")}}}
     }
 }
-@Composable private fun MovieDetails(f:Screening,onClose:()->Unit){
+@Composable private fun MovieDetails(f:Screening,onClose:()->Unit,onEdit:()->Unit,onDelete:()->Unit){
     AlertDialog(onDismissRequest=onClose,title={Text(f.title)},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){Poster(f,Modifier.width(77.dp).height(115.dp));Column(Modifier.padding(start=12.dp)){Text(readableDate(f.date));Text(f.cinema,color=Muted);Text(listOf(f.genre,f.format).filter{it.isNotBlank()}.joinToString(" · "),fontSize=12.sp,color=Lilac);Rating(f)}}
             HorizontalDivider()
             listOf("Booking Paid" to compactMoney(f.paid?:0.0),"Original Ticket" to compactMoney((f.paid?:0.0)+(f.saved?:0.0)),"You saved" to compactMoney(f.saved?:0.0),"Show time" to f.time,"Seat(s)" to f.seats,"Platform" to f.platform,"Booking ID" to f.bookingId).filter{it.second.isNotBlank()}.forEach{(k,v)->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(k,color=Muted,fontSize=12.sp);Text(v,fontSize=12.sp,modifier=Modifier.padding(start=10.dp))}}
-            Text("Editing, masterpiece changes and deletion are not enabled in this read-only beta.",color=Muted,fontSize=11.sp)
+            OutlinedButton(onClick=onEdit,modifier=Modifier.fillMaxWidth()){Text("Edit movie / Masterpiece")}
+            TextButton(onClick=onDelete,modifier=Modifier.fillMaxWidth()){Text("Delete movie",color=Color(0xFFFF97AD))}
         }
     },confirmButton={TextButton(onClick=onClose){Text("Close")}})
 }
@@ -417,4 +496,86 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
 }
 @Composable private fun MiniStat(label:String,value:String,modifier:Modifier){
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Glass).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Lilac,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)}
+}
+
+private data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
+private data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
+private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
+private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
+@Composable private fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
+    val scope=rememberCoroutineScope()
+    val id=remember{previous?.id?.toLongOrNull()?:System.currentTimeMillis()}
+    var title by remember{mutableStateOf(previous?.title.orEmpty())}
+    var date by remember{mutableStateOf(previous?.date?:if(period==YearMonth.now(ZoneId.of("Asia/Kolkata")))LocalDate.now(ZoneId.of("Asia/Kolkata")).toString()else period.atDay(1).toString())}
+    var cinema by remember{mutableStateOf(previous?.cinema.orEmpty())}
+    var format by remember{mutableStateOf(previous?.format?.ifBlank{"Standard"}?:"Standard")}
+    var genre by remember{mutableStateOf(previous?.genre.orEmpty())}
+    var rating by remember{mutableStateOf(previous?.rating)}
+    var masterpiece by remember{mutableStateOf(previous?.masterpiece?:false)}
+    var originalText by remember{mutableStateOf(previous?.let{BigDecimal.valueOf((it.paid?:0.0)+(it.saved?:0.0)).setScale(2,RoundingMode.HALF_UP).toPlainString()}.orEmpty())}
+    var paidText by remember{mutableStateOf(previous?.paid?.toString().orEmpty())}
+    var time by remember{mutableStateOf(previous?.time.orEmpty())}
+    var seats by remember{mutableStateOf(previous?.seats.orEmpty())}
+    var booking by remember{mutableStateOf(previous?.bookingId.orEmpty())}
+    var platform by remember{mutableStateOf(previous?.platform.orEmpty())}
+    var poster by remember{mutableStateOf(previous?.poster.orEmpty())}
+    var posterChanged by remember{mutableStateOf(false)}
+    var hits by remember{mutableStateOf<List<MovieHit>>(emptyList())}
+    var searching by remember{mutableStateOf(false)}
+    var searchMessage by remember{mutableStateOf("")}
+    var error by remember{mutableStateOf("")}
+    val o=originalText.toBigDecimalOrNull()
+    val p=paidText.ifBlank{"0"}.toBigDecimalOrNull()
+    val scroll=rememberScrollState()
+    AlertDialog(onDismissRequest={if(!busy)onClose()},title={Text(if(previous==null)"Add a screening" else "Edit screening")},text={
+        Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Text("MOVIE TITLE",fontSize=10.sp,color=Lilac)
+            EditorField("Movie title",title,{title=it.take(80);hits=emptyList()},busy)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                if(poster.isNotBlank())AsyncImage(model=poster,contentDescription="Selected poster",modifier=Modifier.width(61.dp).height(91.dp).clip(RoundedCornerShape(8.dp)),contentScale=ContentScale.Crop)
+                TextButton(enabled=!busy&&!searching&&title.trim().length>=2,onClick={
+                    val q=title.trim();searching=true;searchMessage="";hits=emptyList()
+                    scope.launch{try{val result=Backend.search(session,q);if(title.trim()==q){hits=result;searchMessage=if(result.isEmpty())"No movie matches. Enter details manually." else "Choose the correct film."}}catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. You can still enter details manually."}finally{searching=false}}
+                }){Text(if(searching)"Searching…"else"Find movie / poster")}
+            }
+            if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
+            hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Glass).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
+                if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
+                Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
+            }}
+            Text("PROJECTION FORMAT",fontSize=10.sp,color=Lilac)
+            LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)){items((formatsList+format).distinct()){v->FilterChip(selected=v==format,enabled=!busy,onClick={format=v},label={Text(if(v=="Standard")"Digital"else v,fontSize=11.sp)})}}
+            EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},busy)
+            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!busy,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
+            EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},busy)
+            EditorField("Show time (HH:mm)",time,{time=it.take(5)},busy)
+            EditorField("Seat(s)",seats,{seats=it.take(80)},busy)
+            EditorField("Booking ID / Reference",booking,{booking=it.take(100)},busy)
+            EditorField("Ticket platform",platform,{platform=it.take(60)},busy)
+            Text("TICKET ECONOMICS",fontSize=10.sp,color=Lilac)
+            EditorField("Original ticket price (₹)",originalText,{originalText=it.take(14)},busy,true)
+            EditorField("Actual paid (₹)",paidText,{paidText=it.take(14)},busy,true)
+            if(o!=null&&p!=null)Text("Your savings: "+compactMoney(o.subtract(p).toDouble()),color=Color(0xFF8BDEAD),fontWeight=FontWeight.Bold)
+            Text("GENRE",fontSize=10.sp,color=Lilac)
+            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((listOf("")+genresList+genre).distinct()){g->FilterChip(selected=g==genre,enabled=!busy,onClick={genre=g},label={Text(g.ifBlank{"Auto / unset"},fontSize=11.sp)})}}
+            Text("PERSONAL RATING · "+(rating?.let{String.format(Locale.US,"%.1f / 5.0",it)}?:"Not rated"),fontSize=10.sp,color=Lilac)
+            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((0..10).toList()){n->FilterChip(selected=if(n==0)rating==null else rating==n/2.0,enabled=!busy,onClick={rating=if(n==0)null else n/2.0},label={Text(if(n==0)"None"else (n/2.0).toString(),fontSize=11.sp)})}}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Masterpiece Vault",fontWeight=FontWeight.Bold);Text("Pin to your personal collection",fontSize=11.sp,color=Muted)};Switch(checked=masterpiece,onCheckedChange={masterpiece=it},enabled=!busy)}
+            if(error.isNotBlank()||serverError.isNotBlank())Text(error.ifBlank{serverError},color=Color(0xFFFF97AD),fontSize=12.sp)
+            Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
+        }
+    },confirmButton={TextButton(enabled=!busy,onClick={
+        error=when{
+            title.isBlank()->"Enter the movie name."
+            runCatching{LocalDate.parse(date)}.isFailure->"Enter a valid date (YYYY-MM-DD)."
+            time.isNotBlank()&&!Regex("^(?:[01][0-9]|2[0-3]):[0-5][0-9]$").matches(time)->"Enter a valid 24-hour show time."
+            o==null||o.signum()<0||o>BigDecimal("10000000")->"Enter a valid original ticket price."
+            p==null||p.signum()<0||p>BigDecimal("10000000")->"Enter a valid actual amount paid."
+            else->""
+        }
+        if(error.isBlank()&&o!=null&&p!=null)onSave(MovieDraft(title.trim(),date,cinema.trim(),format,poster,posterChanged,genre,rating,masterpiece,o.setScale(2,RoundingMode.HALF_UP),p.setScale(2,RoundingMode.HALF_UP),time,seats.trim(),booking.trim(),platform.trim()),id)
+    }){Text(if(busy)"Saving…"else if(previous==null)"Log & Add Movie"else"Save Changes")}},dismissButton={TextButton(enabled=!busy,onClick=onClose){Text("Cancel")}})
+}
+@Composable private fun EditorField(label:String,value:String,onChange:(String)->Unit,busy:Boolean,numeric:Boolean=false){
+    OutlinedTextField(value,onChange,label={Text(label)},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=if(numeric)KeyboardType.Decimal else KeyboardType.Text))
 }
