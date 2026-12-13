@@ -43,13 +43,19 @@ jobs:
       - name: Start emulator and test
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd dct_ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          adb wait-for-device
+          timeout 180 adb wait-for-device
           timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 5; done'
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
+          adb shell getprop ro.build.version.sdk
           gradle -p native-android connectedDebugAndroidTest
+      - name: Collect emulator diagnostics
+        if: always()
+        run: |
+          adb devices -l || true
+          timeout 15 adb logcat -d -t 1500 > emulator-logcat.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -58,4 +64,5 @@ jobs:
             native-android/app/build/reports/androidTests
             native-android/app/build/outputs/androidTest-results
             emulator.log
+            emulator-logcat.txt
           retention-days: 14

@@ -462,7 +462,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     }
 }
 
-@Composable private fun Diary(all:List<Screening>,period:YearMonth,now:YearMonth,onPeriod:(YearMonth)->Unit,refresh:()->Unit,busy:Boolean,onDetails:(Screening)->Unit,onAdd:()->Unit,onVault:()->Unit){
+@Composable internal fun Diary(all:List<Screening>,period:YearMonth,now:YearMonth,onPeriod:(YearMonth)->Unit,refresh:()->Unit,busy:Boolean,onDetails:(Screening)->Unit,onAdd:()->Unit,onVault:()->Unit){
     var query by remember { mutableStateOf("") }
     val pager=rememberPagerState(pageCount={2})
     val scope=rememberCoroutineScope()
@@ -542,7 +542,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         Column(horizontalAlignment=Alignment.End){Text(compactMoney(f.paid?:0.0),fontSize=13.sp,color=Color.White,fontWeight=FontWeight.Bold);if((f.saved?:0.0)>0)Text("saved "+compactMoney(f.saved?:0.0),fontSize=9.sp,color=Color(0xFF8BDEAD))}
     }
 }
-@Composable private fun Masterpieces(films:List<Screening>,onDetails:(Screening)->Unit,onBrowse:()->Unit){
+@Composable internal fun Masterpieces(films:List<Screening>,onDetails:(Screening)->Unit,onBrowse:()->Unit){
     var filter by remember{mutableStateOf("All")}
     val genres=films.filter{it.genre.isNotBlank()}.groupingBy{it.genre}.eachCount().toList().sortedByDescending{it.second}.take(3)
     val shown=when(filter){"All"->films;"Highest Rated"->films.sortedByDescending{it.rating?:0.0};else->films.filter{it.genre==filter}}
