@@ -212,6 +212,7 @@ class MainActivity : FragmentActivity() {
     var mutationError by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Screening?>(null) }
     val scope=rememberCoroutineScope()
+    val thisContext=LocalContext.current
     fun refresh(s: Session) {
         if (busy) return
         busy=true; status=""
@@ -296,7 +297,7 @@ class MainActivity : FragmentActivity() {
                 Box {
                     TextButton(onClick={menu=true},contentPadding=PaddingValues(0.dp)){Column{Text("◉ DCT CINEMA",fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp,color=Lilac,fontSize=15.sp);Text(if(tab=="Home")"Every film. Every memory." else tab,fontSize=10.sp,color=Muted)}}
                     DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                        DropdownMenuItem(text={Text("Cinema Calendar · pending")},onClick={},enabled=false)
+                        DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
                         DropdownMenuItem(text={Text("Cinema Wrapped · Coming soon")},onClick={},enabled=false)
                     }
                 }
@@ -306,7 +307,7 @@ class MainActivity : FragmentActivity() {
                     TextButton(onClick={accountMenu=true}){Text("◉",fontSize=21.sp,color=Lilac)}
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                         DropdownMenuItem(text={Text("Signed in")},onClick={},enabled=false)
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home"})
+                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home"})
                     }
                 }
             }
@@ -317,6 +318,7 @@ class MainActivity : FragmentActivity() {
                 "Home" -> Diary(films,period,now,{period=it},{refresh(current)},busy,{details=it},{addMenu=true},{tab="Gift Cards"})
                 "Masterpiece" -> Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
                 "Gift Cards" -> key(current.id){NativeVault(current)}
+                "Calendar" -> key(current.id){NativeCalendar(current,films)}
                 else -> Insights(films,period,{period=it})
             }
         }
