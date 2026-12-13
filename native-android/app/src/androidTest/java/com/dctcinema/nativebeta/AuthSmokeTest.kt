@@ -16,22 +16,23 @@ class AuthSmokeTest {
         rule.waitForIdle()
     }
     @Test fun startupAndAuthNavigation(){
-        rule.waitUntil(15000){rule.onAllNodesWithText("Welcome back").fetchSemanticsNodes().isNotEmpty()}
-        rule.onNodeWithText("Email").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Password").performScrollTo().assertIsDisplayed()
+        rule.waitUntil(15000){rule.onAllNodesWithTag("auth-title").fetchSemanticsNodes().isNotEmpty()}
+        rule.onNodeWithTag("auth-title").assertTextEquals("Sign in")
+        rule.onNodeWithTag("auth-field-email").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("auth-field-password").performScrollTo().assertIsDisplayed()
         rule.waitForIdle()
         VisualEvidence.capture("auth-sign-in")
-        clickVisible("New here? Create an account")
+        clickVisible("Create account")
         rule.onNodeWithText("Create your account").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Your name").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("auth-field-your name").performScrollTo().assertIsDisplayed()
         rule.waitForIdle()
         VisualEvidence.capture("auth-sign-up")
         clickVisible("Back to sign in")
-        rule.onNodeWithText("Welcome back").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("auth-title").performScrollTo().assertIsDisplayed().assertTextEquals("Sign in")
         clickVisible("Forgot password?")
         rule.onNodeWithText("Reset your password").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Send reset link").performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+        rule.onNodeWithTag("auth-submit").performScrollTo().assertIsDisplayed().assertIsNotEnabled()
         clickVisible("Back to sign in")
-        rule.onNodeWithText("Welcome back").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("auth-title").performScrollTo().assertIsDisplayed().assertTextEquals("Sign in")
     }
 }

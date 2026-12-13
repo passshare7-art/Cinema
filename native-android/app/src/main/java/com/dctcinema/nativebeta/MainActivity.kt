@@ -14,6 +14,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -369,7 +372,7 @@ class MainActivity : FragmentActivity() {
                         Box(Modifier.weight(1f)){
                             Row(Modifier.clickable(onClick={menu=true},role=Role.Button).padding(vertical=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                 CinemaEmblem(Modifier.size(40.dp))
-                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.ExtraBold,letterSpacing=.65.sp,color=Color.White,fontSize=13.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontSize=11.sp,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis)}
+                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.Normal,letterSpacing=1.8.sp,color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Normal,fontSize=if(tab=="Home")18.sp else 24.sp,lineHeight=if(tab=="Home")20.sp else 28.sp,color=Color.White,maxLines=if(tab=="Home")2 else 1,overflow=TextOverflow.Ellipsis)}
                             }
                             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                                 DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
@@ -383,7 +386,7 @@ class MainActivity : FragmentActivity() {
                             Spacer(Modifier.width(4.dp))
                         }
                         Box{
-                            Box(Modifier.size(38.dp).clickable(onClick={accountMenu=true},role=Role.Button),contentAlignment=Alignment.Center){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(34.dp))}
+                            Box(Modifier.size(38.dp).clickable(onClick={settingsOpen=true},role=Role.Button),contentAlignment=Alignment.Center){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(34.dp))}
                             DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                                 DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
                                 DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
@@ -420,31 +423,75 @@ class MainActivity : FragmentActivity() {
     val recover=mode=="recover"
     val context=LocalContext.current
     val production=context.packageName=="com.dctcinema"
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){CinemaEmblem(Modifier.size(40.dp));Text("DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)}
-        Spacer(Modifier.height(32.dp))
-        Text("Every film.\nEvery memory.",fontWeight=FontWeight.ExtraBold,fontSize=43.sp,lineHeight=48.sp)
-        Text("Your personal theatrical diary.",color=Muted,modifier=Modifier.padding(vertical=12.dp))
-        Spacer(Modifier.height(22.dp))
-        Text(if(register)"Create your account" else if(recover)"Reset your password" else "Welcome back",fontWeight=FontWeight.Bold,fontSize=22.sp)
-        if(register)OutlinedTextField(name,{name=it.take(80)},label={Text("Your name")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(email,{email=it.take(254)},label={Text("Email")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,autoCorrectEnabled=false),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
-        if(!recover){OutlinedTextField(password,{password=it},label={Text("Password")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),singleLine=true,visualTransformation=if(showPassword)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth());Row(verticalAlignment=Alignment.CenterVertically){Checkbox(showPassword,{showPassword=it},enabled=!busy);Text("Show password",fontSize=12.sp)}}
-        Spacer(Modifier.height(16.dp))
-        Button(onClick={val secret=password;password="";showPassword=false;submit(email.trim(),secret,mode,name.trim())},enabled=!busy&&email.contains("@")&&(recover||if(register)password.length>=8&&name.isNotBlank() else password.isNotEmpty()),modifier=Modifier.fillMaxWidth().height(52.dp)){Text(if(busy)"Connecting…" else if(register)"Create account" else if(recover)"Send reset link" else "Sign in")}
-        TextButton(onClick={mode=if(mode=="signin")"register" else "signin";password="";showPassword=false},enabled=!busy){Text(if(mode=="signin")"New here? Create an account" else "Back to sign in")}
-        if(mode=="signin")TextButton(enabled=!busy,onClick={mode="recover";password="";showPassword=false}){Text("Forgot password?")}
-        if(status.isNotBlank()) Text(status,color=Muted)
-        if(production&&mode=="signin"){
-            Spacer(Modifier.height(14.dp))
-            GlassPanel{
-                Text("Already use DCT Cinema?",fontWeight=FontWeight.Bold,fontSize=13.sp)
-                Text("Sign in with your existing account to load synced screenings and encrypted gift cards. Your vault password or recovery code is unchanged. You may need to enable fingerprint unlock again.",fontSize=12.sp,color=Muted)
-                Text("Device-only preferences, unsynced records and old reminders are not automatically imported from the previous web-based app. Keep your existing backups.",fontSize=11.sp,color=Muted)
-                TextButton(onClick={runCatching{context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}}){Text("Open existing web account",fontSize=12.sp)}
+    val bg=MaterialTheme.colorScheme.background
+    val amoled=bg==Color.Black
+    val ink=Color(0xFFF5F4F7)
+    val quiet=Color(0xFFA5A3B0)
+    val edge=Color.White.copy(alpha=.12f)
+    val shape=RoundedCornerShape(28.dp)
+    fun changeMode(value:String){mode=value;password="";showPassword=false}
+    BoxWithConstraints(Modifier.fillMaxSize().background(bg).then(
+        if(amoled)Modifier else Modifier.background(Brush.radialGradient(listOf(Color(0xFF5B348A).copy(alpha=.24f),Color.Transparent),center=androidx.compose.ui.geometry.Offset(100f,0f),radius=1000f))
+    ).safeDrawingPadding().imePadding()){
+        val viewport=maxHeight
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min=viewport).padding(horizontal=20.dp,vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+            CinemaEmblem(Modifier.size(64.dp))
+            Spacer(Modifier.height(20.dp))
+            Text("DCT Cinema",fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Normal,fontSize=36.sp,lineHeight=40.sp,color=ink,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text("Every film. Every memory.",fontSize=14.sp,lineHeight=20.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(32.dp))
+            Column(Modifier.widthIn(max=384.dp).fillMaxWidth().clip(shape).background(if(amoled)Color(0xFF141417)else Color(0xFF25232F).copy(alpha=.82f)).border(1.dp,edge,shape).padding(24.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text(if(register)"Create your account" else if(recover)"Reset your password" else "Sign in",Modifier.testTag("auth-title"),fontWeight=FontWeight.SemiBold,fontSize=18.sp,lineHeight=28.sp,color=ink)
+                if(register)DctAuthField("Your name",name,{name=it.take(80)},!busy,KeyboardType.Text,"Your name")
+                DctAuthField("Email",email,{email=it.take(254)},!busy,KeyboardType.Email,"")
+                if(!recover){
+                    DctAuthField("Password",password,{password=it},!busy,KeyboardType.Password,if(register)"At least 8 characters" else "Your password",!showPassword,showPassword,{showPassword=!showPassword})
+                }
+                Spacer(Modifier.height(4.dp))
+                Button(onClick={val secret=password;password="";showPassword=false;submit(email.trim(),secret,mode,name.trim())},
+                    enabled=!busy&&email.contains("@")&&(recover||if(register)password.length>=8&&name.isNotBlank() else password.isNotEmpty()),
+                    colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=Color(0xFF17151C),disabledContainerColor=ink.copy(alpha=.54f),disabledContentColor=Color(0xFF17151C).copy(alpha=.8f)),
+                    shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth().height(48.dp).testTag("auth-submit")){
+                    Text(if(busy)"Connecting securely…" else if(register)"Create account" else if(recover)"Send reset link" else "Sign in",fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+                }
+                if(status.isNotBlank())Text(status,color=quiet,fontSize=12.sp,lineHeight=17.sp)
+                if(mode=="signin"){
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                        TextButton(enabled=!busy,onClick={changeMode("register")},contentPadding=PaddingValues(0.dp)){Text("Create account",fontSize=13.sp,color=quiet)}
+                        TextButton(enabled=!busy,onClick={changeMode("recover")},contentPadding=PaddingValues(0.dp)){Text("Forgot password?",fontSize=13.sp,color=quiet)}
+                    }
+                }else TextButton(enabled=!busy,onClick={changeMode("signin")},modifier=Modifier.align(Alignment.CenterHorizontally),contentPadding=PaddingValues(0.dp)){Text("Back to sign in",fontSize=14.sp,color=quiet)}
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("Your diary, tickets and gift cards are private to your account.",Modifier.widthIn(max=384.dp),fontSize=12.sp,lineHeight=17.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            if(production&&mode=="signin"){
+                Spacer(Modifier.height(12.dp))
+                // Preserve upgrade warnings without cluttering the main form.
+                var showUpgrade by remember{mutableStateOf(false)}
+                TextButton(onClick={showUpgrade=true}){Text("Updating from the previous app?",fontSize=12.sp,color=quiet)}
+                if(showUpgrade)AlertDialog(onDismissRequest={showUpgrade=false},title={Text("Already use DCT Cinema?")},text={Text("Sign in with your existing account to load synced screenings and encrypted gift cards. Your vault password or recovery code is unchanged. You may need to enable fingerprint unlock again. Device-only preferences, unsynced records and old reminders are not automatically imported. Keep your existing backups.")},confirmButton={TextButton(onClick={showUpgrade=false}){Text("OK")}},dismissButton={TextButton(onClick={runCatching{context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}}){Text("Open web account")}})
             }
         }
-        Text(if(production)"DCT Cinema · your diary and gift cards are private to your account." else "Native beta · your diary and gift cards are private to your account.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
+    }
+}
+
+@Composable private fun DctAuthField(label:String,value:String,onValue:(String)->Unit,enabled:Boolean,type:KeyboardType,hint:String,hide:Boolean=false,shown:Boolean=false,toggle:(()->Unit)?=null){
+    val quiet=Color(0xFFA5A3B0)
+    val ink=Color(0xFFF5F4F7)
+    val shape=RoundedCornerShape(24.dp)
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)){
+        Text(label,fontSize=12.sp,lineHeight=16.sp,letterSpacing=.6.sp,color=quiet,fontWeight=FontWeight.Medium)
+        Row(Modifier.fillMaxWidth().height(44.dp).clip(shape).background(Color.White.copy(alpha=.06f)).border(1.dp,Color.White.copy(alpha=.12f),shape).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
+            androidx.compose.foundation.text.BasicTextField(value=value,onValueChange=onValue,enabled=enabled,singleLine=true,
+                modifier=Modifier.weight(1f).testTag("auth-field-"+label.lowercase(Locale.ROOT)).semantics{contentDescription=label},
+                textStyle=androidx.compose.ui.text.TextStyle(color=ink,fontSize=15.sp),
+                cursorBrush=androidx.compose.ui.graphics.SolidColor(Lilac),
+                keyboardOptions=KeyboardOptions(keyboardType=type,autoCorrectEnabled=false),
+                visualTransformation=if(hide)PasswordVisualTransformation()else androidx.compose.ui.text.input.VisualTransformation.None,
+                decorationBox={inner->Box{if(value.isEmpty()&&hint.isNotBlank())Text(hint,fontSize=15.sp,color=quiet.copy(alpha=.75f));inner()}})
+            if(toggle!=null)Text(if(shown)"Hide"else"Show",Modifier.clickable(enabled=enabled,onClick=toggle).padding(start=8.dp,top=8.dp,bottom=8.dp),fontSize=12.sp,color=quiet)
+        }
     }
 }
 
