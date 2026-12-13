@@ -4,7 +4,7 @@ import android.view.WindowManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -127,9 +127,11 @@ private object VaultApi{
 
 @Composable internal fun NativeVault(session:Session){
     val context=LocalContext.current
-    val activity=context as? ComponentActivity
+    val activity=VaultBiometric.activity(context)
+    val bio=remember(activity,session.id){activity?.let{VaultBiometric(it,session.id)}}
     val scope=rememberCoroutineScope()
     var config by remember{mutableStateOf<Config?>(null)}
+    var bioEnabled by remember{mutableStateOf(false)}
     var keyBytes by remember{mutableStateOf<ByteArray?>(null)}
     var cards by remember{mutableStateOf<List<VaultCard>>(emptyList())}
     var legacy by remember{mutableStateOf(0)}
@@ -181,6 +183,8 @@ private object VaultApi{
     LaunchedEffect(keyBytes,touched){if(keyBytes!=null){delay(120000);lock()}}
     val cfg=config
     val unlocked=keyBytes
+    val binding=cfg?.value?.let{VaultBiometric.binding(it)}
+    LaunchedEffect(binding){bioEnabled=binding!=null&&bio?.enabled(binding)==true}
     if(cfg==null){
         Column(verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Gift card vault",fontSize=25.sp,fontWeight=FontWeight.Bold);if(busy)LinearProgressIndicator(Modifier.fillMaxWidth()) else Button(onClick={reload()}){Text("Retry")};if(message.isNotBlank())Text(message,color=Quiet)}
         return
@@ -219,6 +223,14 @@ private object VaultApi{
                         else{val result=VaultApi.prepare(session,value);if(epoch==attempt)setup=result}
                     }
                 }){Text(if(cfg.value!=null)"Unlock vault" else "Create recovery code")}
+                if(cfg.value!=null&&binding!=null&&bio!=null&&bioEnabled){
+                    OutlinedButton(enabled=!busy&&bio.available(),modifier=Modifier.fillMaxWidth(),onClick={work{attempt->
+                        val k=bio.unlock(binding)
+                        try{val data=VaultApi.list(session,k);if(epoch==attempt){keyBytes=k.copyOf();cards=data.cards;legacy=data.legacy;touched++}}
+                        finally{k.fill(0)}
+                    }}){Text("Unlock with fingerprint / biometrics")}
+                    TextButton(enabled=!busy,onClick={bio.disable(binding);bioEnabled=false}){Text("Disable biometric unlock")}
+                }
                 TextButton(enabled=!busy,onClick={reload()}){Text("Refresh vault status")}
             }
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -241,6 +253,14 @@ private object VaultApi{
     LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)){
         item{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Gift card vault",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("Your encrypted cinema vouchers",color=Quiet,fontSize=12.sp)};TextButton(onClick={lock()}){Text("Lock vault")}}}
         item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(enabled=!busy,onClick={touched++;editor=true;selected=null;message=""}){Text("＋ Add card")};TextButton(enabled=!busy,onClick={update{}}){Text("Refresh")}}}
+        if(binding!=null&&bio!=null)item{
+            if(bioEnabled)TextButton(enabled=!busy,onClick={bio.disable(binding);bioEnabled=false;touched++}){Text("Disable biometric unlock")}
+            else OutlinedButton(enabled=!busy&&bio.available(),modifier=Modifier.fillMaxWidth(),onClick={touched++;work{attempt->
+                val k=keyBytes?.copyOf()?:return@work
+                try{bio.enable(binding,k);if(epoch==attempt){bioEnabled=true;touched++}}finally{k.fill(0)}
+            }}){Text("Enable fingerprint / biometrics")}
+            if(!bio.available())Text("Enroll a strong biometric in Android settings to use this option.",fontSize=11.sp,color=Quiet)
+        }
         item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Providers.forEach{p->FilterChip(selected=provider==p,onClick={provider=p;touched++},label={Text(if(p=="Cinepolis")"Cinépolis" else p,fontSize=10.sp)})}}}
         item{Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("All Cards","By Expiry","By Balance").forEach{v->FilterChip(selected=sort==v,onClick={sort=v;touched++},label={Text(v,fontSize=10.sp)})}}}
         item{Surface(shape=RoundedCornerShape(18.dp),color=Color(0xFF191A29)){Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("Saved cards",fontSize=11.sp,color=Quiet);Text(filtered.size.toString(),fontSize=24.sp,fontWeight=FontWeight.Bold)};Column{Text("Total remaining",fontSize=11.sp,color=Quiet);Text(money(filtered.fold(BigDecimal.ZERO){a,c->a+(c.balance?:BigDecimal.ZERO)}),fontSize=23.sp,color=Accent)}}}}
@@ -249,7 +269,7 @@ private object VaultApi{
         items(filtered,key={it.id}){card->VaultCardView(card,{touched++},{touched++;selected=card;editor=true;message=""},{touched++;deletion=card;message=""},busy)}
         if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(message.isNotBlank()&&!editor&&deletion==null)item{Text(message,color=Quiet)}
-        item{Text("The vault locks after two minutes or when you leave it. Fingerprint unlock and legacy migration are not included in this beta.",fontSize=11.sp,color=Quiet)}
+        item{Text("The vault locks after two minutes or when you leave it. Biometric unlock is optional and device-specific. Keep your recovery code safe. Legacy migration remains on the website.",fontSize=11.sp,color=Quiet)}
     }
 }
 
