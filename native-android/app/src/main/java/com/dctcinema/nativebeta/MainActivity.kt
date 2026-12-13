@@ -468,7 +468,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     val scope=rememberCoroutineScope()
     val homeScroll=rememberLazyListState()
     val yearScroll=rememberLazyListState()
-    val monthScroll=rememberLazyListState(initialFirstVisibleItem=(period.monthValue-3).coerceIn(0,11))
+    val monthScroll=rememberLazyListState(initialFirstVisibleItemIndex=(period.monthValue-3).coerceIn(0,11))
     val yr=yearRows(all,period.year)
     val mo=monthRows(all,period)
     val previous=period.minusMonths(1)
