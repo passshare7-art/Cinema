@@ -18,3 +18,7 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 ## Verification log — 13 December 2026
 - Commit f78effa: debug build passed (49129198516); emulator setup failed before app execution (49129198577), because setup-android@v3 requested the obsolete SDK package `tools`. Removed that action and use the runner's existing command-line SDK directly. Retry pending; runtime not verified.
 - Production signing credentials and physical-device/account acceptance tests remain unverified. No public release.
+
+- Backup import source commit 36ff145: debug build and unit tests passed (49131210506); end-to-end import still unverified.
+- Navigation commit f017d3c: build/runtime tests started, not yet verified. Layout is a native glass-inspired approximation, not verified identical refraction.
+- Security hardening: secure vault editor dialog, verify newly encrypted card data before write, retain unknown encrypted fields, mask short codes, disable keyboard suggestions. CI will compile release variant and verify debug APK signature/checksum. These checks are not a production signing certificate or runtime security test.

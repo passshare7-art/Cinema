@@ -20,10 +20,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p native-android testDebugUnitTest assembleDebug
+      - run: gradle -p native-android testDebugUnitTest assembleDebug assembleRelease
+      - name: Verify beta APK and record checksum
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$SIGNER"
+          APK=native-android/app/build/outputs/apk/debug/app-debug.apk
+          "$SIGNER" verify --print-certs "$APK"
+          (cd "$(dirname "$APK")" && sha256sum app-debug.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: DCT-Cinema-Native-Beta
-          path: native-android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            native-android/app/build/outputs/apk/debug/app-debug.apk
+            native-android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

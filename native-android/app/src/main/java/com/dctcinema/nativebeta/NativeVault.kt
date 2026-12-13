@@ -20,6 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.*
@@ -38,7 +42,7 @@ private val Providers=listOf("Cinepolis","PVR INOX","BookMyShow")
 private fun JSONObject.str(k:String)=if(isNull(k))"" else optString(k,"")
 private fun money(v:BigDecimal?)=v?.let{"₹"+it.stripTrailingZeros().toPlainString()}?:"—"
 private fun JSONObject.dec(k:String)=str(k).toBigDecimalOrNull()
-private data class VaultCard(val id:String,val provider:String,val label:String,val number:String,val pin:String,val notes:String,val original:BigDecimal?,val balance:BigDecimal?,val expiry:String,val updated:String)
+private data class VaultCard(val id:String,val provider:String,val label:String,val number:String,val pin:String,val notes:String,val original:BigDecimal?,val balance:BigDecimal?,val expiry:String,val updated:String,val originalFields:String="{}")
 private data class Opened(val cards:List<VaultCard>,val legacy:Int)
 private data class Config(val accepted:Boolean,val value:JSONObject?)
 private data class Setup(val config:JSONObject,val recovery:String)
@@ -100,7 +104,7 @@ private object VaultApi{
                     val d=JSONObject(String(raw,Charsets.UTF_8))
                     val number=d.getString("card_number")
                     require(number.isNotBlank()&&number!="[encrypted]")
-                    cards+=VaultCard(id,r.getString("provider"),d.str("label"),number,d.str("pin"),d.str("notes"),r.dec("original_value"),r.dec("balance"),r.str("expiry_date"),r.str("updated_at"))
+                    cards+=VaultCard(id,r.getString("provider"),d.str("label"),number,d.str("pin"),d.str("notes"),r.dec("original_value"),r.dec("balance"),r.str("expiry_date"),r.str("updated_at"),d.toString())
                 }finally{raw.fill(0)}
             }
             Opened(cards,legacy)
@@ -128,10 +132,16 @@ private object VaultApi{
         }
     }
     suspend fun save(s:Session,key:ByteArray,c:VaultCard,existing:Boolean){
-        val data=JSONObject().put("card_number",c.number).put("pin",c.pin.ifBlank{""}.takeIf{it.isNotEmpty()}?:JSONObject.NULL)
+        val data=JSONObject(c.originalFields).put("card_number",c.number).put("pin",c.pin.ifBlank{""}.takeIf{it.isNotEmpty()}?:JSONObject.NULL)
             .put("label",c.label.takeIf{it.isNotBlank()}?:JSONObject.NULL).put("notes",c.notes.takeIf{it.isNotBlank()}?:JSONObject.NULL)
         val bytes=data.toString().toByteArray(Charsets.UTF_8)
-        val encrypted=try{payload(VaultCrypto.seal(key,bytes,"dct-card-v1:"+s.id+":"+c.id))}finally{bytes.fill(0)}
+        val encrypted=try{
+            val aad="dct-card-v1:"+s.id+":"+c.id
+            val envelope=payload(VaultCrypto.seal(key,bytes,aad))
+            val verified=decrypt(key,envelope,aad)
+            try{check(verified.contentEquals(bytes))}finally{verified.fill(0)}
+            envelope
+        }finally{bytes.fill(0)}
         val body=JSONObject().put("provider",c.provider).put("card_number","[encrypted]").put("pin",JSONObject.NULL)
             .put("label",JSONObject.NULL).put("notes",JSONObject.NULL).put("encrypted_payload",encrypted)
             .put("original_value",c.original?:JSONObject.NULL).put("balance",c.balance?:JSONObject.NULL)
@@ -205,7 +215,7 @@ private object VaultApi{
     LaunchedEffect(keyBytes,touched){if(keyBytes!=null){delay(120000);lock()}}
     val cfg=config
     val unlocked=keyBytes
-    val binding=cfg?.value?.let{VaultBiometric.binding(it)}
+    val binding=cfg?.value?.let{runCatching{VaultBiometric.binding(it)}.getOrNull()}
     LaunchedEffect(binding){bioEnabled=binding!=null&&bio?.enabled(binding)==true}
     if(cfg==null){
         Column(verticalArrangement=Arrangement.spacedBy(12.dp)){Text("Gift card vault",fontSize=25.sp,fontWeight=FontWeight.Bold);if(busy)LinearProgressIndicator(Modifier.fillMaxWidth()) else Button(onClick={reload()}){Text("Retry")};if(message.isNotBlank())Text(message,color=Quiet)}
@@ -235,9 +245,9 @@ private object VaultApi{
                 TextButton(enabled=!busy,onClick={setup=null;savedRecovery=false}){Text("Cancel setup")}
             }else{
                 Text(if(cfg.value!=null)"Use your existing vault password or recovery code." else "Create a separate vault password (at least 8 characters). Existing legacy cards can be upgraded after setup.",color=Quiet,fontSize=13.sp)
-                OutlinedTextField(secret,{secret=it.take(256)},label={Text(if(recover)"Recovery code" else "Vault password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(secret,{secret=it.take(256)},label={Text(if(recover)"Recovery code" else "Vault password")},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
                 if(cfg.value!=null)Row(verticalAlignment=Alignment.CenterVertically){Checkbox(recover,{recover=it;secret=""},enabled=!busy);Text("Use recovery code instead")}
-                else OutlinedTextField(confirmation,{confirmation=it.take(256)},label={Text("Confirm password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
+                else OutlinedTextField(confirmation,{confirmation=it.take(256)},label={Text("Confirm password")},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
                 Button(enabled=!busy&&secret.isNotBlank()&&(cfg.value!=null||(secret.length>=8&&secret==confirmation)),modifier=Modifier.fillMaxWidth(),onClick={
                     val value=secret;secret="";confirmation=""
                     work{attempt->
@@ -311,7 +321,7 @@ private object VaultApi{
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(card.label.ifBlank{card.provider+" Gift Card"},fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f));Text(money(card.balance),color=Accent,fontWeight=FontWeight.Bold)}
             Text(if(card.expiry.isBlank())"No expiry date saved" else "Expires "+card.expiry,fontSize=11.sp,color=Quiet)
             Text("Card code",fontSize=11.sp,color=Quiet)
-            Text(if(showNumber)card.number else "•••• •••• "+card.number.takeLast(4))
+            Text(if(showNumber)card.number else if(card.number.length<=4)"••••" else "•••• •••• "+card.number.takeLast(4))
             Row{TextButton(onClick={showNumber=!showNumber;touch()}){Text(if(showNumber)"Hide" else "Reveal")};TextButton(onClick={copy(card.number)}){Text("Copy code")}}
             if(card.pin.isNotBlank()){
                 Text("PIN",fontSize=11.sp,color=Quiet);Text(if(showPin)card.pin else "••••")
@@ -334,12 +344,12 @@ private object VaultApi{
     var expiry by remember{mutableStateOf(existing?.expiry.orEmpty())}
     var notes by remember{mutableStateOf(existing?.notes.orEmpty())}
     var error by remember{mutableStateOf("")}
-    AlertDialog(onDismissRequest=close,title={Text(if(existing==null)"Add a gift card" else "Edit gift card")},text={
+    AlertDialog(onDismissRequest=close,properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),title={Text(if(existing==null)"Add a gift card" else "Edit gift card")},text={
         Column(Modifier.heightIn(max=510.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Providers.forEach{p->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=provider==p,onClick={provider=p},enabled=!busy);Text(p,fontSize=12.sp)}}
             OutlinedTextField(label,{label=it.take(60)},label={Text("Card name (optional)")},enabled=!busy)
-            OutlinedTextField(code,{code=it.take(160)},label={Text("Gift card number")},visualTransformation=PasswordVisualTransformation(),enabled=!busy)
-            OutlinedTextField(pin,{pin=it.take(80)},label={Text("PIN (optional)")},visualTransformation=PasswordVisualTransformation(),enabled=!busy)
+            OutlinedTextField(code,{code=it.take(160)},label={Text("Gift card number")},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),enabled=!busy)
+            OutlinedTextField(pin,{pin=it.take(80)},label={Text("PIN (optional)")},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),enabled=!busy)
             OutlinedTextField(original,{original=it.take(14)},label={Text("Original value (₹)")},enabled=!busy)
             OutlinedTextField(balance,{balance=it.take(14)},label={Text("Remaining balance (₹)")},enabled=!busy)
             OutlinedTextField(expiry,{expiry=it.take(10)},label={Text("Expiry date (YYYY-MM-DD)")},enabled=!busy)
@@ -355,7 +365,7 @@ private object VaultApi{
             expiry.isNotBlank()&&runCatching{LocalDate.parse(expiry)}.isFailure->"Enter a valid expiry date."
             else->""
         }
-        if(error.isBlank())save(VaultCard(id,provider,label.trim(),code.trim(),pin.trim(),notes.trim(),o,b,expiry,existing?.updated.orEmpty()))
+        if(error.isBlank())save(VaultCard(id,provider,label.trim(),code.trim(),pin.trim(),notes.trim(),o,b,expiry,existing?.updated.orEmpty(),existing?.originalFields?:"{}"))
     }){Text(if(busy)"Saving…" else "Save gift card")}},dismissButton={TextButton(enabled=!busy,onClick=close){Text("Cancel")}})
 }
 
