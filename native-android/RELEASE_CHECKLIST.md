@@ -14,3 +14,7 @@ Native code uses the same DCT Cinema account and existing Supabase tables. Packa
 - Publish only the tested signed release, update official download landing page with version and checksum.
 
 No production APK is published by native-beta.yml. Unit tests and compilation are necessary but not sufficient to declare feature parity or release readiness.
+
+## Verification log — 13 December 2026
+- Commit f78effa: debug build passed (49129198516); emulator setup failed before app execution (49129198577), because setup-android@v3 requested the obsolete SDK package `tools`. Removed that action and use the runner's existing command-line SDK directly. Retry pending; runtime not verified.
+- Production signing credentials and physical-device/account acceptance tests remain unverified. No public release.
