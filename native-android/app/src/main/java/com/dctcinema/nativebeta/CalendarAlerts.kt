@@ -59,7 +59,12 @@ class ReleaseReminderWorker(context:Context,params:WorkerParameters):Worker(cont
         val manager=c.getSystemService(NotificationManager::class.java)
         if(!manager.areNotificationsEnabled()){CalendarAlerts.delivered(c,o,id,fire);return Result.success()}
         manager.createNotificationChannel(NotificationChannel("dct_releases","Cinema release reminders",NotificationManager.IMPORTANCE_DEFAULT))
-        val intent=PendingIntent.getActivity(c,0,Intent(c,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val destination=Intent(c,MainActivity::class.java).apply{
+            flags=Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            data=android.net.Uri.Builder().scheme("dctcinema").authority("release-reminder").appendPath(o).appendPath(id).build()
+            putExtra("dct_native_alert_owner",o);putExtra("dct_native_alert_id",id);putExtra("dct_native_alert_date",date);putExtra("dct_native_alert_title",title)
+        }
+        val intent=PendingIntent.getActivity(c,0,destination,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val notification=NotificationCompat.Builder(c,"dct_releases").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title+" releases tomorrow").setContentText("India theatrical release · "+date).setContentIntent(intent).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
         if(CalendarAlerts.valid(c,o,id,fire))manager.notify("dct-release:"+o+":"+id,1,notification)
         CalendarAlerts.delivered(c,o,id,fire)

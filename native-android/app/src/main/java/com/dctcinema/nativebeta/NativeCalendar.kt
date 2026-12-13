@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +73,7 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
     val next=obj.optInt("next_page",0).takeIf{obj.optBoolean("has_more")&&it>page}
     return CalendarPage(rows,next)
 }
-@Composable internal fun NativeCalendar(session:Session,films:List<Screening>){
+@Composable internal fun NativeCalendar(session:Session,films:List<Screening>,destination:ReminderDestination?=null,onDestinationConsumed:()->Unit={}){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val today=LocalDate.now(indianZone)
@@ -82,6 +86,8 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
     var busy by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf("")}
     var loaded by remember{mutableStateOf(false)}
+    var cacheTime by remember{mutableStateOf<Long?>(null)}
+    var cached by remember{mutableStateOf(false)}
     var detail by remember{mutableStateOf<Release?>(null)}
     var alerts by remember{mutableStateOf(CalendarAlerts.list(context,session.id))}
     var manage by remember{mutableStateOf(false)}
@@ -104,11 +110,29 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
         busy=true;error=""
         scope.launch{
             try{val r=loadReleases(session,page);releases=(if(page==1)r.releases else releases+r.releases).associateBy{it.id}.values.sortedWith(compareBy<Release>{it.date}.thenBy{it.title});next=r.next;loaded=true
+                val saved=if(page==1)System.currentTimeMillis() else cacheTime?:System.currentTimeMillis()
+                cacheTime=saved;cached=false
+                withContext(Dispatchers.IO){ReleaseCacheStore.write(context,session.id,ReleaseCache(releases,next,saved))}
                 CalendarAlerts.reconcile(context,session.id,releases);alerts=CalendarAlerts.list(context,session.id)
-            }catch(e:CancellationException){throw e}catch(e:Exception){error="Could not load India theatrical releases. Retry."}finally{busy=false}
+            }catch(e:CancellationException){throw e}catch(e:Exception){error=if(loaded)"Could not refresh. Showing previously loaded releases; dates may have changed." else "Could not load India theatrical releases. Retry.";if(loaded)cached=true}finally{busy=false}
         }
     }
-    LaunchedEffect(session.id){fetch(1)}
+    LaunchedEffect(session.id){
+        val stored=withContext(Dispatchers.IO){ReleaseCacheStore.read(context,session.id)}
+        if(stored!=null){releases=stored.releases;next=stored.next;cacheTime=stored.savedAt;loaded=true;cached=true}
+        if(stored==null||!ReleaseCacheStore.fresh(System.currentTimeMillis(),stored.savedAt))fetch(1)
+    }
+    LaunchedEffect(destination,loaded,busy){
+        val target=destination?:return@LaunchedEffect
+        if(target.owner!=session.id){onDestinationConsumed();return@LaunchedEffect}
+        if(!loaded&&busy)return@LaunchedEffect
+        val movie=releases.firstOrNull{it.id==target.id}
+        val date=LocalDate.parse(movie?.date?:target.date)
+        month=YearMonth.from(date);day=date;lang="all"
+        if(movie!=null)detail=movie
+        else notice=target.title+" · "+target.date+" (reminder's saved date; refresh to check current listing)"
+        onDestinationConsumed()
+    }
     val upcoming=releases.filter{it.date>=today.toString()&&(lang=="all"||it.language==lang)}
     val byDate=upcoming.groupBy{it.date}
     val nearest=upcoming.firstOrNull()?.date
@@ -141,11 +165,12 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
             Text("Gold: releases · Green: watched",fontSize=10.sp,color=soft,modifier=Modifier.padding(5.dp))
         }}}
         item{Text(day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",Locale.ENGLISH)),fontSize=18.sp,fontWeight=FontWeight.Bold)}
+        if(cached)item{Text("Saved release information · "+(cacheTime?.let{Instant.ofEpochMilli(it).atZone(indianZone).format(DateTimeFormatter.ofPattern("d MMM, h:mm a",Locale.ENGLISH))}?:"previously loaded")+". Tap Refresh for current dates.",fontSize=11.sp,color=soft)}
         if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(error.isNotBlank())item{Text(error,color=Color(0xFFFF97AD))}
         if(notice.isNotBlank())item{Text(notice,color=soft,fontSize=12.sp)}
         if(loaded&&selected.isEmpty())item{Text("No upcoming releases loaded for this date.",fontSize=13.sp,color=soft)}
-        items(selected,key={it.id}){r->Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){Row(Modifier.fillMaxWidth().padding(9.dp),verticalAlignment=Alignment.CenterVertically){if(r.poster.isNotBlank())AsyncImage(model=r.poster,contentDescription=null,modifier=Modifier.width(51.dp).height(76.dp).clip(RoundedCornerShape(8.dp)),contentScale=ContentScale.Crop);Column(Modifier.weight(1f).clickable{detail=r}.padding(9.dp)){Text(r.title,fontWeight=FontWeight.Bold);Text(language(r.language),fontSize=11.sp,color=soft);Text(r.date,fontSize=10.sp,color=soft)};TextButton(onClick={toggle(r)}){Text(if(alerts.any{it.id==r.id})"Bell on" else "Bell off",fontSize=10.sp,color=if(alerts.any{it.id==r.id})gold else soft)}}}}
+        items(selected,key={it.id}){r->Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){Row(Modifier.fillMaxWidth().padding(9.dp),verticalAlignment=Alignment.CenterVertically){if(r.poster.isNotBlank())AsyncImage(model=r.poster,contentDescription=null,modifier=Modifier.width(51.dp).height(76.dp).clip(RoundedCornerShape(8.dp)),contentScale=ContentScale.Crop);Column(Modifier.weight(1f).clickable{detail=r}.padding(9.dp)){Text(r.title,fontWeight=FontWeight.Bold);Text(language(r.language),fontSize=11.sp,color=soft);Text(r.date,fontSize=10.sp,color=soft)};IconButton(onClick={toggle(r)}){val enabled=alerts.any{it.id==r.id};Icon(Icons.Filled.Notifications,contentDescription=if(enabled)"Turn off reminder for "+r.title else "Set reminder for "+r.title,tint=if(enabled)gold else soft.copy(alpha=.55f))}}}}
         if(next!=null)item{Button(enabled=!busy,onClick={next?.let{fetch(it)}},modifier=Modifier.fillMaxWidth()){Text("Load more releases")}}
         item{Text("Hindi releases and high-anticipation South Indian/global titles, using the existing India theatrical feed. Release dates are not confirmed local showtimes. Alerts are stored on this device.",fontSize=11.sp,color=soft)}
     }

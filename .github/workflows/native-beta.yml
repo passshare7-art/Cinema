@@ -20,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p native-android testDebugUnitTest assembleDebug assembleRelease
+      - run: gradle -p native-android testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest
       - name: Verify beta APK and record checksum
         run: |
           set -euo pipefail

@@ -201,26 +201,30 @@ internal object Backend {
 }
 
 class MainActivity : FragmentActivity() {
+    private var reminderDestination by mutableStateOf<ReminderDestination?>(null)
+    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);setIntent(intent);reminderDestination=ReminderDestination.parse(intent)}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        reminderDestination=ReminderDestination.parse(intent)
         enableEdgeToEdge()
         setContent {
             val prefs=remember{getSharedPreferences("dct_appearance",MODE_PRIVATE)}
             var amoled by remember{mutableStateOf(prefs.getBoolean("amoled",false))}
             MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,onPrimary=Night,background=if(amoled)Color.Black else Night,surface=if(amoled)Color(0xFF101010)else Glass,onSurface=Color.White,onBackground=Color.White,secondary=Color(0xFF8BDECD))){
-                CinemaApp(amoled){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
+                CinemaApp(amoled,reminderDestination,{reminderDestination=null}){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
             }
         }
     }
 }
 
-@Composable private fun CinemaApp(amoled:Boolean,onAppearance:(Boolean)->Unit) {
+@Composable private fun CinemaApp(amoled:Boolean,reminder:ReminderDestination?,consumeReminder:()->Unit,onAppearance:(Boolean)->Unit) {
     var session by remember { mutableStateOf<Session?>(null) }
     var films by remember { mutableStateOf<List<Screening>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Home") }
+    var calendarDestination by remember { mutableStateOf<ReminderDestination?>(null) }
     var menu by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(YearMonth.now(ZoneId.of("Asia/Kolkata"))) }
     var details by remember { mutableStateOf<Screening?>(null) }
@@ -305,9 +309,15 @@ class MainActivity : FragmentActivity() {
         }
         return
     }
+    LaunchedEffect(current.id,reminder,loaded){
+        if(loaded&&reminder!=null){
+            if(reminder.owner==current.id){calendarDestination=reminder;tab="Calendar"}
+            consumeReminder()
+        }
+    }
     LaunchedEffect(current.id){profilePhoto=ProfilePhoto.load(thisContext,current.id);profileOwner=current.id}
     if(settingsOpen)key(current.id){NativeSettings(current,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{refresh(current)},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
-    if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
+    if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;calendarDestination=null;consumeReminder();session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
     fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
     fun mutationMessage(e:Exception)=e.message?.takeIf{it.startsWith("Record")||it.startsWith("Sign in")||it.startsWith("Access denied")||it.startsWith("Service")||it.startsWith("Too many")} ?: "The operation could not be confirmed. Refresh before retrying."
@@ -392,7 +402,7 @@ class MainActivity : FragmentActivity() {
                     "Home"->Diary(films,period,now,{period=it},{refresh(current)},busy,{details=it},{addMenu=true},{tab="Gift Cards"})
                     "Masterpiece"->Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
                     "Gift Cards"->key(current.id){NativeVault(current)}
-                    "Calendar"->key(current.id){NativeCalendar(current,films)}
+                    "Calendar"->key(current.id){NativeCalendar(current,films,calendarDestination){calendarDestination=null}}
                     else->Insights(films,period,{period=it})
                 }}
             }
