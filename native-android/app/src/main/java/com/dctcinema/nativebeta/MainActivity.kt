@@ -353,14 +353,7 @@ class MainActivity : FragmentActivity() {
             mutate({Backend.save(current,previous,id,draft)},{editor=false;editTarget=null;period=YearMonth.from(LocalDate.parse(draft.date));tab="Home";status="Saved to your account."})
         })
     }
-    if(addMenu) AlertDialog(onDismissRequest={addMenu=false},title={Text("Add a movie")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Button(onClick={openEditor(null,true)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Ticket Scanner")}
-            Text("Scan a ticket screenshot, photo or PDF.",color=Muted,fontSize=12.sp)
-            HorizontalDivider()
-            Button(onClick={openEditor(null)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Manual entry")}
-        }
-    },confirmButton={TextButton(onClick={addMenu=false}){Text("Close")}})
+    if(addMenu) AddScreeningSheet(enabled=!busy&&!mutationBusy,close={addMenu=false},scan={openEditor(null,true)},manual={openEditor(null)})
     var monthPicker by remember{mutableStateOf(false)}
     if(monthPicker)MonthChooser(period,{monthPicker=false},{p->period=p;monthPicker=false})
     Scaffold(containerColor=MaterialTheme.colorScheme.background,
@@ -876,4 +869,27 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             (0..3).forEach{r->Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){(1..3).forEach{c->val p=YearMonth.of(year,r*3+c);FilterChip(selected=p==period,onClick={choose(p)},label={Text(p.format(DateTimeFormatter.ofPattern("MMM",Locale.ENGLISH)))},modifier=Modifier.weight(1f))}}}
         }
     },confirmButton={TextButton(onClick={choose(YearMonth.now(ZoneId.of("Asia/Kolkata")))}){Text("This month")}},dismissButton={TextButton(onClick=close){Text("Cancel")}})
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun AddScreeningSheet(enabled:Boolean,close:()->Unit,scan:()->Unit,manual:()->Unit){
+    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=MaterialTheme.colorScheme.background,contentColor=DctInk,shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp)){
+        Column(Modifier.fillMaxWidth().padding(start=20.dp,end=20.dp,bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.weight(1f)){Text("Add a screening",fontFamily=DctSerif,fontSize=30.sp,lineHeight=34.sp);Text("Log a theatrical viewing to your diary.",fontSize=13.sp,color=Muted)}
+                TextButton(onClick=close){Text("×",fontSize=24.sp,color=DctInk)}
+            }
+            listOf(true,false).forEach{isScan->
+                val shape=RoundedCornerShape(24.dp)
+                val ink=if(isScan)Night else DctInk
+                Row(Modifier.fillMaxWidth().clip(shape).background(if(isScan)DctAmber else Glass).border(1.dp,DctAmber.copy(alpha=if(isScan)0f else .25f),shape).clickable(enabled=enabled,role=Role.Button,onClick=if(isScan)scan else manual).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)){
+                    Canvas(Modifier.size(32.dp)){val w=size.width;val h=size.height;val sw=1.8.dp.toPx();fun pt(x:Float,y:Float)=androidx.compose.ui.geometry.Offset(w*x,h*y)
+                        if(isScan){for(x in listOf(.15f,.85f))for(y in listOf(.15f,.85f)){drawLine(ink,pt(x,y),pt(x+if(x<.5f).20f else -.20f,y),sw);drawLine(ink,pt(x,y),pt(x,y+if(y<.5f).20f else -.20f),sw)};drawLine(ink,pt(.15f,.5f),pt(.85f,.5f),sw)}
+                        else{drawLine(DctAmber,pt(.2f,.8f),pt(.8f,.2f),sw*2);drawLine(DctAmber,pt(.2f,.9f),pt(.85f,.9f),sw)}
+                    }
+                    Column(Modifier.weight(1f)){Text(if(isScan)"SCAN CINEMA TICKET" else "ADD MANUALLY",fontSize=16.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold,color=ink);Text(if(isScan)"BookMyShow, PVR INOX, Cinepolis and more" else "Type in every detail yourself",fontSize=14.sp,lineHeight=20.sp,color=if(isScan)ink.copy(alpha=.8f)else Muted)}
+                }
+            }
+        }
+    }
 }
