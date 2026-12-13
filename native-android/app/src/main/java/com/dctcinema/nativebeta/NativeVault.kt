@@ -42,6 +42,8 @@ private val Providers=listOf("Cinepolis","PVR INOX","BookMyShow")
 private fun JSONObject.str(k:String)=if(isNull(k))"" else optString(k,"")
 private fun money(v:BigDecimal?)=v?.let{"₹"+it.stripTrailingZeros().toPlainString()}?:"—"
 private fun JSONObject.dec(k:String)=str(k).toBigDecimalOrNull()
+// Match the exact previously read timestamp, including legacy SQL NULL values.
+internal fun vaultTimestampFilter(value:String?):String = if(value.isNullOrBlank())"is.null" else "eq."+URLEncoder.encode(value,"UTF-8")
 private data class VaultCard(val id:String,val provider:String,val label:String,val number:String,val pin:String,val notes:String,val original:BigDecimal?,val balance:BigDecimal?,val expiry:String,val updated:String,val originalFields:String="{}")
 private data class Opened(val cards:List<VaultCard>,val legacy:Int)
 private data class Config(val accepted:Boolean,val value:JSONObject?)
@@ -127,7 +129,7 @@ private object VaultApi{
                 p
             }finally{raw.fill(0)}
             val body=JSONObject().put("card_number","[encrypted]").put("pin",JSONObject.NULL).put("label",JSONObject.NULL).put("notes",JSONObject.NULL).put("encrypted_payload",encrypted).put("updated_at",Instant.now().toString())
-            val saved=JSONArray(Backend.call("/rest/v1/gift_cards?id=eq."+id+"&user_id=eq."+s.id+"&encrypted_payload=is.null&updated_at=eq."+URLEncoder.encode(row.getString("updated_at"),"UTF-8"),s.token,body,"PATCH","return=representation"))
+            val saved=JSONArray(Backend.call("/rest/v1/gift_cards?id=eq."+id+"&user_id=eq."+s.id+"&encrypted_payload=is.null&updated_at="+vaultTimestampFilter(row.str("updated_at")),s.token,body,"PATCH","return=representation"))
             require(saved.length()==1)
         }
     }
@@ -146,12 +148,12 @@ private object VaultApi{
             .put("label",JSONObject.NULL).put("notes",JSONObject.NULL).put("encrypted_payload",encrypted)
             .put("original_value",c.original?:JSONObject.NULL).put("balance",c.balance?:JSONObject.NULL)
             .put("expiry_date",c.expiry.takeIf{it.isNotBlank()}?:JSONObject.NULL).put("updated_at",Instant.now().toString())
-        val rows=if(existing)Backend.call("/rest/v1/gift_cards?id=eq."+c.id+"&user_id=eq."+s.id+"&updated_at=eq."+URLEncoder.encode(c.updated,"UTF-8"),s.token,body,"PATCH","return=representation")
+        val rows=if(existing)Backend.call("/rest/v1/gift_cards?id=eq."+c.id+"&user_id=eq."+s.id+"&updated_at="+vaultTimestampFilter(c.updated),s.token,body,"PATCH","return=representation")
         else Backend.call("/rest/v1/gift_cards",s.token,body.put("id",c.id).put("user_id",s.id),prefer="return=representation")
         require(JSONArray(rows).length()==1)
     }
     suspend fun delete(s:Session,c:VaultCard){
-        val response=Backend.call("/rest/v1/gift_cards?id=eq."+c.id+"&user_id=eq."+s.id+"&updated_at=eq."+URLEncoder.encode(c.updated,"UTF-8"),s.token,method="DELETE",prefer="return=representation")
+        val response=Backend.call("/rest/v1/gift_cards?id=eq."+c.id+"&user_id=eq."+s.id+"&updated_at="+vaultTimestampFilter(c.updated),s.token,method="DELETE",prefer="return=representation")
         require(JSONArray(response).length()==1)
     }
 }
