@@ -35,7 +35,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd --force --name dct_upgrade --package "system-images;android-35;google_apis;x86_64"
+          # Pin AVD paths across SDK commands and GitHub Actions steps.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/dct-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/dct-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd --force --name dct_upgrade --path "$ANDROID_AVD_HOME/dct_upgrade.avd" --package "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/dct_upgrade.avd/config.ini"
+          # Some SDK builds write the registration ini into ANDROID_USER_HOME/avd.
+          # Create a consistent explicit registration for the chosen AVD directory.
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/dct_upgrade.avd" > "$ANDROID_AVD_HOME/dct_upgrade.ini"
+          "$SDK_ROOT/emulator/emulator" -list-avds | grep -Fx 'dct_upgrade' || { echo "::error::AVD registration missing"; exit 1; }
+          "$SDK_ROOT/emulator/emulator" -accel-check
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Sign candidate locally and verify compatibility
@@ -117,7 +129,11 @@ jobs:
           cat verification/signing-report.txt
           # Test the actual signed production candidate, not a debug build. Use only a fresh emulator.
           echo "Starting clean upgrade-test emulator"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx 'dct_upgrade'
           "$ANDROID_HOME/emulator/emulator" -avd dct_upgrade -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > verification/upgrade-emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          sleep 8
+          if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then tail -n 80 verification/upgrade-emulator.log; echo "::error::Emulator exited before boot"; exit 1; fi
           timeout 180 adb wait-for-device
           timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 5; done'
           adb shell input keyevent 82
