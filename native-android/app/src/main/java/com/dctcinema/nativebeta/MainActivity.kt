@@ -306,7 +306,7 @@ class MainActivity : FragmentActivity() {
         return
     }
     LaunchedEffect(current.id){profilePhoto=ProfilePhoto.load(thisContext,current.id);profileOwner=current.id}
-    if(settingsOpen)key(current.id){NativeSettings(current,films,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{refresh(current)},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
+    if(settingsOpen)key(current.id){NativeSettings(current,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{refresh(current)},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
     if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
     fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
@@ -408,6 +408,8 @@ class MainActivity : FragmentActivity() {
     var showPassword by remember { mutableStateOf(false) }
     val register=mode=="register"
     val recover=mode=="recover"
+    val context=LocalContext.current
+    val production=context.packageName=="com.dctcinema"
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
         Text("◉  DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)
         Spacer(Modifier.height(32.dp))
@@ -416,14 +418,23 @@ class MainActivity : FragmentActivity() {
         Spacer(Modifier.height(22.dp))
         Text(if(register)"Create your account" else if(recover)"Reset your password" else "Welcome back",fontWeight=FontWeight.Bold,fontSize=22.sp)
         if(register)OutlinedTextField(name,{name=it.take(80)},label={Text("Your name")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(email,{email=it},label={Text("Email")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
-        if(!recover){OutlinedTextField(password,{password=it},label={Text("Password")},singleLine=true,visualTransformation=if(showPassword)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth());Row(verticalAlignment=Alignment.CenterVertically){Checkbox(showPassword,{showPassword=it},enabled=!busy);Text("Show password",fontSize=12.sp)}}
+        OutlinedTextField(email,{email=it.take(254)},label={Text("Email")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,autoCorrectEnabled=false),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
+        if(!recover){OutlinedTextField(password,{password=it},label={Text("Password")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),singleLine=true,visualTransformation=if(showPassword)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth());Row(verticalAlignment=Alignment.CenterVertically){Checkbox(showPassword,{showPassword=it},enabled=!busy);Text("Show password",fontSize=12.sp)}}
         Spacer(Modifier.height(16.dp))
         Button(onClick={val secret=password;password="";showPassword=false;submit(email.trim(),secret,mode,name.trim())},enabled=!busy&&email.contains("@")&&(recover||if(register)password.length>=8&&name.isNotBlank() else password.isNotEmpty()),modifier=Modifier.fillMaxWidth().height(52.dp)){Text(if(busy)"Connecting…" else if(register)"Create account" else if(recover)"Send reset link" else "Sign in")}
         TextButton(onClick={mode=if(mode=="signin")"register" else "signin";password="";showPassword=false},enabled=!busy){Text(if(mode=="signin")"New here? Create an account" else "Back to sign in")}
         if(mode=="signin")TextButton(enabled=!busy,onClick={mode="recover";password="";showPassword=false}){Text("Forgot password?")}
         if(status.isNotBlank()) Text(status,color=Muted)
-        Text("Native beta · your diary and gift cards are private to your account.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
+        if(production&&mode=="signin"){
+            Spacer(Modifier.height(14.dp))
+            GlassPanel{
+                Text("Already use DCT Cinema?",fontWeight=FontWeight.Bold,fontSize=13.sp)
+                Text("Sign in with your existing account to load synced screenings and encrypted gift cards. Your vault password or recovery code is unchanged. You may need to enable fingerprint unlock again.",fontSize=12.sp,color=Muted)
+                Text("Device-only preferences, unsynced records and old reminders are not automatically imported from the previous web-based app. Keep your existing backups.",fontSize=11.sp,color=Muted)
+                TextButton(onClick={runCatching{context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}}){Text("Open existing web account",fontSize=12.sp)}
+            }
+        }
+        Text(if(production)"DCT Cinema · your diary and gift cards are private to your account." else "Native beta · your diary and gift cards are private to your account.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
     }
 }
 
