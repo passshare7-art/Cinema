@@ -10,18 +10,24 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class AuthSmokeTest {
     @get:Rule val rule=createAndroidComposeRule<MainActivity>()
+    private fun clickVisible(label:String){
+        rule.waitUntil(15000){rule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+        rule.onNodeWithText(label).performScrollTo().assertIsDisplayed().performClick()
+        rule.waitForIdle()
+    }
     @Test fun startupAndAuthNavigation(){
         rule.waitUntil(15000){rule.onAllNodesWithText("Welcome back").fetchSemanticsNodes().isNotEmpty()}
-        rule.onNodeWithText("Email").assertIsDisplayed()
-        rule.onNodeWithText("Password").assertIsDisplayed()
-        rule.onNodeWithText("New here? Create an account").performClick()
-        rule.onNodeWithText("Create your account").assertIsDisplayed()
-        rule.onNodeWithText("Your name").assertIsDisplayed()
-        rule.onNodeWithText("Back to sign in").performClick()
-        rule.onNodeWithText("Forgot password?").performClick()
-        rule.onNodeWithText("Reset your password").assertIsDisplayed()
-        rule.onNodeWithText("Send reset link").assertIsDisplayed().assertIsNotEnabled()
-        rule.onNodeWithText("Back to sign in").performClick()
-        rule.onNodeWithText("Welcome back").assertIsDisplayed()
+        rule.onNodeWithText("Email").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Password").performScrollTo().assertIsDisplayed()
+        clickVisible("New here? Create an account")
+        rule.onNodeWithText("Create your account").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Your name").performScrollTo().assertIsDisplayed()
+        clickVisible("Back to sign in")
+        rule.onNodeWithText("Welcome back").performScrollTo().assertIsDisplayed()
+        clickVisible("Forgot password?")
+        rule.onNodeWithText("Reset your password").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Send reset link").performScrollTo().assertIsDisplayed().assertIsNotEnabled()
+        clickVisible("Back to sign in")
+        rule.onNodeWithText("Welcome back").performScrollTo().assertIsDisplayed()
     }
 }

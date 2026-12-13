@@ -7,6 +7,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.time.YearMonth
@@ -51,8 +52,8 @@ class DiaryUiTest {
         rule.waitUntil(10000){rule.onAllNodesWithText("Search results").fetchSemanticsNodes().isNotEmpty()}
         rule.onAllNodesWithText("Search results").onFirst().assertExists()
         // Scroll the list instead of assuming a particular emulator screen height.
-        rule.onNode(hasScrollAction() and hasAnyDescendant(hasText("Search results"))).performScrollToNode(hasText("Synthetic November Film"))
-        rule.onNodeWithText("Synthetic November Film").performClick()
+        rule.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText("Search results"))).performScrollToNode(hasText("Synthetic November Film"))
+        rule.onNodeWithText("Synthetic November Film").assertIsDisplayed().performClick()
         rule.runOnIdle{assertEquals("102",chosen)}
     }
     @Test fun masterpieceGridOpensCorrectScreening(){
