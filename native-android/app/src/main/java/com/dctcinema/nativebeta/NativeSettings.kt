@@ -22,7 +22,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.time.LocalDate
 
-@Composable internal fun NativeSettings(session:Session,films:List<Screening>,amoled:Boolean,onAppearance:(Boolean)->Unit,close:()->Unit,signOut:()->Unit){
+@Composable internal fun NativeSettings(session:Session,films:List<Screening>,amoled:Boolean,onAppearance:(Boolean)->Unit,profilePhoto:String?,onPhoto:(String?)->Unit,close:()->Unit,signOut:()->Unit){
     val scope=rememberCoroutineScope()
     val context=LocalContext.current
     var section by remember{mutableStateOf("Account")}
@@ -38,6 +38,7 @@ import java.time.LocalDate
         working=true;status=""
         scope.launch{try{status=block()}catch(e:CancellationException){throw e}catch(e:Exception){status="Operation could not be confirmed. Please retry."}finally{working=false}}
     }
+    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)work{val photo=ProfilePhoto.choose(context,session.id,uri);onPhoto(photo);"Profile photo saved on this device."}}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)work{
             val a=JSONArray()
@@ -52,7 +53,7 @@ import java.time.LocalDate
         Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
             LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("Account","Appearance","Movie services","Data","Legal & support")){item->FilterChip(selected=section==item,enabled=!working,onClick={section=item;status=""},label={Text(item,fontSize=11.sp)})}}
             when(section){
-                "Account"->{Text("Your account",fontSize=20.sp,fontWeight=FontWeight.Bold);Text(session.email);Text("Cloud account · your records stay private to your account.",fontSize=12.sp);OutlinedButton(enabled=!working,onClick=signOut){Text("Sign out")}}
+                "Account"->{Text("Your account",fontSize=20.sp,fontWeight=FontWeight.Bold);ProfileAvatar(profilePhoto,Modifier.size(76.dp));Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){TextButton(enabled=!working,onClick={photoPicker.launch(arrayOf("image/*"))}){Text("Change photo")};if(profilePhoto!=null)TextButton(enabled=!working,onClick={work{withContext(Dispatchers.IO){ProfilePhoto.remove(context,session.id)};onPhoto(null);"Profile photo removed."}}){Text("Remove")}};Text("Photo stored on this device, separately for each account.",fontSize=11.sp);Text(session.email);Text("Cloud account · your records stay private to your account.",fontSize=12.sp);OutlinedButton(enabled=!working,onClick=signOut){Text("Sign out")}}
                 "Appearance"->{
                     Text("Choose your appearance",fontSize=19.sp,fontWeight=FontWeight.Bold)
                     Row(verticalAlignment=Alignment.CenterVertically){RadioButton(!amoled,{onAppearance(false)});Column{Text("Liquid Glass");Text("Original deep-violet surfaces",fontSize=11.sp)}}

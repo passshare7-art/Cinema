@@ -221,6 +221,8 @@ class MainActivity : FragmentActivity() {
     var addMenu by remember { mutableStateOf(false) }
     var accountMenu by remember { mutableStateOf(false) }
     var settingsOpen by remember{mutableStateOf(false)}
+    var profilePhoto by remember{mutableStateOf<String?>(null)}
+    var profileOwner by remember{mutableStateOf<String?>(null)}
     var signoutConfirm by remember{mutableStateOf(false)}
     var editor by remember { mutableStateOf(false) }
     var scanOnOpen by remember { mutableStateOf(false) }
@@ -297,7 +299,8 @@ class MainActivity : FragmentActivity() {
         }
         return
     }
-    if(settingsOpen)key(current.id){NativeSettings(current,films,amoled,onAppearance,{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
+    LaunchedEffect(current.id){profilePhoto=ProfilePhoto.load(thisContext,current.id);profileOwner=current.id}
+    if(settingsOpen)key(current.id){NativeSettings(current,films,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
     if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
     fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
@@ -362,7 +365,7 @@ class MainActivity : FragmentActivity() {
                 Spacer(Modifier.weight(1f))
                 Text(period.format(DateTimeFormatter.ofPattern("MMM yyyy",Locale.ENGLISH)),fontSize=11.sp,color=Muted)
                 Box {
-                    TextButton(onClick={accountMenu=true}){Text("◉",fontSize=21.sp,color=Lilac)}
+                    TextButton(onClick={accountMenu=true},contentPadding=PaddingValues(4.dp)){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(32.dp))}
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                         DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
                         DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
