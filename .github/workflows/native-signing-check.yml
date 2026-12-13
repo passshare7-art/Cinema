@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,6 +24,20 @@ jobs:
           gradle-version: '8.9'
       - name: Compile unsigned native production candidate
         run: gradle -p native-android -PnativeProductionCandidate=true testReleaseUnitTest assembleRelease
+      - name: Install Android 35 upgrade-test emulator
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$(printenv ANDROID_HOME || printenv ANDROID_SDK_ROOT || echo /usr/local/lib/android/sdk)"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-dct-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd --force --name dct_upgrade --package "system-images;android-35;google_apis;x86_64"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Sign candidate locally and verify compatibility
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -101,9 +115,42 @@ jobs:
             echo "Not a public release. Installation, upgrade, UI and acceptance tests remain required."
           } > verification/signing-report.txt
           cat verification/signing-report.txt
+          # Test the actual signed production candidate, not a debug build. Use only a fresh emulator.
+          echo "Starting clean upgrade-test emulator"
+          "$ANDROID_HOME/emulator/emulator" -avd dct_upgrade -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > verification/upgrade-emulator.log 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 5; done'
+          adb shell input keyevent 82
+          echo "Installing existing signed v10 without launching or signing into it"
+          timeout 120 adb install "$PRIVATE/original.apk"
+          adb shell dumpsys package com.dctcinema > "$PRIVATE/old-package.txt"
+          grep -E 'versionCode=10([^0-9]|$)' "$PRIVATE/old-package.txt"
+          OLD_UID="$(adb shell pm list packages -U com.dctcinema | tr -d '\r' | grep '^package:com.dctcinema uid:' | sed 's/.*uid://')"
+          test -n "$OLD_UID"
+          echo "Installing native candidate over existing package without uninstall"
+          timeout 120 adb install -r "$PRIVATE/candidate.apk"
+          adb shell dumpsys package com.dctcinema > "$PRIVATE/new-package.txt"
+          grep -E 'versionCode=11([^0-9]|$)' "$PRIVATE/new-package.txt"
+          NEW_UID="$(adb shell pm list packages -U com.dctcinema | tr -d '\r' | grep '^package:com.dctcinema uid:' | sed 's/.*uid://')"
+          test "$OLD_UID" = "$NEW_UID"
+          adb logcat -c
+          timeout 45 adb shell am start -W -n com.dctcinema/com.dctcinema.nativebeta.MainActivity > verification/upgrade-launch.txt
+          grep -F 'Status: ok' verification/upgrade-launch.txt
+          sleep 8
+          test -n "$(adb shell pidof com.dctcinema | tr -d '\r')"
+          adb shell dumpsys activity activities > "$PRIVATE/activities.txt"
+          grep -E '(topResumedActivity|mResumedActivity).*com.dctcinema/.?com.dctcinema.nativebeta.MainActivity' "$PRIVATE/activities.txt"
+          adb logcat -d -b crash > verification/upgrade-crashes.txt
+          if grep -F 'Process: com.dctcinema,' verification/upgrade-crashes.txt; then
+            echo "::error::Native upgrade crashed"; exit 1
+          fi
+          echo "Clean emulator upgrade from v10 to v11: PASS" | tee -a verification/signing-report.txt
+          echo "Native activity launch and process survival: PASS" | tee -a verification/signing-report.txt
+          echo "Real user data migration and signed-in workflow are not verified by this smoke test." >> verification/signing-report.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: native-signing-verification
-          path: verification/signing-report.txt
+          path: verification/
           if-no-files-found: error
           retention-days: 30
