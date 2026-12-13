@@ -1,10 +1,7 @@
 name: Native Android emulator smoke test
+# Superseded by the dependent smoke job in native-beta.yml.
+# Kept as a manually dispatchable diagnostic workflow, with no push trigger.
 on:
-  push:
-    branches: [ native-android-beta ]
-    paths:
-      - 'native-android/**'
-      - '.github/workflows/native-emulator.yml'
   workflow_dispatch:
 permissions:
   contents: read

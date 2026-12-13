@@ -5,12 +5,14 @@ on:
     paths:
       - 'native-android/**'
       - '.github/workflows/native-beta.yml'
+      - '.github/workflows/native-emulator.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -38,3 +40,106 @@ jobs:
             native-android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Package exact test APKs
+        run: |
+          mkdir -p ci-apks
+          cp native-android/app/build/outputs/apk/debug/app-debug.apk ci-apks/
+          cp native-android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-apks/
+          (cd ci-apks && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-instrumentation-apks
+          path: ci-apks/
+          if-no-files-found: error
+          retention-days: 14
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-instrumentation-apks
+          path: ci-apks
+      - name: Verify test artifacts
+        run: cd ci-apks && sha256sum -c SHA256SUMS.txt
+      - name: Enable KVM access
+        run: |
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install emulator image
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          export ANDROID_HOME="$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          # Pin AVD paths across SDK commands and GitHub Actions steps.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/dct-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/dct-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd --force --name dct_ci --path "$ANDROID_AVD_HOME/dct_ci.avd" --package "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/dct_ci.avd/config.ini"
+          # Some SDK builds write the registration ini into ANDROID_USER_HOME/avd.
+          # Create a consistent explicit registration for the chosen AVD directory.
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/dct_ci.avd" > "$ANDROID_AVD_HOME/dct_ci.ini"
+          "$SDK_ROOT/emulator/emulator" -list-avds | grep -Fx 'dct_ci' || { echo "::error::AVD registration missing"; exit 1; }
+          "$SDK_ROOT/emulator/emulator" -accel-check
+      - name: Start emulator and test
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx 'dct_ci'
+          "$ANDROID_HOME/emulator/emulator" -avd dct_ci -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          sleep 8
+          if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then tail -n 80 emulator.log; echo "::error::Emulator exited before boot"; exit 1; fi
+          timeout 180 adb wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 5; done'
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
+          adb shell getprop ro.build.version.sdk
+          set -euo pipefail
+          # Both APKs have already compiled. Run AndroidJUnitRunner directly without
+          # resolving Gradle Unified Test Platform's additional host dependencies.
+          adb install --no-incremental -r ci-apks/app-debug.apk
+          adb install --no-incremental -r ci-apks/app-debug-androidTest.apk
+          adb shell pm list instrumentation | tee instrumentation-registration.txt
+          grep -F 'com.dctcinema.nativebeta.test/androidx.test.runner.AndroidJUnitRunner' instrumentation-registration.txt
+          mkdir -p native-test-results
+          timeout 600 adb shell am instrument -w -r com.dctcinema.nativebeta.test/androidx.test.runner.AndroidJUnitRunner | tee native-test-results/instrumentation.txt
+          python3 - <<'PY'
+          import re, pathlib, sys
+          output = pathlib.Path("native-test-results/instrumentation.txt").read_text()
+          match = re.search(r"(?m)^OK \((\d+) tests?\)\s*$", output)
+          if not match or int(match.group(1)) < 6:
+              sys.exit("::error::Expected at least six passing instrumentation tests")
+          if not re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", output):
+              sys.exit("::error::Instrumentation did not finish normally")
+          if re.search(r"(?im)^FAILURES!!!|^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_STATUS_CODE: -[12]\s*$|^INSTRUMENTATION_RESULT: shortMsg=", output):
+              sys.exit("::error::Instrumentation reported failures")
+          print("Verified passing Android tests:", match.group(1))
+          PY
+      - name: Collect emulator diagnostics
+        if: always()
+        run: |
+          adb devices -l || true
+          timeout 15 adb logcat -d -t 1500 > emulator-logcat.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-emulator-test-results
+          path: |
+            native-android/app/build/reports/androidTests
+            native-android/app/build/outputs/androidTest-results
+            emulator.log
+            emulator-logcat.txt
+            instrumentation-registration.txt
+            native-test-results/
+          retention-days: 14
