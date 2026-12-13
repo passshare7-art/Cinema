@@ -619,11 +619,23 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     val shown=when(filter){"All"->films;"Highest Rated"->films.sortedByDescending{it.rating?:0.0};else->films.filter{it.genre==filter}}
     LazyVerticalGrid(columns=GridCells.Fixed(3),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
         item(span={GridItemSpan(maxLineSpan)}){GlassPanel{
-            Text("✦  PERSONAL COLLECTION",fontSize=10.sp,color=Color(0xFFF0D08A),letterSpacing=1.sp)
-            Text("Masterpiece",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal,color=DctInk)
-            Text("Your personal collection · chosen by you",fontSize=12.sp,color=Muted)
-            Spacer(Modifier.height(14.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Total Masterpieces",fontWeight=FontWeight.Bold);Text(films.size.toString(),color=Lilac,fontWeight=FontWeight.Bold)}
-            Spacer(Modifier.height(10.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Masterpiece Savings",fontSize=12.sp,color=Muted);Text(compactMoney(saved(films)),fontSize=12.sp,color=DctSuccess)}
+            val gold=Color(0xFFE8C881)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                Text("✦  PERSONAL COLLECTION",fontSize=10.sp,lineHeight=14.sp,color=gold,letterSpacing=.8.sp)
+                Text("VIP VAULT",Modifier.clip(RoundedCornerShape(99.dp)).background(gold.copy(alpha=.12f)).padding(horizontal=9.dp,vertical=4.dp),fontSize=10.sp,color=gold,fontWeight=FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("Masterpiece",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal,color=gold)
+            Text("Your personal collection · chosen by you",fontSize=12.sp,lineHeight=18.sp,color=Muted)
+            Spacer(Modifier.height(16.dp))
+            val shape=RoundedCornerShape(20.dp)
+            Row(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(listOf(gold.copy(alpha=.075f),gold.copy(alpha=.02f)))).border(1.dp,gold.copy(alpha=.31f),shape).padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(gold.copy(alpha=.07f)).border(1.dp,gold.copy(alpha=.27f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){Text("☆",fontSize=27.sp,color=gold)}
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){Text("Total Masterpieces",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold,color=gold);Text("Films chosen by you",fontSize=11.sp,lineHeight=15.sp,color=Muted)}
+                Text(films.size.toString(),fontFamily=DctSerif,fontSize=44.sp,lineHeight=44.sp,color=Color(0xFFF1D493))
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha=.18f)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Masterpiece Savings",fontSize=12.sp,color=DctInk);Text(compactMoney(saved(films))+" Saved",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=DctSuccess)}
         }}
         item(span={GridItemSpan(maxLineSpan)}){LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)){items(listOf("All")+genres.map{it.first}+listOf("Highest Rated")){g->FilterChip(selected=filter==g,onClick={filter=g},label={Text(g,fontSize=11.sp)})}}}
         if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your Masterpiece shelf is empty",fontWeight=FontWeight.Bold);Text("Only films you choose belong here.",color=Muted,fontSize=12.sp)}}
@@ -658,16 +670,31 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     val counts=(1..12).map{m->films.count{it.date.substring(5,7).toIntOrNull()==m}}
     val max=counts.maxOrNull()?.coerceAtLeast(1)?:1
     LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item{Text("YOUR CINEMA, IN NUMBERS",fontSize=10.sp,color=Lilac,letterSpacing=1.sp);Text("Insights",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal)}
-        item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Box{TextButton(onClick={yearMenu=true}){Text(period.year.toString()+" ▾")};DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}){years.forEach{y->DropdownMenuItem(text={Text(y.toString())},onClick={onPeriod(period.withYear(y));allTime=false;yearMenu=false})}}};FilterChip(selected=!allTime,onClick={allTime=false},label={Text("Year")});FilterChip(selected=allTime,onClick={allTime=true},label={Text("All Time")})}}
+        item{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("YOUR CINEMA, IN NUMBERS",Modifier.weight(1f),fontSize=10.sp,lineHeight=14.sp,color=Muted,letterSpacing=.7.sp);Row(Modifier.clip(RoundedCornerShape(99.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black,true)).padding(4.dp)){listOf(period.year.toString(), "All Time").forEachIndexed{i,label->val selected=if(i==0)!allTime else allTime;Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if(selected)Color.White.copy(alpha=.12f)else Color.Transparent).clickable{allTime=i==1}.padding(horizontal=10.dp,vertical=7.dp),contentAlignment=Alignment.Center){Text(label,fontSize=11.sp,color=if(selected)DctInk else Muted)}}}};Spacer(Modifier.height(12.dp));Text("Insights",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal)}
+        item{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+            Text("Viewing year",fontSize=12.sp,color=Muted)
+            Box{
+                Box(Modifier.height(36.dp).widthIn(min=92.dp).clip(RoundedCornerShape(12.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(12.dp)).clickable{yearMenu=true}.padding(horizontal=12.dp),contentAlignment=Alignment.Center){Text(period.year.toString()+" ▾",fontSize=13.sp,color=DctInk)}
+                DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}){years.forEach{y->DropdownMenuItem(text={Text(y.toString())},onClick={onPeriod(period.withYear(y));allTime=false;yearMenu=false})}}
+            }
+        }}
         item{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Screenings",films.size.toString(),Modifier.weight(1f));MiniStat("Total paid",compactMoney(paid(films)),Modifier.weight(1f))};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Total saved",compactMoney(saved(films)),Modifier.weight(1f));MiniStat("Average ticket",compactMoney(if(films.isEmpty())0.0 else paid(films)/films.size),Modifier.weight(1f))}}}
-        if(films.isNotEmpty())item{GlassPanel{Text("TOP GENRE",fontSize=10.sp,color=Muted);Text(genres.firstOrNull()?.first?:"No genre",fontSize=28.sp,fontWeight=FontWeight.Bold,color=Lilac);Text((genres.firstOrNull()?.second?.size?:0).toString()+" of "+films.size+" screenings",fontSize=12.sp,color=Muted)}}
+        if(films.isNotEmpty())item{GlassPanel{
+            val top=genres.firstOrNull()
+            val count=top?.second?.size?:0
+            val percentage=kotlin.math.round(100.0*count/films.size).toInt()
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("TOP GENRE "+if(allTime)"ALL TIME" else period.year.toString(),fontSize=10.sp,color=Lilac,fontWeight=FontWeight.SemiBold,letterSpacing=.5.sp);Text("Peak Craving",Modifier.clip(RoundedCornerShape(99.dp)).background(DctAmber.copy(alpha=.15f)).padding(horizontal=8.dp,vertical=4.dp),fontSize=10.sp,color=DctAmber)}
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom){Text(top?.first?:"No genre",Modifier.weight(1f),fontFamily=DctSerif,fontSize=34.sp,lineHeight=38.sp,color=Lilac);Column(horizontalAlignment=Alignment.End){Text(percentage.toString()+"%",fontSize=20.sp,fontWeight=FontWeight.Bold);Text("of total films",fontSize=10.sp,color=Muted)}}
+            Spacer(Modifier.height(6.dp));Text(count.toString()+" of "+films.size+" screenings in your diary",fontSize=12.sp,lineHeight=16.sp,color=Muted)
+            Spacer(Modifier.height(10.dp));Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha=.08f))){Box(Modifier.fillMaxWidth(count.toFloat()/films.size).fillMaxHeight().background(Brush.horizontalGradient(listOf(Lilac,DctSuccess))))}
+        }}
         item{GlassPanel{Text("Movies Per Month",fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth().height(108.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.Bottom){counts.forEachIndexed{i,n->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.height(88.dp),contentAlignment=Alignment.BottomCenter){Column(horizontalAlignment=Alignment.CenterHorizontally){Text(n.toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted);Box(Modifier.width(12.dp).height((if(n==0)3f else 64f*n/max).dp).clip(RoundedCornerShape(4.dp)).background(Lilac))}};Spacer(Modifier.height(4.dp));Text("JFMAMJJASOND"[i].toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted)}}}}}
-        listOf("Genres Breakdown" to genres,"Cinemas" to cinemas,"Viewing formats" to formats).forEach{(title,groups)->if(groups.isNotEmpty())item{GlassPanel{Text(title,fontSize=18.sp,fontWeight=FontWeight.Bold);groups.forEach{(name,rows)->Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(name,fontSize=12.sp,modifier=Modifier.weight(1f));Text(rows.size.toString()+" · "+compactMoney(paid(rows)),fontSize=11.sp,color=Muted)};LinearProgressIndicator(progress={rows.size.toFloat()/groups.first().second.size},modifier=Modifier.fillMaxWidth().padding(top=5.dp).height(5.dp).clip(RoundedCornerShape(4.dp)),color=Lilac,trackColor=Color.White.copy(alpha=.08f))}}}}
+        listOf("Genres Breakdown" to genres,"Cinemas" to cinemas,"Viewing formats" to formats).forEach{(title,groups)->if(groups.isNotEmpty())item{GlassPanel{Text(title,fontSize=18.sp,fontWeight=FontWeight.Bold);groups.forEach{(name,rows)->Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(name,fontSize=12.sp,modifier=Modifier.weight(1f));Text(rows.size.toString()+" · "+kotlin.math.round(100.0*rows.size/films.size).toInt()+"% · "+compactMoney(paid(rows)),fontSize=10.sp,color=Muted)};LinearProgressIndicator(progress={rows.size.toFloat()/groups.first().second.size},modifier=Modifier.fillMaxWidth().padding(top=5.dp).height(5.dp).clip(RoundedCornerShape(4.dp)),color=Lilac,trackColor=Color.White.copy(alpha=.08f))}}}}
     }
 }
 @Composable private fun MiniStat(label:String,value:String,modifier:Modifier){
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=DctInk,fontFamily=DctSerif,fontSize=26.sp,lineHeight=29.sp,fontWeight=FontWeight.Normal,maxLines=2)}
+    Column(modifier.clip(RoundedCornerShape(23.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(23.dp)).padding(15.dp)){Text(label,color=Muted,fontSize=12.sp,lineHeight=16.sp);Spacer(Modifier.height(4.dp));Text(value,color=DctInk,fontSize=22.sp,lineHeight=27.sp,fontWeight=FontWeight.SemiBold,maxLines=2)}
 }
 
 internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
