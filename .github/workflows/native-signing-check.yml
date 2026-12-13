@@ -5,10 +5,16 @@ on:
     paths:
       - '.github/workflows/native-signing-check.yml'
       - 'native-android/app/build.gradle'
-      - 'native-android/app/src/main/AndroidManifest.xml'
+      - 'native-android/app/src/**'
+      - 'native-android/build.gradle'
+      - 'native-android/settings.gradle'
+      - 'native-android/gradle.properties'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: native-production-signing-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -144,7 +150,7 @@ jobs:
           OLD_UID="$(adb shell pm list packages -U com.dctcinema | tr -d '\r' | grep '^package:com.dctcinema uid:' | sed 's/.*uid://')"
           test -n "$OLD_UID"
           echo "Installing native candidate over existing package without uninstall"
-          timeout 120 adb install -r "$PRIVATE/candidate.apk"
+          timeout 120 adb install --no-incremental -r "$PRIVATE/candidate.apk"
           adb shell dumpsys package com.dctcinema > "$PRIVATE/new-package.txt"
           grep -E 'versionCode=11([^0-9]|$)' "$PRIVATE/new-package.txt"
           NEW_UID="$(adb shell pm list packages -U com.dctcinema | tr -d '\r' | grep '^package:com.dctcinema uid:' | sed 's/.*uid://')"
