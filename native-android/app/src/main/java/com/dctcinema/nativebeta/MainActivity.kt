@@ -64,10 +64,12 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Night = Color(0xFF090A13)
-private val Glass = Color(0xFF191A29)
-private val Lilac = Color(0xFFC8B8FF)
-private val Muted = Color(0xFFB0AEC5)
+private val Night = Color(0xFF0E0B16)
+private val Glass = Color(0xFF1C1A24)
+private val Lilac = Color(0xFFB39AF0)
+private val Muted = Color(0xFFA4A1AD)
+private val DctAmber=Color(0xFFF0C777)
+private val DctInk=Color(0xFFF5F4F7)
 
 class Session(val id:String,val email:String,@Volatile var token:String,@Volatile var refreshToken:String,@Volatile var expiresAt:Long)
 data class Screening(val id: String, val title: String, val date: String, val cinema: String, val format: String, val poster: String, val masterpiece: Boolean, val paid: Double?, val saved: Double?, val legacy: Boolean, val rating: Double?, val genre: String, val time: String, val seats: String, val bookingId: String, val platform: String, val raw: String, val updatedAt: String)
@@ -213,7 +215,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val prefs=remember{getSharedPreferences("dct_appearance",MODE_PRIVATE)}
             var amoled by remember{mutableStateOf(prefs.getBoolean("amoled",false))}
-            MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,onPrimary=Night,background=if(amoled)Color.Black else Night,surface=if(amoled)Color(0xFF101010)else Glass,onSurface=Color.White,onBackground=Color.White,secondary=Color(0xFF8BDECD))){
+            MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,onPrimary=Night,background=if(amoled)Color.Black else Night,surface=if(amoled)Color(0xFF121214)else Glass,onSurface=DctInk,onBackground=DctInk,secondary=Color(0xFF8BDECD)),typography=DctTypography){
                 CinemaApp(amoled,reminderDestination,{reminderDestination=null}){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
             }
         }
@@ -372,7 +374,7 @@ class MainActivity : FragmentActivity() {
                         Box(Modifier.weight(1f)){
                             Row(Modifier.clickable(onClick={menu=true},role=Role.Button).padding(vertical=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                 CinemaEmblem(Modifier.size(40.dp))
-                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.Normal,letterSpacing=1.8.sp,color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Normal,fontSize=if(tab=="Home")18.sp else 24.sp,lineHeight=if(tab=="Home")20.sp else 28.sp,color=Color.White,maxLines=if(tab=="Home")2 else 1,overflow=TextOverflow.Ellipsis)}
+                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.Normal,letterSpacing=1.8.sp,color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=if(tab=="Home")18.sp else 24.sp,lineHeight=if(tab=="Home")20.sp else 28.sp,color=Color.White,maxLines=if(tab=="Home")2 else 1,overflow=TextOverflow.Ellipsis)}
                             }
                             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                                 DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
@@ -437,7 +439,7 @@ class MainActivity : FragmentActivity() {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min=viewport).padding(horizontal=20.dp,vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
             CinemaEmblem(Modifier.size(64.dp))
             Spacer(Modifier.height(20.dp))
-            Text("DCT Cinema",fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Normal,fontSize=36.sp,lineHeight=40.sp,color=ink,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            Text("DCT Cinema",fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=36.sp,lineHeight=40.sp,color=ink,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text("Every film. Every memory.",fontSize=14.sp,lineHeight=20.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(32.dp))
@@ -485,7 +487,7 @@ class MainActivity : FragmentActivity() {
         Row(Modifier.fillMaxWidth().height(44.dp).clip(shape).background(Color.White.copy(alpha=.06f)).border(1.dp,Color.White.copy(alpha=.12f),shape).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically){
             androidx.compose.foundation.text.BasicTextField(value=value,onValueChange=onValue,enabled=enabled,singleLine=true,
                 modifier=Modifier.weight(1f).testTag("auth-field-"+label.lowercase(Locale.ROOT)).semantics{contentDescription=label},
-                textStyle=androidx.compose.ui.text.TextStyle(color=ink,fontSize=15.sp),
+                textStyle=androidx.compose.ui.text.TextStyle(color=ink,fontFamily=DctInter,fontSize=15.sp),
                 cursorBrush=androidx.compose.ui.graphics.SolidColor(Lilac),
                 keyboardOptions=KeyboardOptions(keyboardType=type,autoCorrectEnabled=false),
                 visualTransformation=if(hide)PasswordVisualTransformation()else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -508,28 +510,36 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
 
 @Composable private fun Compare(count:Int,label:String){
     val color=if(count>0) Color(0xFF8BDEAD) else if(count<0) Color(0xFFFF97AD) else Muted
-    Text((if(count>0)"↗ +" else if(count<0)"↘ " else "— ")+count+" vs "+label,fontSize=10.sp,color=color)
+    Text((if(count>0)"↗ +" else if(count<0)"↘ " else "— ")+count+" vs "+label,Modifier.clip(RoundedCornerShape(99.dp)).background(color.copy(alpha=.15f)).padding(horizontal=9.dp,vertical=4.dp),fontSize=11.sp,lineHeight=14.sp,color=color,fontWeight=FontWeight.Medium)
 }
 @Composable private fun GlassPanel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.09f),RoundedCornerShape(23.dp)).padding(16.dp),content=content)
 }
 @Composable private fun SummaryCard(label:String,main:String,sub:String,comparison:Int,compareLabel:String,rows:List<Screening>,chips:List<Pair<String,String>>,annualLabel:String="",annualCompare:Int=0,annualCompareLabel:String=""){
-    GlassPanel(Modifier.heightIn(min=187.dp)){
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(28.dp)).padding(18.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Top){
-            Column(Modifier.weight(1f)){Text(label,fontSize=12.sp,color=Muted);Text(main,fontSize=34.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-1.2).sp);if(sub.isNotBlank())Text(sub,fontSize=11.sp,color=Muted)}
-            Column(horizontalAlignment=Alignment.End){Compare(comparison,compareLabel);if(annualLabel.isNotBlank()){Text(annualLabel,fontSize=11.sp,color=Muted);Compare(annualCompare,annualCompareLabel)}}
+            Column(Modifier.weight(1f)){Text(label,fontSize=12.sp,color=Muted);Text(main,fontFamily=DctSerif,fontSize=if(sub.isBlank())54.sp else 36.sp,lineHeight=if(sub.isBlank())56.sp else 39.sp,fontWeight=FontWeight.Normal);if(sub.isNotBlank())Text(sub,fontSize=11.sp,color=Muted)}
+            Column(horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.spacedBy(4.dp)){Compare(comparison,compareLabel);if(annualLabel.isNotBlank()){Text(annualLabel,fontSize=11.sp,color=Muted);Compare(annualCompare,annualCompareLabel)}}
         }
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){chips.forEach{pair->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(Color.White.copy(alpha=.05f)).padding(9.dp)){Text(pair.first,fontSize=10.sp,color=Muted);Text(pair.second,fontSize=12.sp,maxLines=2,fontWeight=FontWeight.Bold,color=if(pair.first=="Saved") Color(0xFF8BDEAD) else Color.White)}
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha=.05f)).padding(horizontal=9.dp,vertical=10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){Text(pair.first,fontSize=11.sp,lineHeight=14.sp,color=Muted);Text(pair.second,fontSize=14.sp,lineHeight=20.sp,maxLines=2,fontWeight=FontWeight.SemiBold,color=if(pair.first=="Saved") Color(0xFF8BDEAD) else DctInk)}
         }}
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Saved of original value",fontSize=10.sp,color=Muted);Text((savingFraction(rows)*100).toInt().toString()+"%",fontSize=10.sp,color=Muted)}
         Spacer(Modifier.height(5.dp))
-        LinearProgressIndicator(progress={savingFraction(rows)},modifier=Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp)),color=Color(0xFF8BDEAD),trackColor=Color.White.copy(alpha=.10f))
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha=.10f))){Box(Modifier.fillMaxWidth(savingFraction(rows)).fillMaxHeight().background(Color(0xFF8BDEAD)))}
     }
 }
 
+@Composable private fun DiarySearch(query:String,onQuery:(String)->Unit){
+    val shape=RoundedCornerShape(99.dp)
+    Row(Modifier.fillMaxWidth().height(44.dp).clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.12f),shape).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+        Canvas(Modifier.size(18.dp)){val r=size.width*.30f;val center=androidx.compose.ui.geometry.Offset(r+1f,r+1f);drawCircle(Muted,r,center,style=Stroke(1.6.dp.toPx()));drawLine(Muted,androidx.compose.ui.geometry.Offset(center.x+r*.73f,center.y+r*.73f),androidx.compose.ui.geometry.Offset(size.width*.90f,size.height*.90f),1.6.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round)}
+        androidx.compose.foundation.text.BasicTextField(query,onQuery,singleLine=true,modifier=Modifier.weight(1f).testTag("diary-search").semantics{contentDescription="Search your diary"},textStyle=androidx.compose.ui.text.TextStyle(fontFamily=DctInter,color=DctInk,fontSize=15.sp,lineHeight=20.sp),cursorBrush=androidx.compose.ui.graphics.SolidColor(Lilac),decorationBox={inner->Box{if(query.isBlank())Text("Search your diary",fontSize=15.sp,lineHeight=20.sp,color=Muted);inner()}})
+        if(query.isNotBlank())Box(Modifier.size(24.dp).clickable{onQuery("")},contentAlignment=Alignment.Center){Text("×",fontSize=20.sp,color=Muted)}
+    }
+}
 @Composable internal fun Diary(all:List<Screening>,period:YearMonth,now:YearMonth,onPeriod:(YearMonth)->Unit,refresh:()->Unit,busy:Boolean,onDetails:(Screening)->Unit,onAdd:()->Unit,onVault:()->Unit){
     var query by remember { mutableStateOf("") }
     val pager=rememberPagerState(pageCount={2})
@@ -552,29 +562,31 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         }}
         HorizontalPager(state=pager,pageSpacing=16.dp,verticalAlignment=Alignment.Top,modifier=Modifier.weight(1f).fillMaxWidth()){page->
             if(page==0)LazyColumn(state=homeScroll,modifier=Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=4.dp,bottom=24.dp)){
-                item{OutlinedTextField(query,{query=it},placeholder={Text("Search your diary")},singleLine=true,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),trailingIcon={if(query.isNotBlank())TextButton(onClick={query=""}){Text("×")}})}
-                item{Row(verticalAlignment=Alignment.CenterVertically){
-                    TextButton(onClick={choose(period.minusYears(1))},enabled=period.year>1900){Text("‹")}
-                    Text(period.year.toString(),fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
-                    TextButton(onClick={choose(period.plusYears(1))},enabled=period.year<9999){Text("›")}
+                item{DiarySearch(query,{query=it})}
+                if(query.isBlank())item{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.height(42.dp).clip(RoundedCornerShape(99.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(99.dp)).padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                        Box(Modifier.size(32.dp).clickable(enabled=period.year>1900){choose(period.minusYears(1))},contentAlignment=Alignment.Center){Text("‹",fontSize=20.sp,color=DctInk)}
+                        Text(period.year.toString(),Modifier.width(48.dp),fontSize=15.sp,fontWeight=FontWeight.SemiBold,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                        Box(Modifier.size(32.dp).clickable(enabled=period.year<9999){choose(period.plusYears(1))},contentAlignment=Alignment.Center){Text("›",fontSize=20.sp,color=DctInk)}
+                    }
                     Spacer(Modifier.weight(1f))
-                    if(period!=now)TextButton(onClick={choose(now)}){Text("This month",fontSize=11.sp)}
-                    TextButton(onClick=refresh,enabled=!busy){Text("↻",fontSize=20.sp)}
+                    if(period!=now)TextButton(onClick={choose(now)},contentPadding=PaddingValues(horizontal=4.dp)){Text("Back to this month",fontSize=11.sp)}
+                    TextButton(onClick=refresh,enabled=!busy,contentPadding=PaddingValues(horizontal=4.dp)){Text("↻",fontSize=18.sp)}
                 }}
-                item{LazyRow(state=monthScroll,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                if(query.isBlank())item{LazyRow(state=monthScroll,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     items((1..12).toList()){m->val p=YearMonth.of(period.year,m);val active=p==period
-                        Column(Modifier.width(50.dp).clip(RoundedCornerShape(15.dp)).background(if(active)Lilac.copy(alpha=.20f)else MaterialTheme.colorScheme.surface).clickable{choose(p)}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                            Text(p.format(monthShort),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active)Lilac else Muted)
-                            Text(monthRows(yr,p).size.toString(),fontSize=11.sp,color=Color.White)
+                        Column(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(if(active)DctInk else MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(16.dp)).clickable{choose(p)},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                            Text(p.format(monthShort),fontSize=12.sp,lineHeight=16.sp,fontWeight=FontWeight.SemiBold,color=if(active)Night else Muted)
+                            Text(monthRows(yr,p).size.toString(),fontSize=12.sp,lineHeight=16.sp,color=if(active)Night else DctInk)
                         }
                     }
                 }}
-                item{SummaryCard("Movies in "+period.format(monthLong),mo.size.toString(),"",mo.size-monthRows(all,previous).size,previous.format(monthShort),mo,listOf("Original" to compactMoney(original(mo)),"Saved" to compactMoney(saved(mo)),"Paid" to compactMoney(paid(mo))),yr.size.toString()+" in "+period.year,yr.size-prevYear.size,(period.year-1).toString())}
-                if(yr.any{it.legacy})item{Text("Includes "+yr.count{it.legacy}+" previously imported diary entries with release dates.",fontSize=10.sp,color=Muted)}
-                item{Row(verticalAlignment=Alignment.CenterVertically){Text(if(query.isBlank())period.format(monthLong)+" visits" else "Search results",fontSize=20.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));TextButton(onClick=onAdd){Text("＋ Add movie",fontSize=12.sp)}}}
+                if(query.isBlank())item{SummaryCard("Movies in "+period.format(monthLong),mo.size.toString(),"",mo.size-monthRows(all,previous).size,previous.format(monthShort),mo,listOf("Original" to compactMoney(original(mo)),"Saved" to compactMoney(saved(mo)),"Paid" to compactMoney(paid(mo))),yr.size.toString()+" in "+period.year,yr.size-prevYear.size,(period.year-1).toString())}
+                if(query.isBlank()&&yr.any{it.legacy})item{Text("Includes "+yr.count{it.legacy}+" previously imported diary entries with release dates.",fontSize=10.sp,color=Muted)}
+                item{Row(verticalAlignment=Alignment.CenterVertically){Text(if(query.isBlank())period.format(monthLong)+" visits" else "Search results",fontSize=18.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));if(query.isBlank())Box(Modifier.height(36.dp).clip(RoundedCornerShape(99.dp)).background(DctAmber).clickable(onClick=onAdd).padding(horizontal=14.dp),contentAlignment=Alignment.Center){Text("＋ Add movie",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=Night)}}}
                 if(shown.isEmpty())item{GlassPanel{Text(if(query.isBlank())"No screenings this month" else "No matching screenings",fontWeight=FontWeight.Bold);Text("Scan a ticket or add one manually.",color=Muted,fontSize=12.sp)}}
                 items(shown,key={it.id}){FilmCard(it){onDetails(it)}}
-                item{GlassPanel(Modifier.clickable(onClick=onVault)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("▣  Gift card vault",fontWeight=FontWeight.Bold);Text("›",color=Lilac)}}}
+                if(query.isBlank())item{GlassPanel(Modifier.clickable(onClick=onVault)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("▣  Gift card vault",fontWeight=FontWeight.Bold);Text("›",color=Lilac)}}}
             }
             else LazyColumn(state=yearScroll,modifier=Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=4.dp,bottom=24.dp)){
                 item{Row(verticalAlignment=Alignment.CenterVertically){TextButton(enabled=period.year>1900,onClick={onPeriod(period.minusYears(1))}){Text("‹")};Text(period.year.toString(),fontSize=29.sp,fontWeight=FontWeight.ExtraBold);TextButton(enabled=period.year<9999,onClick={onPeriod(period.plusYears(1))}){Text("›")};Spacer(Modifier.weight(1f));TextButton(onClick={choose(now)}){Text("Today",fontSize=12.sp)}}}
@@ -600,9 +612,9 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
 }
 @Composable private fun FilmCard(f:Screening,onClick:()->Unit){
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick=onClick).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
-        Poster(f,Modifier.width(63.dp).height(94.dp))
+        Poster(f,Modifier.width(56.dp).height(84.dp))
         Column(Modifier.weight(1f).padding(horizontal=10.dp)){
-            Text(f.title,fontWeight=FontWeight.Bold,fontSize=15.sp,maxLines=3,overflow=TextOverflow.Ellipsis)
+            Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=15.sp,lineHeight=20.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             Text(listOf(f.cinema,f.format).filter{it.isNotBlank()}.joinToString(" · ").ifBlank{"Cinema not set"},color=Muted,fontSize=11.sp)
             Text(readableDate(f.date)+(if(f.legacy)" · Imported date" else "")+(if(f.time.isNotBlank())" · "+f.time else ""),color=Muted,fontSize=10.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){Rating(f);if(f.masterpiece)Text("♛ Masterpiece",color=Lilac,fontSize=10.sp)}
@@ -617,7 +629,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     LazyVerticalGrid(columns=GridCells.Fixed(3),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
         item(span={GridItemSpan(maxLineSpan)}){GlassPanel{
             Text("✦  PERSONAL COLLECTION",fontSize=10.sp,color=Color(0xFFF0D08A),letterSpacing=1.sp)
-            Text("Masterpiece",fontSize=33.sp,fontWeight=FontWeight.ExtraBold,color=Color(0xFFF0D08A))
+            Text("Masterpiece",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal,color=DctInk)
             Text("Your personal collection · chosen by you",fontSize=12.sp,color=Muted)
             Spacer(Modifier.height(14.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Total Masterpieces",fontWeight=FontWeight.Bold);Text(films.size.toString(),color=Lilac,fontWeight=FontWeight.Bold)}
             Spacer(Modifier.height(10.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Masterpiece Savings",fontSize=12.sp,color=Muted);Text(compactMoney(saved(films)),fontSize=12.sp,color=Color(0xFF8BDEAD))}
@@ -655,7 +667,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     val counts=(1..12).map{m->films.count{it.date.substring(5,7).toIntOrNull()==m}}
     val max=counts.maxOrNull()?.coerceAtLeast(1)?:1
     LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item{Text("YOUR CINEMA, IN NUMBERS",fontSize=10.sp,color=Lilac,letterSpacing=1.sp);Text("Insights",fontSize=33.sp,fontWeight=FontWeight.ExtraBold)}
+        item{Text("YOUR CINEMA, IN NUMBERS",fontSize=10.sp,color=Lilac,letterSpacing=1.sp);Text("Insights",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal)}
         item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Box{TextButton(onClick={yearMenu=true}){Text(period.year.toString()+" ▾")};DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}){years.forEach{y->DropdownMenuItem(text={Text(y.toString())},onClick={onPeriod(period.withYear(y));allTime=false;yearMenu=false})}}};FilterChip(selected=!allTime,onClick={allTime=false},label={Text("Year")});FilterChip(selected=allTime,onClick={allTime=true},label={Text("All Time")})}}
         item{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Screenings",films.size.toString(),Modifier.weight(1f));MiniStat("Total paid",compactMoney(paid(films)),Modifier.weight(1f))};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Total saved",compactMoney(saved(films)),Modifier.weight(1f));MiniStat("Average ticket",compactMoney(if(films.isEmpty())0.0 else paid(films)/films.size),Modifier.weight(1f))}}}
         if(films.isNotEmpty())item{GlassPanel{Text("TOP GENRE",fontSize=10.sp,color=Muted);Text(genres.firstOrNull()?.first?:"No genre",fontSize=28.sp,fontWeight=FontWeight.Bold,color=Lilac);Text((genres.firstOrNull()?.second?.size?:0).toString()+" of "+films.size+" screenings",fontSize=12.sp,color=Muted)}}
@@ -664,7 +676,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     }
 }
 @Composable private fun MiniStat(label:String,value:String,modifier:Modifier){
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Lilac,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)}
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=DctInk,fontFamily=DctSerif,fontSize=26.sp,lineHeight=29.sp,fontWeight=FontWeight.Normal,maxLines=2)}
 }
 
 internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)

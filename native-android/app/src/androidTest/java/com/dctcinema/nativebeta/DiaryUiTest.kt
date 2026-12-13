@@ -43,7 +43,7 @@ class DiaryUiTest {
         VisualEvidence.capture("diary-yearly")
         rule.onNodeWithText("Monthly diary").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("Movies in December").fetchSemanticsNodes().isNotEmpty()}
-        rule.onNodeWithText("Search your diary").assertIsDisplayed()
+        rule.onNodeWithTag("diary-search").assertIsDisplayed()
     }
     @Test fun diarySearchAcrossMonths(){
         var chosen=""
@@ -52,7 +52,7 @@ class DiaryUiTest {
                 Diary(films,december,december,{}, {},false,{chosen=it.id},{},{})
             }}
         }
-        rule.onNodeWithText("Search your diary").performTextInput("Synthetic November")
+        rule.onNodeWithTag("diary-search").performTextInput("Synthetic November")
         rule.waitUntil(10000){rule.onAllNodesWithText("Search results").fetchSemanticsNodes().isNotEmpty()}
         rule.onAllNodesWithText("Search results").onFirst().assertExists()
         // Scroll the list instead of assuming a particular emulator screen height.

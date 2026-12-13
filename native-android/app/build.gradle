@@ -41,3 +41,14 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'io.coil-kt:coil-compose:2.7.0'
 }
+
+// Generate native resources from immutable upstream font assets; bundle their OFL notices.
+def dctFontDir = layout.buildDirectory.dir("generated/dctFonts")
+android.sourceSets.main.res.srcDir(dctFontDir.map { it.dir("res") })
+android.sourceSets.main.assets.srcDir(dctFontDir.map { it.dir("assets") })
+def prepareDctFonts = tasks.register("prepareDctFonts", Exec) {
+    inputs.file(rootProject.file("tools/prepare_fonts.py"))
+    outputs.dir(dctFontDir)
+    commandLine "python3", rootProject.file("tools/prepare_fonts.py").absolutePath, dctFontDir.get().asFile.absolutePath
+}
+tasks.named("preBuild").configure { dependsOn(prepareDctFonts) }
