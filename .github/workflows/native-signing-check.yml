@@ -151,15 +151,20 @@ jobs:
           test "$OLD_UID" = "$NEW_UID"
           adb logcat -c
           timeout 45 adb shell am start -W -n com.dctcinema/com.dctcinema.nativebeta.MainActivity > verification/upgrade-launch.txt
+          cat verification/upgrade-launch.txt
           grep -F 'Status: ok' verification/upgrade-launch.txt
           sleep 8
-          test -n "$(adb shell pidof com.dctcinema | tr -d '\r')"
-          adb shell dumpsys activity activities > "$PRIVATE/activities.txt"
-          grep -E '(topResumedActivity|mResumedActivity).*com.dctcinema/.?com.dctcinema.nativebeta.MainActivity' "$PRIVATE/activities.txt"
+          # Capture diagnostics before asserting anything, even if the process has crashed.
+          adb shell pidof com.dctcinema > verification/upgrade-pid.txt || true
+          adb shell dumpsys activity activities > verification/upgrade-activities.txt
           adb logcat -d -b crash > verification/upgrade-crashes.txt
+          adb logcat -d -t 1500 > verification/upgrade-logcat.txt
           if grep -F 'Process: com.dctcinema,' verification/upgrade-crashes.txt; then
             echo "::error::Native upgrade crashed"; exit 1
           fi
+          test -s verification/upgrade-pid.txt || { echo "::error::Native process not alive"; exit 1; }
+          # Android can abbreviate the class as .nativebeta.MainActivity.
+          grep -E '(topResumedActivity|mResumedActivity).*com\.dctcinema/(\.nativebeta\.MainActivity|com\.dctcinema\.nativebeta\.MainActivity)' verification/upgrade-activities.txt || { echo "::error::Native activity not resumed"; exit 1; }
           echo "Clean emulator upgrade from v10 to v11: PASS" | tee -a verification/signing-report.txt
           echo "Native activity launch and process survival: PASS" | tee -a verification/signing-report.txt
           echo "Real user data migration and signed-in workflow are not verified by this smoke test." >> verification/signing-report.txt
