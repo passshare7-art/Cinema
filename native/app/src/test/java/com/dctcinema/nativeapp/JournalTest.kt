@@ -62,6 +62,29 @@ class JournalTest {
         assertNotNull(dao.memory(alice,"standalone"))
     }
 
+    @Test fun encryptedGuestRoundTrip() = runBlocking {
+        val key = "fixture-passphrase"
+        val photo = "data:image/jpeg;base64,/9j/2Q=="
+        val file = media.put(photo)
+        val memory = JSONObject().put("id","m1").put("title","A day out")
+            .put("photos",JSONArray().put(JSONObject().put("file",file).put("caption","Test caption")))
+        val j=Journal(GUEST,listOf(Visit(GUEST,1,movie(1).toString()),Visit(GUEST,2,"{}",DELETED)),
+            listOf(Preference(GUEST,"limit","m_2026-12","80"),Preference(GUEST,"theme","appearance","amoled")),
+            listOf(Memory(GUEST,"m1",memory.toString())))
+        val packed=Archive.pack(j,media,key)
+        assertFalse(packed.contains("Test caption"))
+        assertTrue(runCatching { Archive.unpack(packed,alice,media,key) }.isFailure)
+        assertTrue(runCatching { Archive.unpack(packed,GUEST,media,"wrong") }.isFailure)
+        val restored=Archive.unpack(packed,GUEST,media,key)
+        assertEquals(4,Migration.apply(db,restored))
+        assertEquals("Aurora",dao.get(GUEST,1)!!.title)
+        assertEquals(DELETED,dao.get(GUEST,2)!!.state)
+        val pic=JSONObject(dao.memory(GUEST,"m1")!!.payload).getJSONArray("photos").getJSONObject(0)
+        assertEquals("Test caption",pic.getString("caption"))
+        assertEquals(photo,media.export(pic.getString("file")))
+        assertEquals("80",dao.preference(GUEST,"limit","m_2026-12")!!.value)
+    }
+
     @Test fun conflictingImportRollsBack() = runBlocking {
         dao.insert(Visit(GUEST,2,movie(2,"Do not overwrite").toString()))
         val plan=Migration.read(JSONObject().put("app","dct-cinema")

@@ -109,6 +109,18 @@ fun csv(rows: List<Visit>,prefix: String): String {
     var status by remember {mutableStateOf("")}
     var preview by remember {mutableStateOf<Transfer?>(null)}
     var working by remember {mutableStateOf(false)}
+    var passphrase by remember {mutableStateOf("")}
+    val encrypted=rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
+        if(uri!=null) {
+            val pass=passphrase
+            passphrase=""
+            studio.task("Encrypted backup verified") {
+                val output=Archive.pack(j,studio.media(j.owner),pass)
+                requireNotNull(studio.app.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(output)}
+                check(readBounded(studio.app,uri,MAX_TRANSFER).contentEquals(output.toByteArray()))
+            }
+        }
+    }
     val json=rememberLauncherForActivityResult(CreateDocument("application/json")) { uri ->
         if(uri!=null) studio.task("Diary exported") {
             requireNotNull(studio.app.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(diaryExport(j.shown))}
@@ -121,11 +133,11 @@ fun csv(rows: List<Visit>,prefix: String): String {
     }
     val read=rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if(uri!=null) scope.launch {
-            preview=null; working=true;status="Validating file…"
+            val pass=passphrase; passphrase=""; preview=null; working=true;status="Validating file…"
             try {
                 preview=withContext(Dispatchers.IO) {
                     val bytes=readBounded(studio.app,uri,MAX_TRANSFER)
-                    Migration.read(String(bytes,Charsets.UTF_8),j.owner,studio.media(j.owner))
+                    Archive.unpack(String(bytes,Charsets.UTF_8),j.owner,studio.media(j.owner),pass)
                 }
                 status="Review this device’s import"
             } catch (_:Exception) {status="Unsupported, oversized or conflicting backup. No records imported."}
@@ -140,6 +152,10 @@ fun csv(rows: List<Visit>,prefix: String): String {
             Button({json.launch("dct-diary-${LocalDate.now()}.json")}) {Text("Export diary")}
         }
         Panel {
+            Kicker("Encrypted local backup")
+            Note("Includes visits, local memories, photographs, appearance and limits. Excludes account and vault secrets. Use a separate backup passphrase of 12+ characters for export and restore.")
+            Field("Backup passphrase",passphrase,secret=true) {passphrase=it}
+            Button({encrypted.launch("dct-encrypted-${LocalDate.now()}.json")}, enabled=passphrase.length>=12 && !working) {Text("Create encrypted backup")}
             Kicker("Test recovery")
             Note("Use synthetic recovery JSON or a diary file up to 16 MB. The original installation is separate. Keep it installed.")
             OutlinedButton({read.launch(arrayOf("application/json","text/plain"))},enabled=!working) { Text("Preview file") }

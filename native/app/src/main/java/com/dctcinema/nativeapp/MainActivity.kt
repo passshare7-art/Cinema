@@ -39,7 +39,7 @@ val Paper = Color(0xFFF8F5F3)
 val Mist = Color(0xFFBEBCCF)
 val Ink = Color(0xFF0C0B14)
 val Serif = FontFamily(Font(R.font.instrument_serif))
-private val theme = darkColorScheme(primary = Gold, onPrimary = Ink, secondary = Lilac,
+private val cinemaColors = darkColorScheme(primary = Gold, onPrimary = Ink, secondary = Lilac,
     background = Ink, surface = Color(0xFF1B1927), onSurface = Paper, outline = Color(0xFF777188))
 val LocalStudio = staticCompositionLocalOf<Studio> { error("Missing studio") }
 val LocalJournal = staticCompositionLocalOf<Journal> { error("Missing account") }
@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MaterialTheme(colorScheme = theme) { Cinema() } }
+        setContent { MaterialTheme(colorScheme = cinemaColors) { Cinema() } }
     }
 }
 

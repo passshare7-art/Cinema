@@ -23,7 +23,7 @@ data class Visit(
     val state: String = DIRTY, val base: String? = null,
     val remote: String? = null, val revision: Long = 1
 ) {
-    @Ignore val json: JSONObject by lazy { JSONObject(payload) }
+    @delegate:Ignore val json: JSONObject by lazy { JSONObject(payload) }
     val title get() = json.optString("title")
     val date get() = json.optString("date")
     val cinema get() = json.optString("cin")
