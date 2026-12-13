@@ -52,9 +52,9 @@ class Studio(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-    suspend fun save(old: Visit?, next: Visit) {
+    suspend fun save(old: Visit?, next: Visit, allowRepeat: Boolean = false) {
         check(next.owner == accounts.owner.value)
-        dao.commit(old,next)
+        if (old == null) dao.addScreening(next,allowRepeat) else dao.commit(old,next)
         SyncWorker.enqueue(app,next.owner)
     }
     fun change(visit: Visit, block: JSONObject.() -> Unit) = task {

@@ -83,6 +83,39 @@ class JournalTest {
         assertEquals("No screening attached",JSONObject(dao.memory(GUEST,"second")!!.payload).getString("story"))
     }
 
+    @Test fun duplicatesRequireConsentAndDeletedVisitsStayHidden() = runBlocking {
+        val a=Visit(GUEST,1,movie(1).put("bookingId","AB-1122").toString())
+        val b=Visit(GUEST,2,movie(2,"Different OCR").put("bookingId","ab 1122").toString())
+        val c=Visit(GUEST,3,movie(3," AURORA ").put("time","21:10").toString())
+        dao.addScreening(a,false)
+        assertTrue(runCatching {dao.addScreening(b,false)}.exceptionOrNull() is SimilarScreening)
+        assertTrue(runCatching {dao.addScreening(c,false)}.exceptionOrNull() is SimilarScreening)
+        dao.addScreening(c,true)
+        assertEquals(2,dao.list(GUEST).size)
+        dao.commit(a,a.copy(state=DELETED,revision=2))
+        assertTrue(runCatching {dao.commit(a,a.edited {put("title","Outdated draft")})}.isFailure)
+        assertTrue(runCatching {dao.addScreening(a,true)}.isFailure)
+        assertFalse(dao.get(GUEST,1)!!.visible)
+        assertTrue(dao.get(GUEST,3)!!.visible)
+    }
+
+    @Test fun oldLinkedMemoriesRespectExplicitEmptyScrapbookAndHiddenFilms() {
+        val memory=JSONObject().put("id","old").put("mood","Fun").put("highlight","Opening night")
+        val films=JSONArray().put(movie(1).put("memories",JSONArray().put(memory)))
+        val keys=JSONObject().put("mt_movies_v3_guest",films)
+        val doc=JSONObject().put("app","dct-cinema-local-recovery").put("keys",keys)
+        fun read() = Migration.read(doc.toString(),GUEST,media).memories
+        val recovered=JSONObject(read().single().payload)
+        assertEquals("Opening night",recovered.getString("story"))
+        assertEquals("Fun",recovered.getJSONArray("moods").getString(0))
+        assertEquals(1,recovered.getInt("movieId"))
+        keys.put("mt_movies_v3_guest_seed_deleted", JSONObject().put("1",1))
+        assertTrue(read().isEmpty())
+        keys.remove("mt_movies_v3_guest_seed_deleted")
+        keys.put("dct_memories_scrapbook_v2_guest","[]")
+        assertTrue(read().isEmpty())
+    }
+
     @Test fun encryptedGuestRoundTrip() = runBlocking {
         val key = "fixture-passphrase"
         val photo = "data:image/jpeg;base64,/9j/2Q=="
@@ -162,6 +195,15 @@ class MergeTest {
         assertEquals(10000L,edited.original)
         assertTrue(edited.json.getJSONObject("extra").getBoolean("future"))
         assertThrows(IllegalArgumentException::class.java) {reconcile("different",edited,null,1,false)}
+    }
+    @Test fun offlineMatchingUsesVisibleTitlesOnce() {
+        val repeat = visit.copy(id=2)
+        val hidden = visit.copy(id=3,state=DELETED,payload=movie(3,"Aurora Return").toString())
+        val sequel = visit.copy(id=4,payload=movie(4,"Aurora: Part II").toString())
+        val rows = listOf(hidden,sequel,visit,repeat)
+        assertEquals(listOf(1L,4L),localMatches(" AURORA ",rows).map { it.id })
+        assertEquals(sequel,localMatches("Aurora Part II",rows).single())
+        assertTrue(localMatches(" ",rows).isEmpty())
     }
     @Test fun parseTickets() {
         val result=TicketParser.parse("BookMyShow\nMovie: Aurora\nPVR INOX\nIMAX 3D\n02 Dec 2026\n10:45 PM\nSeats: G12, G13\nBooking ID: ABC1234\nTicket Amount ₹1,250.50\nTotal Paid INR 990.25")

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -215,7 +216,13 @@ class MainActivity : ComponentActivity() {
             Button({modal="Scan"},Modifier.fillMaxWidth()) { Text("Scan a ticket or PDF") }
             OutlinedButton({modal="Edit"},Modifier.fillMaxWidth()) { Text("Enter manually") }
         }
-        "Scan","Edit" -> ScreeningForm(current,YearMonth.parse(period),modal=="Scan",close) {
+        "Scan","Edit" -> if (selected != null && current == null) {
+            Sheet(close) {
+                Display("Visit unavailable")
+                Note("This screening may have been removed. Reopen the diary to check its latest version.")
+                Button(close) { Text("Close") }
+            }
+        } else ScreeningForm(current,YearMonth.parse(period),modal=="Scan",close) {
             period=it.take(7); close(); navigate("Home")
         }
         "Details" -> current?.let { Details(it,close) { action -> modal=action } }
@@ -225,7 +232,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable private fun NavigationDock(route: String, navigate: (String)->Unit, modifier: Modifier) {
     val items = listOf("Home" to Icons.Default.Home,"Add" to Icons.Default.Add,
-        "Masterpiece" to Icons.Default.Star,"Insights" to Icons.Default.List)
+        "Masterpiece" to Icons.Default.Star,"Insights" to Icons.AutoMirrored.Filled.List)
     val index = items.indexOfFirst { it.first==route }
     BoxWithConstraints(modifier.navigationBarsPadding().padding(14.dp).widthIn(max=420.dp).fillMaxWidth()
         .shadow(18.dp,CircleShape).clip(CircleShape)

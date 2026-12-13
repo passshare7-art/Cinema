@@ -53,6 +53,8 @@ fun rupees(value: Long) = "₹" + java.text.NumberFormat.getNumberInstance(Local
     .apply { maximumFractionDigits = 2 }.format(BigDecimal.valueOf(value, 2))
 
 fun validateMovie(row: JSONObject) {
+    // Leave headroom for a second (conflicting) copy in a CursorWindow.
+    require(row.toString().toByteArray().size <= 700000)
     require(row.getString("title").isNotBlank())
     LocalDate.parse(row.getString("date"))
     require(row.money("price") >= 0 && Math.addExact(row.money("price"), row.money("disc")) >= 0)
@@ -70,6 +72,20 @@ data class Memory(val owner: String, val id: String, val payload: String)
 @Entity(primaryKeys = ["owner","digest"])
 data class ImportReceipt(val owner: String, val digest: String, val timestamp: Long)
 
+class SimilarScreening : IllegalStateException("Confirm repeat visit")
+
+private fun String.ticketKey() = uppercase().replace(Regex("[\\s-]+"), "")
+
+fun Visit.resembles(other: Visit): Boolean {
+    if (owner != other.owner || !visible || !other.visible) return false
+    val booking = json.stringOrEmpty("bookingId").ticketKey()
+    if (booking.isNotBlank() && booking == other.json.stringOrEmpty("bookingId").ticketKey()) return true
+    if (date != other.date || title.ticketKey() != other.title.ticketKey()) return false
+    val time = json.stringOrEmpty("time")
+    val alternative = other.json.stringOrEmpty("time")
+    return time.isBlank() || alternative.isBlank() || time == alternative
+}
+
 @Dao
 interface Diary {
     @Query("SELECT * FROM Visit WHERE owner=:owner")
@@ -84,6 +100,14 @@ interface Diary {
     suspend fun commit(before: Visit?, after: Visit) {
         check(get(after.owner, after.id) == before) { "Screening changed. Reopen it to review both versions." }
         if (before == null) insert(after) else update(after)
+    }
+    // Check inside the same SQLite transaction as the insert, even if another
+    // save or background download completed while the form was open.
+    @Transaction
+    suspend fun addScreening(item: Visit, allowRepeat: Boolean) {
+        require(item.visible)
+        if (!allowRepeat && list(item.owner).any { it.resembles(item) }) throw SimilarScreening()
+        insert(item)
     }
     @Query("SELECT * FROM Preference WHERE owner=:owner")
     fun settings(owner: String): Flow<List<Preference>>

@@ -8,13 +8,37 @@ import org.junit.Test
 
 class BackendTest {
     private val owner="00000000-0000-4000-8000-000000000003"
-    private val movie="""{"id":42,"user_id":"$owner","data":{"id":42,"title":"Synthetic","future":true},"updated_at":"version-2"}"""
+    private val movie="""{"id":42,"user_id":"$owner","data":{"id":42,"title":"Synthetic","date":"2026-12-11","future":true},"updated_at":"version-2"}"""
     private fun mock(test: (MockWebServer,Supabase)->Unit) {
         MockWebServer().use { server ->
             server.start()
             val rest=Rest(server.url("/").toString().removeSuffix("/"),"publishable-test") {"test-token"}
             test(server,Supabase(owner,rest))
         }
+    }
+    @Test fun testAuthRequestsStayOnMockServer() = mock { server,_ ->
+        val auth = TestProjectAuth(Rest(server.url("/").toString().removeSuffix("/"),"test-only"))
+        val email = "cinema@example.invalid"
+        repeat(5) { server.enqueue(MockResponse().setBody("{}")) }
+        auth.signup("Sample", email, "synthetic")
+        auth.password(" $email ", "synthetic")
+        auth.refresh("fixture-token")
+        auth.email(email, false)
+        auth.email(email, true)
+        for (path in listOf("signup","token?grant_type=password","token?grant_type=refresh_token","recover","resend")) {
+            val req = server.takeRequest()
+            assertEquals("/auth/v1/$path", req.path)
+            assertEquals("POST", req.method)
+            assertNull(req.getHeader("Authorization"))
+            val body = JSONObject(req.body.readUtf8())
+            if (path.endsWith("refresh_token")) {
+                assertEquals("fixture-token",body.getString("refresh_token"))
+            } else assertEquals(email,body.getString("email"))
+            if (path=="resend") assertEquals("signup",body.getString("type"))
+            if (path=="signup") assertEquals("Sample",body.getJSONObject("data").getString("display_name"))
+        }
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertEquals(401,assertThrows(ApiError::class.java) { auth.password(email,"synthetic") }.status)
     }
     @Test fun paginatedAndScoped() = mock { server,api ->
         server.enqueue(MockResponse().setBody("[$movie]"))
@@ -24,6 +48,18 @@ class BackendTest {
         assertEquals("Bearer test-token",first.getHeader("Authorization"))
         assertEquals("eq.$owner",first.requestUrl!!.queryParameter("user_id"))
         assertEquals("gt.42",server.takeRequest().requestUrl!!.queryParameter("id"))
+    }
+    @Test fun rejectWrongOwnerAndInconsistentMovieId() = mock { server,api ->
+        val wrong = JSONObject(movie).put("user_id","different")
+        val swapped = JSONObject(movie).put("id",43)
+        for (bad in listOf(wrong,swapped)) {
+            server.enqueue(MockResponse().setBody("[$bad]"))
+            server.enqueue(MockResponse().setBody("[]"))
+            assertThrows(IllegalArgumentException::class.java) {api.movies()}
+        }
+        server.enqueue(MockResponse().setBody("""[{"user_id":"different","movie_id":42}]"""))
+        server.enqueue(MockResponse().setBody("[]"))
+        assertThrows(IllegalArgumentException::class.java) {api.deleted()}
     }
     @Test fun stalePatchNeverOverwrites() = mock { server,api ->
         server.enqueue(MockResponse().setBody("[]"))

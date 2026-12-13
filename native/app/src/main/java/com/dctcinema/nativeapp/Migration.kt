@@ -73,6 +73,7 @@ object Migration {
             else -> error("Unsupported DCT file")
         }
         val original = digest(owner.toByteArray()) == ORIGINAL
+        val needsLegacy = original && !keys.has("${key}_legacy_migrated")
         val movies = linkedMapOf<Long,Visit>()
         val memories = linkedMapOf<String,Memory>()
         val settings = mutableListOf<Preference>()
@@ -83,7 +84,7 @@ object Migration {
         for (name in keys.keys().asSequence().sorted()) {
             val value = keys.get(name).toString()
             when {
-                name == key || (original && name == "mt_movies_v2") -> {
+                name == key || (needsLegacy && name == "mt_movies_v2") -> {
                     for (row in JSONArray(value).objects()) {
                         validateMovie(row)
                         val id = row.getLong("id")
@@ -98,17 +99,14 @@ object Migration {
                         movies[id] = item
                     }
                 }
-                name == "dct_memories_scrapbook_v2_$owner" || (original && name == "dct_memories_scrapbook_v2") -> {
+                name == "dct_memories_scrapbook_v2_$owner" || (needsLegacy && name == "dct_memories_scrapbook_v2" && !keys.has("dct_memories_scrapbook_v2_$owner")) -> {
                     for (row in JSONArray(value).objects()) {
                         val id = row.getString("id")
                         require(id.isNotBlank())
                         media.storePhotos(row)
                         require(row.toString().toByteArray().size < 700000)
                         val entry = Memory(owner,id,row.toString())
-                        if (memories[id] != null && memories[id] != entry) {
-                            require(original && name.endsWith("_$owner"))
-                            settings += Preference(owner,"legacyMemory",id,memories.getValue(id).payload)
-                        }
+                        require(memories[id] == null || memories[id] == entry) { "Duplicate memory IDs differ" }
                         memories[id] = entry
                     }
                 }
@@ -118,8 +116,9 @@ object Migration {
                     val markers = JSONObject(value)
                     markers.keys().forEach { if (markers.optInt(it) != 0 || markers.optBoolean(it)) hidden.add(it.toLong()) }
                 }
-                name.startsWith(prefix) || (original && name.startsWith("dct_spending_goal_v1_")) -> {
+                name.startsWith(prefix) || (needsLegacy && name.startsWith("dct_spending_goal_v1_")) -> {
                     val period = valueOfGoal(name, prefix)
+                    if (name != prefix+period && keys.has(prefix+period)) continue
                     require(value.toPaise() >= 0)
                     settings += Preference(owner, "limit",period,value)
                 }
@@ -140,6 +139,31 @@ object Migration {
             selected.put(name,value)
         }
         require(selected.length() > 0)
+        // Older diaries stored short memories within each screening. An explicit
+        // scrapbook, even an empty one, is authoritative and can reflect deletions.
+        if (doc.getString("app") == "dct-cinema-local-recovery" &&
+            !keys.has("dct_memories_scrapbook_v2_$owner") &&
+            !(needsLegacy && keys.has("dct_memories_scrapbook_v2"))) {
+            for (film in movies.values) {
+                if (film.id in hidden || film.legacy) continue
+                for (record in film.json.optJSONArray("memories")?.objects().orEmpty()) {
+                    val id = record.stringOrEmpty("id")
+                    if (id.isBlank()) continue
+                    val copy = JSONObject(record.toString()).put("id",id).put("movieId",film.id)
+                        .put("date",film.date).put("location",film.cinema)
+                        .put("title",record.stringOrEmpty("title").ifBlank { film.title })
+                        .put("story",record.stringOrEmpty("story").ifBlank { record.stringOrEmpty("highlight") })
+                    if (!copy.has("moods")) {
+                        val mood = copy.stringOrEmpty("mood")
+                        copy.put("moods",if (mood.isBlank()) JSONArray() else JSONArray().put(mood))
+                    }
+                    media.storePhotos(copy)
+                    val entry = Memory(owner,id,copy.toString())
+                    require(memories[id] == null || memories[id] == entry) { "Review relinked memory" }
+                    memories[id] = entry
+                }
+            }
+        }
         return Transfer(owner,movies.values.toList(),memories.values.toList(),settings,hidden,
             digest(canonical(selected).toByteArray()))
     }

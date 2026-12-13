@@ -90,6 +90,27 @@ private class DeviceSession(context: Context) {
     fun clear() { check(prefs.edit().clear().commit()) }
 }
 
+internal class TestProjectAuth(private val client: Rest) {
+    fun password(email: String, password: String): JSONObject {
+        val body = JSONObject().put("email",email.trim()).put("password",password)
+        return JSONObject(client.call("auth/v1/token","POST",body,mapOf("grant_type" to "password")))
+    }
+    fun signup(name: String, email: String, password: String): JSONObject {
+        val body = JSONObject().put("email",email.trim()).put("password",password)
+            .put("data",JSONObject().put("display_name",name))
+        return JSONObject(client.call("auth/v1/signup","POST",body))
+    }
+    fun email(email: String, resend: Boolean) {
+        val body = JSONObject().put("email",email.trim())
+        if (resend) body.put("type","signup")
+        client.call(if (resend) "auth/v1/resend" else "auth/v1/recover","POST",body)
+    }
+    fun refresh(token: String): JSONObject {
+        val body = JSONObject().put("refresh_token",token)
+        return JSONObject(client.call("auth/v1/token","POST",body,mapOf("grant_type" to "refresh_token")))
+    }
+}
+
 class Accounts(private val context: Context) {
     val configured = BuildConfig.TEST_PROJECT.isNotBlank() && BuildConfig.TEST_KEY.isNotBlank()
     private val root = "https://${BuildConfig.TEST_PROJECT}.supabase.co"
@@ -98,9 +119,9 @@ class Accounts(private val context: Context) {
     val owner = current.asStateFlow()
     private var access: String? = null
     private var expiry = 0L
-    private fun publicApi(): Rest {
+    private fun publicApi(): TestProjectAuth {
         check(configured) { "This build uses local test data" }
-        return Rest(root, BuildConfig.TEST_KEY)
+        return TestProjectAuth(Rest(root, BuildConfig.TEST_KEY))
     }
     private fun accept(result: JSONObject, expected: String? = null) {
         val account = UUID.fromString(result.getJSONObject("user").getString("id")).toString()
@@ -111,29 +132,23 @@ class Accounts(private val context: Context) {
         current.value = account
     }
     @Synchronized fun signIn(email: String, password: String) {
-        val body = JSONObject().put("email",email.trim()).put("password",password)
-        accept(JSONObject(publicApi().call("auth/v1/token","POST",body,mapOf("grant_type" to "password"))))
+        accept(publicApi().password(email,password))
         SyncWorker.enqueue(context,current.value)
     }
     @Synchronized fun register(name: String, email: String, password: String) {
-        val body = JSONObject().put("email",email.trim()).put("password",password)
-            .put("data",JSONObject().put("display_name",name))
-        val result = JSONObject(publicApi().call("auth/v1/signup","POST",body))
+        val result = publicApi().signup(name,email,password)
         if (result.has("access_token")) {
             accept(result)
             SyncWorker.enqueue(context,current.value)
         }
     }
     fun email(email: String, resend: Boolean) {
-        val body = JSONObject().put("email",email.trim())
-        if (resend) body.put("type","signup")
-        publicApi().call(if (resend) "auth/v1/resend" else "auth/v1/recover","POST",body)
+        publicApi().email(email,resend)
     }
     @Synchronized private fun token(expected: String): String {
         check(expected != GUEST && expected == current.value)
         if (access == null || expiry <= System.currentTimeMillis()) {
-            val body = JSONObject().put("refresh_token",local.read(expected))
-            accept(JSONObject(publicApi().call("auth/v1/token","POST",body,mapOf("grant_type" to "refresh_token"))),expected)
+            accept(publicApi().refresh(local.read(expected)),expected)
         }
         return requireNotNull(access)
     }
@@ -178,10 +193,19 @@ class Supabase(private val owner: String, private val client: Rest) : MovieApi {
     }
     private fun decode(row: JSONObject): CloudMovie {
         val id = row.getLong("id")
-        return CloudMovie(id, row.getJSONObject("data").put("id",id).toString(),row.getString("updated_at"))
+        require(row.getString("user_id") == owner)
+        val data = row.getJSONObject("data")
+        require(!data.has("id") || data.getLong("id") == id)
+        require(!data.has("user_id") || data.getString("user_id") == owner)
+        data.put("id",id)
+        validateMovie(data)
+        return CloudMovie(id, data.toString(),row.getString("updated_at"))
     }
-    override fun movies() = rows("movies","id,data,updated_at","id").map(::decode)
-    override fun deleted() = rows("movie_deletions","movie_id","movie_id").map { it.getLong("movie_id") }.toSet()
+    override fun movies() = rows("movies","id,user_id,data,updated_at","id").map(::decode)
+    override fun deleted() = rows("movie_deletions","movie_id,user_id","movie_id").map {
+        require(it.getString("user_id") == owner)
+        it.getLong("movie_id")
+    }.toSet()
     override fun change(item: Visit): CloudMovie? {
         require(item.owner == owner && item.state == DIRTY)
         val body = JSONObject().put("data",item.json).put("updated_at", Instant.now().toString())

@@ -25,6 +25,21 @@ data class Ticket(val title: String = "", val cinema: String = "", val date: Str
     val time: String = "", val seats: String = "", val bookingId: String = "",
     val platform: String = "", val format: String = "", val original: String = "", val paid: String = "")
 
+// Only suggest posters and genres. A match must never reuse the old visit ID,
+// booking reference, seats, price or review.
+fun localMatches(query: String, visits: List<Visit>): List<Visit> {
+    fun key(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+    val needle = key(query)
+    if (needle.length !in 2..100) return emptyList()
+    return visits.asSequence().filter { it.visible }.map { it to key(it.title) }
+        .filter { needle in it.second }
+        .sortedBy { (_,title) -> when {
+            title == needle -> 0
+            title.startsWith(needle) -> 1
+            else -> 2
+        } }.distinctBy { it.second to it.first.poster }.take(4).map { it.first }.toList()
+}
+
 object TicketParser {
     private val months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ")
     fun parse(text: String): Ticket {

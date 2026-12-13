@@ -1,6 +1,7 @@
 package com.dctcinema.nativeapp
 
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Rule
 import org.junit.Test
@@ -17,9 +18,19 @@ class ComposeTest {
         mainClock.advanceTimeBy(2500)
         onNodeWithText("Screenings").assertExists()
         onNodeWithContentDescription("Add").performClick()
-        onNodeWithText("Enter manually").performClick()
-        onNodeWithText("Movie title").assertExists()
-        onNodeWithText("Save screening").assertExists()
+        onNodeWithText("Enter manually").performSemanticsAction(SemanticsActions.OnClick)
+        mainClock.advanceTimeBy(1200)
+        try {
+            onNodeWithTag("Movie title").performTextInput("Synthetic film")
+            onNodeWithTag("Movie title").assertTextContains("Synthetic film")
+            onNodeWithTag("Original price ₹").performTextInput("300")
+            onNodeWithTag("Paid ₹").performTextInput("250")
+            onNodeWithText("Save screening").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+            waitUntil(10_000) {onAllNodesWithText("Synthetic film").fetchSemanticsNodes().isNotEmpty() &&
+                onAllNodesWithTag("Movie title").fetchSemanticsNodes().isEmpty()}
+        } catch (failure: Throwable) {
+            throw AssertionError(onAllNodes(isRoot(),useUnmergedTree=true).printToString(),failure)
+        }
         Unit
     }
 

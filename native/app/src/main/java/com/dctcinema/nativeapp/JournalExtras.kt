@@ -146,6 +146,7 @@ import java.util.Locale
 
 @Composable fun ReviewForm(visit: Visit, close: ()->Unit) {
     val s=LocalStudio.current
+    val startedAt = rememberSaveable { visit.revision }
     val r=visit.json.optJSONObject("review") ?: JSONObject()
     val groups=mapOf("story" to "Story","visualEffects" to "Visual effects","sound" to "Sound & score",
         "cinematography" to "Cinematography","overall" to "Overall experience")
@@ -162,11 +163,12 @@ import java.util.Locale
         Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(spoilers,{spoilers=it}); Text("Contains spoilers") }
         Note("Would you watch it again?")
         Choices(listOf("yes","maybe","no"),rewatch) {rewatch=it}
+        if(startedAt!=visit.revision) Note("This screening changed. Reopen it to review the latest copy.",Gold)
         Button({
             val next=JSONObject(r.toString()).put("text",text).put("highlight",highlight)
                 .put("spoilers",spoilers).put("rewatch",rewatch).put("updatedAt",Instant.now().toString())
             values.forEach { (k,v)->next.put(k,v) }
             s.task("Review saved",close) {s.save(visit,visit.edited {put("review",next)})}
-        },enabled=values.getValue("overall")>0 && visit.state!=CONFLICT) {Text("Save review")}
+        },enabled=values.getValue("overall")>0 && visit.state!=CONFLICT && visit.revision==startedAt) {Text("Save review")}
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.text.input.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -20,7 +21,7 @@ import java.time.YearMonth
 
 @Composable fun Field(label: String, text: String, number: Boolean = false, secret: Boolean = false,
                       lines: Int = 1, edit: (String)->Unit) {
-    OutlinedTextField(text,edit,Modifier.fillMaxWidth(),label={ Text(label) },singleLine=lines==1,minLines=lines,
+    OutlinedTextField(text,edit,Modifier.fillMaxWidth().testTag(label),label={ Text(label) },singleLine=lines==1,minLines=lines,
         visualTransformation=if(secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions=KeyboardOptions(keyboardType=when { secret-> KeyboardType.Password; number-> KeyboardType.Decimal; else -> KeyboardType.Text }))
 }
@@ -36,6 +37,8 @@ import java.time.YearMonth
     val s = LocalStudio.current
     val j = LocalJournal.current
     val row = old?.json ?: JSONObject()
+    val startedAt = rememberSaveable { old?.revision ?: -1L }
+    val stale = startedAt != (old?.revision ?: -1L) || old?.state == CONFLICT
     val scope = rememberCoroutineScope()
     var title by rememberSaveable { mutableStateOf(old?.title.orEmpty()) }
     var cinema by rememberSaveable { mutableStateOf(old?.cinema.orEmpty()) }
@@ -88,7 +91,7 @@ import java.time.YearMonth
     val types = arrayOf("image/*","application/pdf")
     var launched by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(scan) { if(scan && !launched) {launched=true; ticket.launch(types)} }
-    LaunchedEffect(title) {
+    LaunchedEffect(title,chosen) {
         matches=emptyList()
         if(j.owner!=GUEST && title!=chosen && title.trim().length in 2..100) {
             delay(400)
@@ -97,7 +100,7 @@ import java.time.YearMonth
         }
     }
     fun submit(force: Boolean) {
-        if (busy) return
+        if (busy || stale) return
         try {
             LocalDate.parse(date)
             if (time.isNotBlank()) LocalTime.parse(time)
@@ -105,11 +108,6 @@ import java.time.YearMonth
             val cost = original.toPaise()
             val amount = paid.toPaise()
             require(cost>=0 && amount>=0)
-            if (!force && old==null && j.visits.any { it.visible && it.date==date && it.title.equals(title.trim(),true) &&
-                    (it.json.stringOrEmpty("time")==time || (reference.isNotBlank() && it.json.stringOrEmpty("bookingId")==reference)) }) {
-                duplicate=true
-                return
-            }
             val base=old ?: Visit(j.owner,System.currentTimeMillis(),"{}")
             val next=base.edited {
                 put("title",title.trim()); put("cin",cinema.trim()); put("date",date)
@@ -121,7 +119,8 @@ import java.time.YearMonth
             }
             busy=true
             scope.launch {
-                try { withContext(Dispatchers.IO) {s.save(old,next)}; saved(date) }
+                try { withContext(Dispatchers.IO) {s.save(old,next,force)}; saved(date) }
+                catch (_: SimilarScreening) { duplicate=true }
                 catch (_: Exception) { status="A newer revision exists or storage failed. Your original record was kept." }
                 finally { busy=false }
             }
@@ -138,7 +137,21 @@ import java.time.YearMonth
         }
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Field("Movie title",title) {title=it}
-        if (j.owner==GUEST) Note("Movie search needs a test account. Manual entry and OCR are available offline.")
+        val local = remember(title,chosen,j.shown) {
+            if (title == chosen) emptyList() else localMatches(title,j.shown)
+        }
+        if (j.owner==GUEST) Note("Matching your diary offline. Connect a test account to search TMDB.")
+        if (local.isNotEmpty()) Kicker("From your diary")
+        for (film in local) Row(Modifier.fillMaxWidth().clickable {
+            title=film.title
+            chosen=film.title
+            image=film.poster
+            genre=film.genre
+            matches=emptyList()
+        },horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Artwork(film.poster,film.title,Modifier.size(42.dp,62.dp))
+            Column { Text(film.title); Note("Use poster and genre") }
+        }
         for (film in matches) Row(Modifier.fillMaxWidth().clickable {
             title=film.optString("title"); chosen=title; image=film.stringOrEmpty("poster_path").let { if(it.isBlank()) "" else "https://image.tmdb.org/t/p/w342$it" }
             val ids=film.optJSONArray("genre_ids") ?: JSONArray()
@@ -169,7 +182,8 @@ import java.time.YearMonth
             Switch(pinned,{pinned=it}); Text("  Masterpiece")
         }
         if(status.isNotEmpty()) Note(status,Gold)
-        Button({submit(false)},Modifier.fillMaxWidth(),enabled=!busy) {Text("Save screening")}
+        if(stale) Note("This visit changed. Reopen the latest version before saving.",Gold)
+        Button({submit(false)},Modifier.fillMaxWidth(),enabled=!busy && !stale) {Text("Save screening")}
     }
     if(duplicate) AlertDialog(onDismissRequest={duplicate=false},title={Text("Another visit?")},
         text={Text("A similar screening already exists. Save this as a separate visit?")},
