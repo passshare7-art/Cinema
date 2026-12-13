@@ -14,6 +14,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.platform.testTag
@@ -27,6 +28,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -637,7 +639,17 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha=.18f)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Masterpiece Savings",fontSize=12.sp,color=DctInk);Text(compactMoney(saved(films))+" Saved",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=DctSuccess)}
         }}
-        item(span={GridItemSpan(maxLineSpan)}){LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)){items(listOf("All")+genres.map{it.first}+listOf("Highest Rated")){g->FilterChip(selected=filter==g,onClick={filter=g},label={Text(g,fontSize=11.sp)})}}}
+        item(span={GridItemSpan(maxLineSpan)}){LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=2.dp)){
+            items(listOf("All")+genres.map{it.first}+listOf("Highest Rated")){g->
+                val active=filter==g
+                val shape=RoundedCornerShape(99.dp)
+                val label=when(g){"All"->"All ("+films.size+")";"Highest Rated"->g;else->g+" ("+(genres.firstOrNull{it.first==g}?.second?:0)+")"}
+                Row(Modifier.clip(shape).background(if(active)Color.White.copy(alpha=.16f) else Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=if(active).20f else .08f),shape).clickable(role=Role.Button){filter=g}.semantics{selected=active}.padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    Text(if(g=="All")"✦" else if(g=="Highest Rated")"★" else "▣",fontSize=14.sp,color=if(active)DctInk else Muted)
+                    Text(label,fontSize=12.sp,lineHeight=16.sp,color=if(active)DctInk else Muted)
+                }
+            }
+        }}
         if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your Masterpiece shelf is empty",fontWeight=FontWeight.Bold);Text("Only films you choose belong here.",color=Muted,fontSize=12.sp)}}
         items(shown,key={it.id}){f->Column(Modifier.fillMaxWidth().clickable{onDetails(f)}){
             Poster(f,Modifier.fillMaxWidth().aspectRatio(2f/3f));Spacer(Modifier.height(5.dp))
@@ -645,7 +657,14 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
             if(f.genre.isNotBlank())Text(f.genre,color=Lilac,fontSize=10.sp,maxLines=1)
             Text(readableDate(f.date),fontSize=9.sp,color=Muted);Rating(f)
         }}
-        item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your personal hall of fame",fontWeight=FontWeight.Bold);Text("Only films you choose belong in this collection.",fontSize=12.sp,color=Muted);TextButton(onClick=onBrowse){Text("Browse All Screenings")}}}
+        item(span={GridItemSpan(maxLineSpan)}){GlassPanel{
+            Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha=.08f)),contentAlignment=Alignment.Center){Text("＋",fontSize=24.sp,color=Lilac)}
+                Text("Your personal hall of fame",fontWeight=FontWeight.Bold,fontSize=16.sp)
+                Text("Only films you choose belong in this collection. Your rating stays personal.",fontSize=12.sp,color=Muted,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                TextButton(onClick=onBrowse){Text("Browse All Screenings",fontSize=12.sp)}
+            }
+        }}
     }
 }
 @Composable private fun MovieDetails(f:Screening,onClose:()->Unit,onEdit:()->Unit,onDelete:()->Unit,onReview:()->Unit){
