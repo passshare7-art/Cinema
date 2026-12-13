@@ -65,10 +65,10 @@ private fun JSONObject.string(key: String) = if (isNull(key)) "" else optString(
 private fun JSONObject.amount(key: String): Double? = if (isNull(key) || string(key).isBlank()) null else optDouble(key).takeIf { it.isFinite() && it >= 0 }
 private fun rupees(n: Double) = NumberFormat.getCurrencyInstance(Locale("en", "IN")).format(n)
 
-private object Backend {
+internal object Backend {
     private const val BASE = "https://gjkofwebsbfvlmsrtelm.supabase.co"
     private const val PUBLIC_KEY = "sb_publishable_WC5gGcKzmd-c2ZN_joRzuw_femTTnrd"
-    private suspend fun call(path: String, token: String? = null, body: JSONObject? = null, method:String=if(body==null) "GET" else "POST", prefer:String?=null): String = withContext(Dispatchers.IO) {
+    internal suspend fun call(path: String, token: String? = null, body: JSONObject? = null, method:String=if(body==null) "GET" else "POST", prefer:String?=null): String = withContext(Dispatchers.IO) {
         val conn = URL(BASE + path).openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = false
@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
             if(loaded) when(tab){
                 "Home" -> Diary(films,period,now,{period=it},{refresh(current)},busy,{details=it},{addMenu=true},{tab="Gift Cards"})
                 "Masterpiece" -> Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
-                "Gift Cards" -> PendingVault()
+                "Gift Cards" -> key(current.id){NativeVault(current)}
                 else -> Insights(films,period,{period=it})
             }
         }
@@ -478,9 +478,6 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         }
     },confirmButton={TextButton(onClick=onClose){Text("Close")}})
 }
-@Composable private fun PendingVault(){
-    GlassPanel{Text("Gift card vault",fontSize=24.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(10.dp));Text("Native vault integration is pending encryption and biometric compatibility testing. No gift card data is accessed or modified by this beta.",color=Muted,fontSize=13.sp)}
-}
 @Composable private fun Insights(all:List<Screening>,period:YearMonth,onPeriod:(YearMonth)->Unit){
     var allTime by remember{mutableStateOf(false)}
     var yearMenu by remember{mutableStateOf(false)}
@@ -503,8 +500,8 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Glass).padding(13.dp)){Text(label,color=Muted,fontSize=11.sp);Text(value,color=Lilac,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)}
 }
 
-private data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
-private data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
+internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
+internal data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
 private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
 private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
 @Composable private fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,scanOnOpen:Boolean,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
