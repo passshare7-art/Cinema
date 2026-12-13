@@ -126,6 +126,17 @@ jobs:
               sys.exit("::error::Instrumentation reported failures")
           print("Verified passing Android tests:", match.group(1))
           PY
+      - name: Collect synthetic-screen visual evidence
+        if: always()
+        run: |
+          mkdir -p native-visual-evidence
+          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly masterpiece-grid; do
+            if adb exec-out run-as com.dctcinema.nativebeta cat "files/visual-evidence/$name.png" > "native-visual-evidence/$name.png" 2>/dev/null; then
+              if ! test -s "native-visual-evidence/$name.png"; then rm -f "native-visual-evidence/$name.png"; fi
+            else
+              rm -f "native-visual-evidence/$name.png"
+            fi
+          done
       - name: Collect emulator diagnostics
         if: always()
         run: |
@@ -142,4 +153,5 @@ jobs:
             emulator-logcat.txt
             instrumentation-registration.txt
             native-test-results/
+            native-visual-evidence/
           retention-days: 14

@@ -19,9 +19,13 @@ class AuthSmokeTest {
         rule.waitUntil(15000){rule.onAllNodesWithText("Welcome back").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("Email").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Password").performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("auth-sign-in")
         clickVisible("New here? Create an account")
         rule.onNodeWithText("Create your account").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Your name").performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("auth-sign-up")
         clickVisible("Back to sign in")
         rule.onNodeWithText("Welcome back").performScrollTo().assertIsDisplayed()
         clickVisible("Forgot password?")

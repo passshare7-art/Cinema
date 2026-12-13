@@ -34,9 +34,13 @@ class DiaryUiTest {
         }
         rule.onNodeWithText("Monthly diary").assertIsDisplayed()
         rule.onNodeWithText("Movies in December").assertExists()
+        rule.waitForIdle()
+        VisualEvidence.capture("diary-monthly")
         rule.onNodeWithText("Full year overview").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("Full year breakdown").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("2026 · January – December").assertExists()
+        rule.waitForIdle()
+        VisualEvidence.capture("diary-yearly")
         rule.onNodeWithText("Monthly diary").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("Movies in December").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("Search your diary").assertIsDisplayed()
@@ -64,7 +68,10 @@ class DiaryUiTest {
             }}
         }
         rule.onNodeWithText("Total Masterpieces").assertExists()
-        rule.onNodeWithText("Synthetic December Film").performScrollTo().performClick()
+        rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("masterpiece-grid")
+        rule.onNodeWithText("Synthetic December Film").performClick()
         rule.runOnIdle{assertEquals("101",chosen)}
         rule.onNodeWithText("Synthetic November Film").assertDoesNotExist()
     }
