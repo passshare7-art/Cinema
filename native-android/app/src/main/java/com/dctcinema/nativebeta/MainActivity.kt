@@ -362,12 +362,13 @@ class MainActivity : FragmentActivity() {
     ){padding->
         Column(Modifier.fillMaxSize().padding(padding)){
             Surface(color=Color.Transparent,contentColor=DctInk){
-                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=if(amoled).20f else .46f),Color.Transparent)))){
-                    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
+                Column(Modifier.fillMaxWidth()){
+                    Row(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=12.dp),verticalAlignment=Alignment.CenterVertically){
                         Box(Modifier.weight(1f)){
-                            Row(Modifier.clickable(onClick={menu=true},role=Role.Button).padding(vertical=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                CinemaEmblem(Modifier.size(40.dp))
-                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.Normal,letterSpacing=1.8.sp,color=Muted,fontSize=10.sp,lineHeight=14.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=if(tab=="Home")18.sp else 24.sp,lineHeight=if(tab=="Home")20.sp else 28.sp,color=Color.White,maxLines=if(tab=="Home")2 else 1,overflow=TextOverflow.Ellipsis)}
+                            Row(Modifier.clickable(onClick={menu=true},role=Role.Button).semantics{contentDescription="Open Cinema Hub"},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                                val headerPhoto=profilePhoto.takeIf{profileOwner==current.id}
+                                if(headerPhoto==null)CinemaEmblem(Modifier.size(40.dp)) else Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(12.dp))){NativePosterImage(headerPhoto,"",Modifier.fillMaxSize())}
+                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.Normal,letterSpacing=2.2.sp,color=Muted,fontSize=11.sp,lineHeight=16.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=if(tab=="Home")22.sp else 24.sp,lineHeight=if(tab=="Home")24.sp else 28.sp,color=DctInk,maxLines=if(tab=="Home")2 else 1,overflow=TextOverflow.Ellipsis)}
                             }
                             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
                                 DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
@@ -375,13 +376,12 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                         if(tab=="Home"){
-                            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(20.dp)).clickable(onClick={monthPicker=true},role=Role.Button).padding(horizontal=9.dp,vertical=9.dp)){Text(period.format(DateTimeFormatter.ofPattern("MMM yy",Locale.ENGLISH))+" ▾",fontSize=11.sp,color=Color.White)}
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(10.dp))
                             Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.06f)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(20.dp)).clickable(onClick={tab="Gift Cards"},role=Role.Button).semantics{contentDescription="Gift card vault"},contentAlignment=Alignment.Center){CinemaTabIcon("Gift Cards",DctInk,Modifier.size(20.dp))}
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(10.dp))
                         }
                         Box{
-                            Box(Modifier.size(38.dp).clickable(onClick={settingsOpen=true},role=Role.Button),contentAlignment=Alignment.Center){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(34.dp))}
+                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(dctGlass(amoled)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(20.dp)).clickable(onClick={settingsOpen=true},role=Role.Button).semantics{contentDescription="Settings"},contentAlignment=Alignment.Center){CinemaSettingsIcon(DctInk,Modifier.size(20.dp))}
                             DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                                 DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
                                 DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
@@ -389,7 +389,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
-                    Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.025f),Color.Transparent))))
+                    Spacer(Modifier.height(20.dp))
                 }
             }
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -830,8 +830,8 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 
 @Composable private fun CinemaEmblem(modifier:Modifier){
     // Native drawing of the website's 64-unit filmstrip mark and gradient outline.
-    val gradient=Brush.linearGradient(listOf(Color(0xFFA78BFA),Color(0xFF60A5FA),Color(0xFFF472B6)))
-    Box(modifier,contentAlignment=Alignment.Center){
+    val gradient=Brush.linearGradient(0f to Color(0xFFA78BFA),.55f to Color(0xFF60A5FA),1f to Color(0xFFF472B6))
+    BoxWithConstraints(modifier,contentAlignment=Alignment.Center){
         Canvas(Modifier.fillMaxSize()){
             val u=size.width/64f
             val v=size.height/64f
@@ -844,7 +844,25 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                 drawRoundRect(Color.White.copy(alpha=.22f),topLeft=androidx.compose.ui.geometry.Offset(x*u,y*v),size=androidx.compose.ui.geometry.Size(5*u,7*v),cornerRadius=androidx.compose.ui.geometry.CornerRadius(1.5f*u,1.5f*v))
             }
         }
-        Text("DT",style=androidx.compose.ui.text.TextStyle(brush=gradient,fontSize=14.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-.5).sp))
+        Text("DT",style=androidx.compose.ui.text.TextStyle(brush=gradient,fontFamily=DctInter,fontSize=(maxWidth.value*24f/64f).sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-maxWidth.value/64f).sp))
+    }
+}
+@Composable private fun CinemaSettingsIcon(color:Color,modifier:Modifier){
+    Canvas(modifier){
+        val r=size.minDimension/2f
+        val cx=size.width/2f;val cy=size.height/2f
+        val path=androidx.compose.ui.graphics.Path()
+        // Eight teeth and an open center, drawn at native vector resolution.
+        for(i in 0 until 32){
+            val angle=(i*2.0*Math.PI/32.0)-Math.PI/2
+            val radius=r*(if(i%4==1||i%4==2).91f else .68f)
+            val x=cx+kotlin.math.cos(angle).toFloat()*radius
+            val y=cy+kotlin.math.sin(angle).toFloat()*radius
+            if(i==0)path.moveTo(x,y)else path.lineTo(x,y)
+        }
+        path.close()
+        drawPath(path,color,style=Stroke(1.45.dp.toPx(),join=androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawCircle(color,r*.30f,style=Stroke(1.45.dp.toPx()))
     }
 }
 @Composable internal fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
