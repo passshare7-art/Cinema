@@ -3,16 +3,18 @@ plugins {
     id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+def productionCandidate = providers.gradleProperty('nativeProductionCandidate').orElse('false').get() == 'true'
 android {
     namespace 'com.dctcinema.nativebeta'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.dctcinema.nativebeta'
+        applicationId productionCandidate ? 'com.dctcinema' : 'com.dctcinema.nativebeta'
+        manifestPlaceholders = [appLabel: productionCandidate ? 'DCT Cinema' : 'DCT Cinema Beta']
         minSdk 26
         targetSdk 35
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 2
-        versionName '0.2-beta'
+        versionCode productionCandidate ? 11 : 2
+        versionName productionCandidate ? '2.0' : '0.2-beta'
     }
     buildFeatures { compose true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
