@@ -215,7 +215,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val prefs=remember{getSharedPreferences("dct_appearance",MODE_PRIVATE)}
             var amoled by remember{mutableStateOf(prefs.getBoolean("amoled",false))}
-            MaterialTheme(colorScheme=darkColorScheme(primary=Lilac,onPrimary=Night,background=if(amoled)Color.Black else Night,surface=if(amoled)Color(0xFF121214)else Glass,onSurface=DctInk,onBackground=DctInk,secondary=Color(0xFF8BDECD)),typography=DctTypography){
+            MaterialTheme(colorScheme=dctColorScheme(amoled),typography=DctTypography){
                 CinemaApp(amoled,reminderDestination,{reminderDestination=null}){value->amoled=value;prefs.edit().putBoolean("amoled",value).apply()}
             }
         }
@@ -822,7 +822,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
         Text("DT",style=androidx.compose.ui.text.TextStyle(brush=gradient,fontSize=14.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-.5).sp))
     }
 }
-@Composable private fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
+@Composable internal fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
     // The current website has four slots; Gift Cards remains accessible from Home's wallet.
     val tabs=listOf("Home","Add","Masterpiece","Insights")
     val selected=tabs.indexOf(tab)
@@ -875,7 +875,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun AddScreeningSheet(enabled:Boolean,close:()->Unit,scan:()->Unit,manual:()->Unit){
+@Composable internal fun AddScreeningSheet(enabled:Boolean,close:()->Unit,scan:()->Unit,manual:()->Unit){
     ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=MaterialTheme.colorScheme.background,contentColor=DctInk,shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp)){
         Column(Modifier.fillMaxWidth().padding(start=20.dp,end=20.dp,bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){

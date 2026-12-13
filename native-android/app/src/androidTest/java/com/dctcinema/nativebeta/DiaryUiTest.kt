@@ -26,7 +26,7 @@ class DiaryUiTest {
     @Test fun independentAnnualPageAndMonthSelection(){
         rule.setContent{
             var period by remember{mutableStateOf(december)}
-            MaterialTheme(colorScheme=darkColorScheme()){
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){
                 Box(Modifier.fillMaxSize()){
                     Diary(films,period,december,{period=it},{},false,{},{},{})
                 }
@@ -35,12 +35,12 @@ class DiaryUiTest {
         rule.onNodeWithText("Monthly diary").assertIsDisplayed()
         rule.onNodeWithText("Movies in December").assertExists()
         rule.waitForIdle()
-        VisualEvidence.capture("diary-monthly")
+        VisualEvidence.capture("diary-monthly",rule.onRoot().captureToImage())
         rule.onNodeWithText("Full year overview").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("Full year breakdown").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithText("2026 · January – December").assertExists()
         rule.waitForIdle()
-        VisualEvidence.capture("diary-yearly")
+        VisualEvidence.capture("diary-yearly",rule.onRoot().captureToImage())
         rule.onNodeWithText("Monthly diary").performClick()
         rule.waitUntil(10000){rule.onAllNodesWithText("Movies in December").fetchSemanticsNodes().isNotEmpty()}
         rule.onNodeWithTag("diary-search").assertIsDisplayed()
@@ -48,7 +48,7 @@ class DiaryUiTest {
     @Test fun diarySearchAcrossMonths(){
         var chosen=""
         rule.setContent{
-            MaterialTheme(colorScheme=darkColorScheme()){Box(Modifier.fillMaxSize()){
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Box(Modifier.fillMaxSize()){
                 Diary(films,december,december,{}, {},false,{chosen=it.id},{},{})
             }}
         }
@@ -63,14 +63,14 @@ class DiaryUiTest {
     @Test fun masterpieceGridOpensCorrectScreening(){
         var chosen=""
         rule.setContent{
-            MaterialTheme(colorScheme=darkColorScheme()){Box(Modifier.fillMaxSize()){
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Box(Modifier.fillMaxSize()){
                 Masterpieces(films.filter{it.masterpiece},{chosen=it.id},{})
             }}
         }
         rule.onNodeWithText("Total Masterpieces").assertExists()
         rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed()
         rule.waitForIdle()
-        VisualEvidence.capture("masterpiece-grid")
+        VisualEvidence.capture("masterpiece-grid",rule.onRoot().captureToImage())
         rule.onNodeWithText("Synthetic December Film").performClick()
         rule.runOnIdle{assertEquals("101",chosen)}
         rule.onNodeWithText("Synthetic November Film").assertDoesNotExist()

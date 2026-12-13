@@ -1,5 +1,7 @@
 package com.dctcinema.nativebeta
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -22,3 +24,9 @@ internal val DctTypography = Typography().let { t ->
         bodyLarge=t.bodyLarge.dct(),bodyMedium=t.bodyMedium.dct(),bodySmall=t.bodySmall.dct(),
         labelLarge=t.labelLarge.dct(),labelMedium=t.labelMedium.dct(),labelSmall=t.labelSmall.dct())
 }
+
+internal fun dctColorScheme(amoled:Boolean)=darkColorScheme(
+    primary=Color(0xFFB39AF0),onPrimary=Color(0xFF0E0B16),
+    background=if(amoled)Color.Black else Color(0xFF0E0B16),
+    surface=if(amoled)Color(0xFF121214)else Color(0xFF1C1A24),
+    onSurface=Color(0xFFF5F4F7),onBackground=Color(0xFFF5F4F7),secondary=Color(0xFF8BDECD))
