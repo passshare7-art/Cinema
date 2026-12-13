@@ -36,6 +36,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,7 +60,7 @@ private val Glass = Color(0xFF191A29)
 private val Lilac = Color(0xFFC8B8FF)
 private val Muted = Color(0xFFB0AEC5)
 
-data class Session(val id: String, val email: String, val token: String)
+class Session(val id:String,val email:String,@Volatile var token:String,@Volatile var refreshToken:String,@Volatile var expiresAt:Long)
 data class Screening(val id: String, val title: String, val date: String, val cinema: String, val format: String, val poster: String, val masterpiece: Boolean, val paid: Double?, val saved: Double?, val legacy: Boolean, val rating: Double?, val genre: String, val time: String, val seats: String, val bookingId: String, val platform: String, val raw: String, val updatedAt: String)
 private fun JSONObject.string(key: String) = if (isNull(key)) "" else optString(key, "")
 private fun JSONObject.amount(key: String): Double? = if (isNull(key) || string(key).isBlank()) null else optDouble(key).takeIf { it.isFinite() && it >= 0 }
@@ -96,16 +97,21 @@ internal object Backend {
             conn.inputStream.bufferedReader().use { it.readText() }
         } finally { conn.disconnect() }
     }
-    suspend fun signIn(email: String, password: String): Session {
-        val j = JSONObject(call("/auth/v1/token?grant_type=password", body = JSONObject().put("email", email).put("password", password)))
+    private fun parseSession(j:JSONObject):Session {
         val user = j.getJSONObject("user")
         val id = user.getString("id")
         require(Regex("^[a-fA-F0-9-]{36}$").matches(id))
-        return Session(id, user.string("email"), j.getString("access_token"))
+        return Session(id,user.string("email"),j.getString("access_token"),j.getString("refresh_token"),System.currentTimeMillis()/1000+j.getLong("expires_in"))
     }
-    suspend fun register(email: String, password: String) {
-        call("/auth/v1/signup", body = JSONObject().put("email", email).put("password", password))
+    suspend fun signIn(email:String,password:String)=parseSession(JSONObject(call("/auth/v1/token?grant_type=password",body=JSONObject().put("email",email).put("password",password))))
+    suspend fun renew(refresh:String)=parseSession(JSONObject(call("/auth/v1/token?grant_type=refresh_token",body=JSONObject().put("refresh_token",refresh))))
+    suspend fun register(email:String,password:String,name:String){
+        call("/auth/v1/signup?redirect_to=https%3A%2F%2Fdct-cinema.github.io%2F",body=JSONObject().put("email",email).put("password",password).put("data",JSONObject().put("display_name",name)))
     }
+    suspend fun recover(email:String){
+        call("/auth/v1/recover?redirect_to=https%3A%2F%2Fdct-cinema.github.io%2F",body=JSONObject().put("email",email))
+    }
+    suspend fun logout(token:String){call("/auth/v1/logout?scope=local",token,JSONObject())}
     private fun enc(v:String)=URLEncoder.encode(v,"UTF-8")
     suspend fun search(s:Session,query:String):List<MovieHit>{
         val j=JSONObject(call("/functions/v1/tmdb-search",s.token,JSONObject().put("query",query)))
@@ -170,6 +176,7 @@ internal object Backend {
                 val poster=when {
                     raw.startsWith("/")&&!raw.startsWith("//") -> "https://image.tmdb.org/t/p/w342"+raw
                     raw.startsWith("https://image.tmdb.org/") -> raw
+                    raw.length<=750000&&raw.startsWith("data:image/")&&Regex("^data:image/(jpeg|png|webp);base64,",RegexOption.IGNORE_CASE).containsMatchIn(raw) -> raw
                     else -> ""
                 }
                 result[id]=Screening(id,m.string("title"),date,m.string("cin"),m.string("fmt"),poster,m.optBoolean("masterpiece",false),m.amount("price"),m.string("disc").toDoubleOrNull()?.takeIf{it.isFinite()},m.optBoolean("releaseEntry",false),m.amount("rating")?.takeIf{it>0&&it<=5},m.string("g"),m.string("time"),m.string("seats"),m.string("bookingId"),m.string("ticketPlatform"),m.toString(),row.getString("updated_at"))
@@ -213,6 +220,8 @@ class MainActivity : FragmentActivity() {
     var deleteTarget by remember { mutableStateOf<Screening?>(null) }
     val scope=rememberCoroutineScope()
     val thisContext=LocalContext.current
+    val store=remember(thisContext){SessionStore(thisContext.applicationContext)}
+    var restoring by remember{mutableStateOf(true)}
     fun refresh(s: Session) {
         if (busy) return
         busy=true; status=""
@@ -223,16 +232,50 @@ class MainActivity : FragmentActivity() {
             finally { busy=false }
         }
     }
+    LaunchedEffect(Unit){
+        try{
+            val stored=withContext(Dispatchers.IO){store.read()}
+            if(stored!=null){
+                val restored=Backend.renew(stored.second)
+                if(restored.id!=stored.first)error("Account mismatch")
+                withContext(Dispatchers.IO){store.save(restored)}
+                session=restored;refresh(restored)
+            }
+        }catch(e:CancellationException){throw e}catch(e:Exception){status="Could not restore your session. Sign in again."}
+        finally{restoring=false}
+    }
     val current=session
+    LaunchedEffect(current){
+        if(current!=null)while(kotlinx.coroutines.currentCoroutineContext().isActive){
+            kotlinx.coroutines.delay(30000)
+            if(session!==current)break
+            if(current.expiresAt<=System.currentTimeMillis()/1000+120&&!busy&&!mutationBusy){
+                try{
+                    val next=Backend.renew(current.refreshToken)
+                    if(next.id!=current.id)error("Account mismatch")
+                    if(session===current){
+                        withContext(Dispatchers.IO){store.save(next)}
+                        if(session===current){current.token=next.token;current.refreshToken=next.refreshToken;current.expiresAt=next.expiresAt}
+                    }
+                }catch(e:CancellationException){throw e}catch(e:Exception){
+                    if(current.expiresAt<=System.currentTimeMillis()/1000&&session===current)status="Session renewal failed. Check your connection or sign in again."
+                }
+            }
+        }
+    }
     if(current==null){
-        AuthScreen(busy,status){email,password,register ->
+        if(restoring){Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),verticalArrangement=Arrangement.Center){Text("DCT CINEMA",fontWeight=FontWeight.Bold,color=Lilac);Spacer(Modifier.height(16.dp));LinearProgressIndicator(Modifier.fillMaxWidth());Text("Restoring your account…",color=Muted)};return}
+        AuthScreen(busy,status){email,password,mode,name ->
             if(!busy){
                 busy=true;status=""
                 scope.launch {
                     try {
-                        if(register){Backend.register(email,password);status="If registration is available for this address, check your email and confirm before signing in."}
+                        if(mode=="register"){Backend.register(email,password,name);status="If registration is available for this address, check your email and confirm before signing in."}
+                        else if(mode=="recover"){Backend.recover(email);status="If the account exists, a recovery email will be sent. Open the link to reset your password."}
                         else {
-                            val s=Backend.signIn(email,password);session=s;tab="Home";busy=false;refresh(s)
+                            val s=Backend.signIn(email,password)
+                            withContext(Dispatchers.IO){store.save(s)}
+                            session=s;tab="Home";busy=false;refresh(s)
                         }
                     } catch(e:CancellationException){throw e}
                     catch(e:Exception){status=e.message?.takeIf{it.startsWith("Check your")||it.startsWith("Too many")||it.startsWith("Service")} ?: "Unable to connect. Try again."}
@@ -306,8 +349,9 @@ class MainActivity : FragmentActivity() {
                 Box {
                     TextButton(onClick={accountMenu=true}){Text("◉",fontSize=21.sp,color=Lilac)}
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
-                        DropdownMenuItem(text={Text("Signed in")},onClick={},enabled=false)
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home"})
+                        DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
+                        DropdownMenuItem(text={Text("Account, privacy & support")},onClick={accountMenu=false;runCatching{thisContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}})
+                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}})
                     }
                 }
             }
@@ -325,24 +369,30 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-@Composable private fun AuthScreen(busy:Boolean,status:String,submit:(String,String,Boolean)->Unit) {
+@Composable private fun AuthScreen(busy:Boolean,status:String,submit:(String,String,String,String)->Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var register by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf("signin") }
+    var name by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
+    val register=mode=="register"
+    val recover=mode=="recover"
     Column(Modifier.fillMaxSize().background(Night).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
         Text("◉  DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)
         Spacer(Modifier.height(32.dp))
         Text("Every film.\nEvery memory.",fontWeight=FontWeight.ExtraBold,fontSize=43.sp,lineHeight=48.sp)
         Text("Your personal theatrical diary.",color=Muted,modifier=Modifier.padding(vertical=12.dp))
         Spacer(Modifier.height(22.dp))
-        Text(if(register)"Create your account" else "Welcome back",fontWeight=FontWeight.Bold,fontSize=22.sp)
+        Text(if(register)"Create your account" else if(recover)"Reset your password" else "Welcome back",fontWeight=FontWeight.Bold,fontSize=22.sp)
+        if(register)OutlinedTextField(name,{name=it.take(80)},label={Text("Your name")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
         OutlinedTextField(email,{email=it},label={Text("Email")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(password,{password=it},label={Text("Password")},singleLine=true,visualTransformation=PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth())
+        if(!recover){OutlinedTextField(password,{password=it},label={Text("Password")},singleLine=true,visualTransformation=if(showPassword)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),enabled=!busy,modifier=Modifier.fillMaxWidth());Row(verticalAlignment=Alignment.CenterVertically){Checkbox(showPassword,{showPassword=it},enabled=!busy);Text("Show password",fontSize=12.sp)}}
         Spacer(Modifier.height(16.dp))
-        Button(onClick={val secret=password;password="";submit(email.trim(),secret,register)},enabled=!busy&&email.contains("@")&&password.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(52.dp)){Text(if(busy)"Connecting…" else if(register)"Create account" else "Sign in")}
-        TextButton(onClick={register=!register;password=""},enabled=!busy){Text(if(register)"Already have an account? Sign in" else "New here? Create an account")}
+        Button(onClick={val secret=password;password="";showPassword=false;submit(email.trim(),secret,mode,name.trim())},enabled=!busy&&email.contains("@")&&(recover||if(register)password.length>=8&&name.isNotBlank() else password.isNotEmpty()),modifier=Modifier.fillMaxWidth().height(52.dp)){Text(if(busy)"Connecting…" else if(register)"Create account" else if(recover)"Send reset link" else "Sign in")}
+        TextButton(onClick={mode=if(mode=="signin")"register" else "signin";password="";showPassword=false},enabled=!busy){Text(if(mode=="signin")"New here? Create an account" else "Back to sign in")}
+        if(mode=="signin")TextButton(enabled=!busy,onClick={mode="recover";password="";showPassword=false}){Text("Forgot password?")}
         if(status.isNotBlank()) Text(status,color=Muted)
-        Text("Native beta · cloud diary · sign in each time for now.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
+        Text("Native beta · your diary and gift cards are private to your account.",fontSize=11.sp,color=Muted,modifier=Modifier.padding(top=20.dp))
     }
 }
 

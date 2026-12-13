@@ -1,0 +1,16 @@
+# Native Android beta release gate
+
+Native code uses the same DCT Cinema account and existing Supabase tables. Package remains com.dctcinema.nativebeta and the workflow generates debug artifacts, not public production releases.
+
+## Required before public distribution
+- Verify all unit tests and compile on the current commit.
+- Install latest APK on Android 8+ and Android 13+ / current Android, test startup and edge-to-edge layout.
+- Test two independently registered accounts: signup/verification, password recovery, remembered login, local sign-out, access isolation, edit/create/delete, tombstone persistence after relogin and web/native consistency.
+- Verify actual gift vault passwords, recovery and biometric enrollment changes using test gift cards only; verify ciphertext round-trip with existing website and no sensitive data in logs/screenshots.
+- Verify scanner on real ticket screenshots and PDFs and calendar live feed, notification permission, timing and rescheduling.
+- Compare every screen and animation against production UI. Complete missing parity: legacy gift card migration, exact Liquid Glass header and motion, custom poster selection, review support where applicable, redemption links, profile/settings/account removal, and any other current functionality absent in native beta.
+- Check policies, auth restrictions, privacy/terms, support and account removal flow. Perform dependency/security review.
+- Choose stable production app ID, configure protected release signing, versioning, reproducible release build, APK signature and hash checks, and test upgrade path.
+- Publish only the tested signed release, update official download landing page with version and checksum.
+
+No production APK is published by native-beta.yml. Unit tests and compilation are necessary but not sufficient to declare feature parity or release readiness.
