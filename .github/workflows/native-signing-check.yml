@@ -56,10 +56,25 @@ jobs:
           echo "Downloading original public APK for comparison"
           curl --fail --silent --show-error --location --retry 2 'https://github.com/passshare7-art/Cinema/releases/download/v10/app-release.apk' -o "$PRIVATE/original.apk"
           "$SIGNER" verify --print-certs "$PRIVATE/original.apk" > "$PRIVATE/original-cert.txt"
-          CANDIDATE_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$PRIVATE/candidate-cert.txt")"
-          ORIGINAL_CERT="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$PRIVATE/original-cert.txt")"
-          test -n "$CANDIDATE_CERT" || { echo "::error::Candidate certificate digest not found"; exit 1; }
-          test -n "$ORIGINAL_CERT" || { echo "::error::Original certificate digest not found"; exit 1; }
+          # SDK versions print either "Signer #1 certificate" or "V2 Signer: certificate".
+          # Require a single distinct SHA-256 leaf certificate in each verified APK.
+          extract_cert() {
+            python3 - "$1" <<'PY'
+          import re, sys
+          values = set()
+          for line in open(sys.argv[1], encoding="utf-8"):
+              m = re.search(r"^\s*(?:Signer #\d+|V[1234](?:\.\d+)? Signer(?: #\d+)?:?)\s+certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", line, re.IGNORECASE)
+              if m:
+                  v = m.group(1).replace(":", "").lower()
+                  if len(v) == 64:
+                      values.add(v)
+          if len(values) != 1:
+              sys.exit("::error::Expected exactly one distinct verified signer certificate")
+          print(values.pop())
+          PY
+          }
+          CANDIDATE_CERT="$(extract_cert "$PRIVATE/candidate-cert.txt")"
+          ORIGINAL_CERT="$(extract_cert "$PRIVATE/original-cert.txt")"
           test "$CANDIDATE_CERT" = "$ORIGINAL_CERT" || { echo "::error::Candidate signing certificate differs from original v10"; exit 1; }
           echo "Certificate match confirmed; verifying package and version"
           "$AAPT" dump badging "$PRIVATE/candidate.apk" > "$PRIVATE/badging.txt"
