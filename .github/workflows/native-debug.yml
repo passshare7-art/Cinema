@@ -2,7 +2,7 @@ name: Native Android debug
 on:
   push:
     branches: ['native/android-compose']
-    paths: ['native/**', '.github/workflows/native-debug.yml']
+    paths: ['native/**', '!native/PROGRESS.md', '.github/workflows/native-debug.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - run: node tools/check-recovery.mjs
       - name: Verify vault fixture with the original Web Crypto implementation
         run: node tools/check-vault.mjs
       - name: Test and compile native application

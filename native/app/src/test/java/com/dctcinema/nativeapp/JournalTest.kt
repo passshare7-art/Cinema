@@ -62,6 +62,27 @@ class JournalTest {
         assertNotNull(dao.memory(alice,"standalone"))
     }
 
+    @Test fun importFromBrowserRecoveryPage() = runBlocking {
+        val raw = javaClass.getResource("/recovery.json")!!.readText()
+        val plan = Archive.unpack(raw,GUEST,media,"")
+        assertEquals(8,Migration.apply(db,plan))
+        assertEquals(0,Migration.apply(db,plan))
+        assertEquals(setOf(111L,112L),dao.list(GUEST).filter { it.visible }.map { it.id }.toSet())
+        assertEquals(DELETED,dao.get(GUEST,113)!!.state)
+        assertNull(dao.get(GUEST,123))
+        assertEquals("900",dao.preference(GUEST,"limit","m_2026-12")!!.value)
+        assertEquals("12000",dao.preference(GUEST,"limit","y_2026")!!.value)
+        assertEquals("amoled",dao.preference(GUEST,"theme","appearance")!!.value)
+        val avatar=JSONObject(dao.preference(GUEST,"avatar","profile")!!.value).getString("src")
+        val story=JSONObject(dao.memory(GUEST,"first")!!.payload)
+        assertEquals(111,story.getInt("movieId"))
+        assertEquals(0,story.getInt("coverIndex"))
+        val photo=story.getJSONArray("photos").getJSONObject(0)
+        assertEquals("Cinema",photo.getString("caption"))
+        assertEquals(avatar,media.export(photo.getString("file")))
+        assertEquals("No screening attached",JSONObject(dao.memory(GUEST,"second")!!.payload).getString("story"))
+    }
+
     @Test fun encryptedGuestRoundTrip() = runBlocking {
         val key = "fixture-passphrase"
         val photo = "data:image/jpeg;base64,/9j/2Q=="

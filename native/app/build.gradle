@@ -39,7 +39,16 @@ android {
     sourceSets {
         test.assets.srcDirs += files('schemas')
     }
-    testOptions { unitTests.includeAndroidResources = true }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        unitTests.all {
+            systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            testLogging {
+                events 'passed', 'failed', 'skipped'
+                exceptionFormat 'full'
+            }
+        }
+    }
     packaging { resources.excludes += ['/META-INF/{AL2.0,LGPL2.1}'] }
 }
 androidComponents {
