@@ -1,0 +1,57 @@
+name: Native Android debug
+on:
+  push:
+    branches: ['native/android-compose']
+    paths: ['native/**', '.github/workflows/native-debug.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-debug-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  debug:
+    if: github.ref == 'refs/heads/native/android-compose'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify vault fixture with the original Web Crypto implementation
+        run: node tools/check-vault.mjs
+      - name: Test and compile native application
+        run: gradle --no-daemon --rerun-tasks :app:testDebugUnitTest :app:assembleDebug
+      - run: node tools/check-vault.mjs --android
+      - name: Verify isolated identity and signature
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "$apk" | grep -q "^package: name='com.dctcinema.dev'"
+          "$tools/apksigner" verify "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-test-results
+          path: native/app/build/reports/tests/testDebugUnitTest
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DCT-Cinema-Dev-${{ github.run_number }}
+          path: native/app/build/outputs/apk/debug/app-debug.apk*
+          if-no-files-found: error
+          retention-days: 14

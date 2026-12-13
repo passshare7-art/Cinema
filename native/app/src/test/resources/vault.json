@@ -1,0 +1,32 @@
+{
+  "owner": "00000000-0000-4000-8000-000000000001",
+  "id": "00000000-0000-4000-8000-000000000002",
+  "password": "Synthetic • 星 🍿",
+  "data": {
+    "card_number": "SYNTHETIC-ONLY",
+    "pin": null,
+    "label": "Test",
+    "notes": "₹"
+  },
+  "config": {
+    "v": 1,
+    "salt": "yHtXsIjUpDIEQkocZwJOcg==",
+    "rsalt": "ku3KVJTvjpljh7PnkHFwxQ==",
+    "password": {
+      "v": 1,
+      "iv": "qJ3jpndXWsMjiPAM",
+      "ct": "YGBrPnduwc8Rbk67DyR5fPf/jX7K5DNXeiK96rmbOY7IqMjyPsECklSlV5LVmkBh"
+    },
+    "recovery": {
+      "v": 1,
+      "iv": "GDl0veWj36i1rnqP",
+      "ct": "YK6tQKN39EAngavy7EHT/af2GOyFNs05NjZpN1wcm4Dq7kmhGnyXZe6YbEj18H7i"
+    }
+  },
+  "recovery": "3b751cdf679fee9926ca72543e52e45775dff837c0b2dd65",
+  "payload": {
+    "v": 1,
+    "iv": "hlRfCzGQimIZd+Zs",
+    "ct": "Hr1NwT4aCOxLunGyRYxJ2+jhQqzfbNYZRxqNVHjVOB8OWBAUVEdJmLDLBqG0FshYWNOaHDZd10K8Vo2F/cYTIFfFuF63wXGuRlEMJ/0GaaDXqICegqq9Aw=="
+  }
+}
