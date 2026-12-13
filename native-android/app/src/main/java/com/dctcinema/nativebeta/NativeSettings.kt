@@ -33,6 +33,12 @@ import java.time.LocalDate
     var apiKey by remember{mutableStateOf("")}
     var showRemove by remember{mutableStateOf(false)}
     var importPreview by remember{mutableStateOf<BackupPreview?>(null)}
+    val now=java.time.YearMonth.now(java.time.ZoneId.of("Asia/Kolkata"))
+    var reportYearly by remember{mutableStateOf(false)}
+    var reportMonth by remember{mutableStateOf(now.toString())}
+    var reportYear by remember{mutableStateOf(now.year.toString())}
+    var reportRequest by remember{mutableStateOf<String?>(null)}
+    val reportPeriod=SpendingReport.period(if(reportYearly)reportYear else reportMonth,reportYearly)
     val topics=linkedMapOf("vault" to "Gift card vault","privacy" to "Privacy / data / account deletion","account" to "Account access","other" to "Other")
     fun work(block:suspend ()->String){
         if(working)return
@@ -50,6 +56,16 @@ import java.time.LocalDate
             val bytes=JSONObject().put("app","dct-cinema").put("visits",a).toString(2).toByteArray(Charsets.UTF_8)
             withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"wt")?.use{it.write(bytes)}?:error("File unavailable")}
             "Diary backup saved: "+currentDiary.size+" screenings. Gift cards and device-only data are not included."
+        }
+    }
+    val spendingExport=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
+        val requested=reportRequest
+        reportRequest=null
+        if(uri!=null&&requested!=null)work{
+            val currentDiary=Backend.movies(session)
+            val report=SpendingReport.generate(currentDiary,requested)
+            withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"wt")?.use{it.write(report.csv.toByteArray(Charsets.UTF_8))}?:error("File unavailable")}
+            "Spending report saved: "+report.count+" screenings."
         }
     }
     importPreview?.let{preview->AlertDialog(onDismissRequest={if(!working)importPreview=null},title={Text("Import diary backup?")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Account: "+session.email);Text("New screenings: "+preview.plan.eligible.size);Text("Already present (skip): "+preview.plan.existing);Text("Previously deleted (skip): "+preview.plan.deleted);Text("Duplicate or invalid entries (skip): "+(preview.file.duplicates+preview.file.invalid));Text("Only import your own backup. Existing screenings will not be overwritten; deleted IDs remain excluded.",fontSize=12.sp);if(working)LinearProgressIndicator(Modifier.fillMaxWidth())}},confirmButton={TextButton(enabled=!working&&preview.plan.eligible.isNotEmpty(),onClick={work{val result=DiaryBackup.apply(session,preview);importPreview=null;onImported();if(result.interrupted)"Import stopped after "+result.inserted+" confirmed inserts. Refresh and preview again to verify remaining records." else "Imported "+result.inserted+" new screenings; "+result.skipped+" skipped during import."}}){Text("Import missing records")}},dismissButton={TextButton(enabled=!working,onClick={importPreview=null}){Text("Cancel")}})}
@@ -82,6 +98,19 @@ import java.time.LocalDate
                     Button(enabled=!working,onClick={export.launch("dct-cinema-backup-"+LocalDate.now()+".json")}){Text("Export diary backup")}
                     OutlinedButton(enabled=!working,onClick={importPicker.launch(arrayOf("application/json","text/plain","application/octet-stream"))}){Text("Import diary backup")}
                     Text("Import previews missing records, checks cloud deletion markers and preserves newer cloud records. Up to 1,000 screenings / 30 MB per file.",fontSize=12.sp)
+                    HorizontalDivider()
+                    Text("Spending report",fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        FilterChip(selected=!reportYearly,enabled=!working,onClick={reportYearly=false},label={Text("Month")})
+                        FilterChip(selected=reportYearly,enabled=!working,onClick={reportYearly=true},label={Text("Year")})
+                    }
+                    OutlinedTextField(if(reportYearly)reportYear else reportMonth,{value->if(reportYearly)reportYear=value.take(4) else reportMonth=value.take(7)},label={Text(if(reportYearly)"Year (YYYY)" else "Month (YYYY-MM)")},singleLine=true,enabled=!working,isError=reportPeriod==null,modifier=Modifier.fillMaxWidth())
+                    OutlinedButton(enabled=!working&&reportPeriod!=null,onClick={
+                        val period=reportPeriod?:return@OutlinedButton
+                        reportRequest=period
+                        spendingExport.launch("DCT-Cinema-Spending-"+period+".csv")
+                    }){Text("Export spending report")}
+                    Text("CSV for spreadsheets, using the latest synced screenings for the selected period. Unrecorded ticket amounts are treated as zero, as on the website. Keep exported files private.",fontSize=11.sp)
                 }
                 else->{
                     Text("Legal & Support",fontSize=19.sp,fontWeight=FontWeight.Bold)
