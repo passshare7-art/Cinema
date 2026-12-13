@@ -1,6 +1,9 @@
 package com.dctcinema.nativebeta
 
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -203,6 +206,7 @@ class MainActivity : ComponentActivity() {
     var addMenu by remember { mutableStateOf(false) }
     var accountMenu by remember { mutableStateOf(false) }
     var editor by remember { mutableStateOf(false) }
+    var scanOnOpen by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<Screening?>(null) }
     var mutationBusy by remember { mutableStateOf(false) }
     var mutationError by remember { mutableStateOf("") }
@@ -238,7 +242,7 @@ class MainActivity : ComponentActivity() {
         return
     }
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
-    fun openEditor(f:Screening?){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;mutationError="";editor=true}
+    fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
     fun mutationMessage(e:Exception)=e.message?.takeIf{it.startsWith("Record")||it.startsWith("Sign in")||it.startsWith("Access denied")||it.startsWith("Service")||it.startsWith("Too many")} ?: "The operation could not be confirmed. Refresh before retrying."
     fun mutate(work:suspend ()->Unit,onSuccess:()->Unit){
         if(busy||mutationBusy)return
@@ -261,14 +265,15 @@ class MainActivity : ComponentActivity() {
     val deleting=deleteTarget
     if(deleting!=null) AlertDialog(onDismissRequest={if(!mutationBusy)deleteTarget=null},title={Text("Delete screening?")},text={Column{Text("Delete "+deleting.title+" from your diary? This uses the existing cloud deletion markers.");if(mutationError.isNotBlank())Text(mutationError,color=Color(0xFFFF97AD),fontSize=12.sp)}},confirmButton={TextButton(enabled=!mutationBusy&&!busy,onClick={mutate({Backend.delete(current,deleting)},{deleteTarget=null;films=films.filter{it.id!=deleting.id};status="Screening deleted."})}){Text(if(mutationBusy)"Deleting…" else "Delete",color=Color(0xFFFF97AD))}},dismissButton={TextButton(enabled=!mutationBusy,onClick={deleteTarget=null}){Text("Cancel")}})
     if(editor) key(editTarget?.id?: "new"){
-        MovieEditor(current,editTarget,period,mutationBusy,mutationError,{if(!mutationBusy){editor=false;editTarget=null;mutationError=""}},{draft,id->
+        MovieEditor(current,editTarget,period,mutationBusy,mutationError,scanOnOpen,{if(!mutationBusy){editor=false;editTarget=null;mutationError=""}},{draft,id->
             val previous=editTarget
             mutate({Backend.save(current,previous,id,draft)},{editor=false;editTarget=null;period=YearMonth.from(LocalDate.parse(draft.date));tab="Home";status="Saved to your account."})
         })
     }
     if(addMenu) AlertDialog(onDismissRequest={addMenu=false},title={Text("Add a movie")},text={
         Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-            Text("Ticket Scanner",fontWeight=FontWeight.Bold);Text("Native image/PDF scanner is not connected yet.",color=Muted,fontSize=12.sp)
+            Button(onClick={openEditor(null,true)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Ticket Scanner")}
+            Text("Scan a ticket screenshot, photo or PDF.",color=Muted,fontSize=12.sp)
             HorizontalDivider()
             Button(onClick={openEditor(null)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Manual entry")}
         }
@@ -502,7 +507,7 @@ private data class MovieHit(val title:String,val year:String,val poster:String,v
 private data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
 private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
 private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
-@Composable private fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
+@Composable private fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,scanOnOpen:Boolean,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
     val scope=rememberCoroutineScope()
     val id=remember{previous?.id?.toLongOrNull()?:System.currentTimeMillis()}
     var title by remember{mutableStateOf(previous?.title.orEmpty())}
@@ -524,11 +529,52 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     var searching by remember{mutableStateOf(false)}
     var searchMessage by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
+    val context=LocalContext.current
+    var scanning by remember{mutableStateOf(false)}
+    var scanMessage by remember{mutableStateOf("")}
+    var scanned by remember{mutableStateOf(false)}
+    val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null&&!busy&&!scanning){
+            scanning=true;scanMessage="Reading ticket on your device…"
+            scope.launch{
+                try{
+                    val t=NativeTicketScanner.read(context,uri)
+                    if(t.fieldsCount()==0){scanMessage="No reliable ticket fields found. Try a clearer file or enter the details manually."}
+                    else{
+                        scanned=true
+                        t.title?.let{if(!it.equals(title,true)){poster="";posterChanged=true;genre=""};title=it.take(80)}
+                        t.cinema?.let{cinema=it.take(80)}
+                        t.format?.let{format=it}
+                        t.date?.let{date=it}
+                        t.time?.let{time=it}
+                        t.seats?.let{seats=it.take(80)}
+                        t.bookingId?.let{booking=it.take(100)}
+                        t.platform?.let{platform=it}
+                        t.original?.let{originalText=it.toPlainString()}
+                        t.paid?.let{paidText=it.toPlainString()}
+                        scanMessage="Read "+t.fieldsCount()+" fields. Verify every field and choose the correct poster before saving."
+                        val q=t.title
+                        if(q!=null){
+                            searching=true;hits=emptyList()
+                            try{val matches=Backend.search(session,q);if(title==q.take(80)){hits=matches;searchMessage=if(matches.isEmpty())"No poster matches." else "Choose the correct film and poster."}}
+                            catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. Try manually."}
+                            finally{searching=false}
+                        }
+                    }
+                }catch(e:CancellationException){throw e}
+                catch(e:Exception){scanMessage="Could not scan this file. Try a clear image or a PDF under 20 MB."}
+                finally{scanning=false}
+            }
+        }
+    }
+    LaunchedEffect(Unit){if(scanOnOpen)picker.launch(arrayOf("image/*","application/pdf"))}
     val o=originalText.toBigDecimalOrNull()
     val p=paidText.ifBlank{"0"}.toBigDecimalOrNull()
     val scroll=rememberScrollState()
     AlertDialog(onDismissRequest={if(!busy)onClose()},title={Text(if(previous==null)"Add a screening" else "Edit screening")},text={
         Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            OutlinedButton(enabled=!busy&&!scanning&&!searching,onClick={picker.launch(arrayOf("image/*","application/pdf"))},modifier=Modifier.fillMaxWidth()){Text(if(scanning)"Scanning…"else"Upload Ticket / Scan Now")}
+            if(scanMessage.isNotBlank())Text(scanMessage,fontSize=11.sp,color=Muted)
             Text("MOVIE TITLE",fontSize=10.sp,color=Lilac)
             EditorField("Movie title",title,{title=it.take(80);hits=emptyList()},busy)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
@@ -564,8 +610,9 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             if(error.isNotBlank()||serverError.isNotBlank())Text(error.ifBlank{serverError},color=Color(0xFFFF97AD),fontSize=12.sp)
             Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
         }
-    },confirmButton={TextButton(enabled=!busy,onClick={
+    },confirmButton={TextButton(enabled=!busy&&!scanning,onClick={
         error=when{
+            scanned&&paidText.isBlank()->"Enter actual amount paid (use 0 only if free)."
             title.isBlank()->"Enter the movie name."
             runCatching{LocalDate.parse(date)}.isFailure->"Enter a valid date (YYYY-MM-DD)."
             time.isNotBlank()&&!Regex("^(?:[01][0-9]|2[0-3]):[0-5][0-9]$").matches(time)->"Enter a valid 24-hour show time."
