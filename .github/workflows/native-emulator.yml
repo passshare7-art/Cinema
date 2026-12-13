@@ -14,7 +14,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,6 +24,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Prepare test APKs before starting emulator
+        run: |
+          set -euo pipefail
+          if gradle -p native-android --offline assembleDebug assembleDebugAndroidTest; then
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gradle -p native-android assembleDebug assembleDebugAndroidTest; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Dependency/build attempt $attempt failed; retrying after backoff"
+              sleep "$((attempt * 30))"
+            fi
+          done
+          echo "::error::Unable to prepare instrumentation APKs"
+          exit 1
       - name: Enable KVM access
         run: |
           test -e /dev/kvm
@@ -66,7 +83,7 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb shell input keyevent 82
           adb shell getprop ro.build.version.sdk
-          gradle -p native-android connectedDebugAndroidTest
+          gradle -p native-android --offline connectedDebugAndroidTest
       - name: Collect emulator diagnostics
         if: always()
         run: |
