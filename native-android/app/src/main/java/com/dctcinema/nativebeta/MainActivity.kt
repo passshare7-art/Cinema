@@ -625,7 +625,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
                 Text("VIP VAULT",Modifier.clip(RoundedCornerShape(99.dp)).background(gold.copy(alpha=.12f)).padding(horizontal=9.dp,vertical=4.dp),fontSize=10.sp,color=gold,fontWeight=FontWeight.SemiBold)
             }
             Spacer(Modifier.height(6.dp))
-            Text("Masterpiece",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal,color=gold)
+            Text("Masterpiece",fontFamily=DctSerif,fontSize=36.sp,lineHeight=37.44.sp,letterSpacing=(-.75).sp,fontWeight=FontWeight.Normal,color=Color.White)
             Text("Your personal collection · chosen by you",fontSize=12.sp,lineHeight=18.sp,color=Muted)
             Spacer(Modifier.height(16.dp))
             val shape=RoundedCornerShape(20.dp)
