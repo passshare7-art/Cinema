@@ -146,6 +146,12 @@ internal object Backend {
         }
         if(JSONArray(response).length()!=1)throw IllegalStateException("Record changed elsewhere. Refresh before editing again.")
     }
+    suspend fun saveReview(s:Session,f:Screening,review:JSONObject){
+        val data=JSONObject(f.raw).put("review",review)
+        val body=JSONObject().put("data",data).put("updated_at",Instant.now().toString())
+        val response=call("/rest/v1/movies?id=eq."+f.id.toLong()+"&user_id=eq."+s.id+"&updated_at=eq."+enc(f.updatedAt),s.token,body,"PATCH","return=representation")
+        if(JSONArray(response).length()!=1)throw IllegalStateException("Record changed elsewhere. Refresh before editing again.")
+    }
     suspend fun delete(s:Session,f:Screening){
         val id=f.id.toLong()
         val n=call("/rest/v1/rpc/dct_delete_movies",s.token,JSONObject().put("p_ids",JSONArray().put(id))).trim().toIntOrNull()
@@ -218,6 +224,7 @@ class MainActivity : FragmentActivity() {
     var mutationBusy by remember { mutableStateOf(false) }
     var mutationError by remember { mutableStateOf("") }
     var deleteTarget by remember { mutableStateOf<Screening?>(null) }
+    var reviewTarget by remember { mutableStateOf<Screening?>(null) }
     val scope=rememberCoroutineScope()
     val thisContext=LocalContext.current
     val store=remember(thisContext){SessionStore(thisContext.applicationContext)}
@@ -306,7 +313,8 @@ class MainActivity : FragmentActivity() {
         }
     }
     val selectedDetails=details
-    if(selectedDetails!=null) MovieDetails(selectedDetails,{details=null},{openEditor(selectedDetails)},{details=null;mutationError="";deleteTarget=selectedDetails})
+    if(selectedDetails!=null) MovieDetails(selectedDetails,{details=null},{openEditor(selectedDetails)},{details=null;mutationError="";deleteTarget=selectedDetails},{details=null;mutationError="";reviewTarget=selectedDetails})
+    reviewTarget?.let{f->key(f.id){NativeReview(f,mutationBusy,mutationError,{if(!mutationBusy)reviewTarget=null},{r->mutate({Backend.saveReview(current,f,r)},{reviewTarget=null})})}}
     val deleting=deleteTarget
     if(deleting!=null) AlertDialog(onDismissRequest={if(!mutationBusy)deleteTarget=null},title={Text("Delete screening?")},text={Column{Text("Delete "+deleting.title+" from your diary? This uses the existing cloud deletion markers.");if(mutationError.isNotBlank())Text(mutationError,color=Color(0xFFFF97AD),fontSize=12.sp)}},confirmButton={TextButton(enabled=!mutationBusy&&!busy,onClick={mutate({Backend.delete(current,deleting)},{deleteTarget=null;films=films.filter{it.id!=deleting.id};status="Screening deleted."})}){Text(if(mutationBusy)"Deleting…" else "Delete",color=Color(0xFFFF97AD))}},dismissButton={TextButton(enabled=!mutationBusy,onClick={deleteTarget=null}){Text("Cancel")}})
     if(editor) key(editTarget?.id?: "new"){
@@ -352,7 +360,7 @@ class MainActivity : FragmentActivity() {
                     DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
                         DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
                         DropdownMenuItem(text={Text("Account, privacy & support")},onClick={accountMenu=false;runCatching{thisContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://dct-cinema.github.io/")))}})
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}})
+                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();accountMenu=false;details=null;editor=false;deleteTarget=null;reviewTarget=null;session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}})
                     }
                 }
             }
@@ -479,7 +487,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
 @Composable private fun Poster(f:Screening,modifier:Modifier=Modifier){
     Box(modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xFF30264D)),contentAlignment=Alignment.Center){
         Text("◉",fontSize=24.sp,color=Lilac)
-        if(f.poster.isNotBlank())AsyncImage(model=f.poster,contentDescription=f.title+" poster",contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
+        if(f.poster.isNotBlank())NativePosterImage(f.poster,f.title+" poster",Modifier.fillMaxSize())
     }
 }
 @Composable private fun Rating(f:Screening){
@@ -520,13 +528,14 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your personal hall of fame",fontWeight=FontWeight.Bold);Text("Only films you choose belong in this collection.",fontSize=12.sp,color=Muted);TextButton(onClick=onBrowse){Text("Browse All Screenings")}}}
     }
 }
-@Composable private fun MovieDetails(f:Screening,onClose:()->Unit,onEdit:()->Unit,onDelete:()->Unit){
+@Composable private fun MovieDetails(f:Screening,onClose:()->Unit,onEdit:()->Unit,onDelete:()->Unit,onReview:()->Unit){
     AlertDialog(onDismissRequest=onClose,title={Text(f.title)},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){Poster(f,Modifier.width(77.dp).height(115.dp));Column(Modifier.padding(start=12.dp)){Text(readableDate(f.date));Text(f.cinema,color=Muted);Text(listOf(f.genre,f.format).filter{it.isNotBlank()}.joinToString(" · "),fontSize=12.sp,color=Lilac);Rating(f)}}
             HorizontalDivider()
             listOf("Booking Paid" to compactMoney(f.paid?:0.0),"Original Ticket" to compactMoney((f.paid?:0.0)+(f.saved?:0.0)),"You saved" to compactMoney(f.saved?:0.0),"Show time" to f.time,"Seat(s)" to f.seats,"Platform" to f.platform,"Booking ID" to f.bookingId).filter{it.second.isNotBlank()}.forEach{(k,v)->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(k,color=Muted,fontSize=12.sp);Text(v,fontSize=12.sp,modifier=Modifier.padding(start=10.dp))}}
             OutlinedButton(onClick=onEdit,modifier=Modifier.fillMaxWidth()){Text("Edit movie / Masterpiece")}
+            OutlinedButton(onClick=onReview,modifier=Modifier.fillMaxWidth()){Text(if((JSONObject(f.raw).optJSONObject("review")?.optDouble("overall",0.0)?:0.0)>0)"Open / edit review" else "Write a review")}
             TextButton(onClick=onDelete,modifier=Modifier.fillMaxWidth()){Text("Delete movie",color=Color(0xFFFF97AD))}
         }
     },confirmButton={TextButton(onClick=onClose){Text("Close")}})
@@ -580,6 +589,11 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     var searchMessage by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
     val context=LocalContext.current
+    var posterLoading by remember{mutableStateOf(false)}
+    var posterMessage by remember{mutableStateOf("")}
+    val posterPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null&&!busy&&!posterLoading){posterLoading=true;scope.launch{try{poster=NativePoster.read(context,uri);posterChanged=true;posterMessage="Custom poster selected."}catch(e:CancellationException){throw e}catch(e:Exception){posterMessage="Could not open the image. Use a supported image under 10 MB."}finally{posterLoading=false}}}
+    }
     var scanning by remember{mutableStateOf(false)}
     var scanMessage by remember{mutableStateOf("")}
     var scanned by remember{mutableStateOf(false)}
@@ -628,12 +642,14 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             Text("MOVIE TITLE",fontSize=10.sp,color=Lilac)
             EditorField("Movie title",title,{title=it.take(80);hits=emptyList()},busy)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                if(poster.isNotBlank())AsyncImage(model=poster,contentDescription="Selected poster",modifier=Modifier.width(61.dp).height(91.dp).clip(RoundedCornerShape(8.dp)),contentScale=ContentScale.Crop)
+                if(poster.isNotBlank())NativePosterImage(poster,"Selected poster",Modifier.width(61.dp).height(91.dp).clip(RoundedCornerShape(8.dp)))
                 TextButton(enabled=!busy&&!searching&&title.trim().length>=2,onClick={
                     val q=title.trim();searching=true;searchMessage="";hits=emptyList()
                     scope.launch{try{val result=Backend.search(session,q);if(title.trim()==q){hits=result;searchMessage=if(result.isEmpty())"No movie matches. Enter details manually." else "Choose the correct film."}}catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. You can still enter details manually."}finally{searching=false}}
                 }){Text(if(searching)"Searching…"else"Find movie / poster")}
             }
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={posterPicker.launch(arrayOf("image/*"))}){Text(if(posterLoading)"Loading…" else "Choose Poster")};if(poster.isNotBlank())TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={poster="";posterChanged=true}){Text("Remove poster")}}
+            if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
             if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
             hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Glass).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
                 if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
@@ -660,7 +676,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             if(error.isNotBlank()||serverError.isNotBlank())Text(error.ifBlank{serverError},color=Color(0xFFFF97AD),fontSize=12.sp)
             Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
         }
-    },confirmButton={TextButton(enabled=!busy&&!scanning,onClick={
+    },confirmButton={TextButton(enabled=!busy&&!scanning&&!posterLoading,onClick={
         error=when{
             scanned&&paidText.isBlank()->"Enter actual amount paid (use 0 only if free)."
             title.isBlank()->"Enter the movie name."

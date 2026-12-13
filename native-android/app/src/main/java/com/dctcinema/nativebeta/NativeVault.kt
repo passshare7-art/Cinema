@@ -106,6 +106,27 @@ private object VaultApi{
             Opened(cards,legacy)
         }
     }
+    suspend fun migrateLegacy(s:Session,key:ByteArray){
+        val rows=JSONArray(Backend.call("/rest/v1/gift_cards?select=id,card_number,pin,label,notes,updated_at&user_id=eq."+s.id+"&encrypted_payload=is.null&limit=1000",s.token))
+        require(rows.length()<1000)
+        for(i in 0 until rows.length()){
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            val row=rows.getJSONObject(i);val id=row.getString("id")
+            val number=row.getString("card_number");require(number.isNotBlank()&&number!="[encrypted]")
+            val data=JSONObject()
+            listOf("card_number","pin","label","notes").forEach{k->data.put(k,row.opt(k)?:JSONObject.NULL)}
+            val raw=data.toString().toByteArray(Charsets.UTF_8)
+            val encrypted=try{
+                val p=payload(VaultCrypto.seal(key,raw,"dct-card-v1:"+s.id+":"+id))
+                val opened=decrypt(key,p,"dct-card-v1:"+s.id+":"+id)
+                try{check(raw.contentEquals(opened))}finally{opened.fill(0)}
+                p
+            }finally{raw.fill(0)}
+            val body=JSONObject().put("card_number","[encrypted]").put("pin",JSONObject.NULL).put("label",JSONObject.NULL).put("notes",JSONObject.NULL).put("encrypted_payload",encrypted).put("updated_at",Instant.now().toString())
+            val saved=JSONArray(Backend.call("/rest/v1/gift_cards?id=eq."+id+"&user_id=eq."+s.id+"&encrypted_payload=is.null&updated_at=eq."+URLEncoder.encode(row.getString("updated_at"),"UTF-8"),s.token,body,"PATCH","return=representation"))
+            require(saved.length()==1)
+        }
+    }
     suspend fun save(s:Session,key:ByteArray,c:VaultCard,existing:Boolean){
         val data=JSONObject().put("card_number",c.number).put("pin",c.pin.ifBlank{""}.takeIf{it.isNotEmpty()}?:JSONObject.NULL)
             .put("label",c.label.takeIf{it.isNotBlank()}?:JSONObject.NULL).put("notes",c.notes.takeIf{it.isNotBlank()}?:JSONObject.NULL)
@@ -150,9 +171,10 @@ private object VaultApi{
     var editor by remember{mutableStateOf(false)}
     var selected by remember{mutableStateOf<VaultCard?>(null)}
     var deletion by remember{mutableStateOf<VaultCard?>(null)}
+    var migrationConfirm by remember{mutableStateOf(false)}
     var job by remember{mutableStateOf<Job?>(null)}
     fun lock(){
-        epoch++;job?.cancel();job=null;keyBytes?.fill(0);keyBytes=null;cards=emptyList();legacy=0;secret="";confirmation="";setup=null;savedRecovery=false;editor=false;selected=null;deletion=null;busy=false;message=""
+        epoch++;job?.cancel();job=null;keyBytes?.fill(0);keyBytes=null;cards=emptyList();legacy=0;secret="";confirmation="";setup=null;savedRecovery=false;editor=false;selected=null;deletion=null;migrationConfirm=false;busy=false;message=""
     }
     fun work(block:suspend (Int)->Unit){
         if(busy)return
@@ -212,7 +234,7 @@ private object VaultApi{
                 }}){Text("Enable encryption")}
                 TextButton(enabled=!busy,onClick={setup=null;savedRecovery=false}){Text("Cancel setup")}
             }else{
-                Text(if(cfg.value!=null)"Use your existing vault password or recovery code." else "Create a separate vault password (at least 8 characters). Existing legacy cards must be upgraded using the website for now.",color=Quiet,fontSize=13.sp)
+                Text(if(cfg.value!=null)"Use your existing vault password or recovery code." else "Create a separate vault password (at least 8 characters). Existing legacy cards can be upgraded after setup.",color=Quiet,fontSize=13.sp)
                 OutlinedTextField(secret,{secret=it.take(256)},label={Text(if(recover)"Recovery code" else "Vault password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
                 if(cfg.value!=null)Row(verticalAlignment=Alignment.CenterVertically){Checkbox(recover,{recover=it;secret=""},enabled=!busy);Text("Use recovery code instead")}
                 else OutlinedTextField(confirmation,{confirmation=it.take(256)},label={Text("Confirm password")},visualTransformation=PasswordVisualTransformation(),singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())
@@ -246,6 +268,7 @@ private object VaultApi{
             finally{k.fill(0)}
         }
     }
+    if(migrationConfirm)AlertDialog(onDismissRequest={if(!busy)migrationConfirm=false},title={Text("Encrypt legacy gift cards?")},text={Text("Existing unencrypted card details will be encrypted with your current vault key. Each encrypted copy is verified before replacing plaintext. No cards will be deleted. Keep your recovery code safe.")},confirmButton={TextButton(enabled=!busy,onClick={migrationConfirm=false;update{VaultApi.migrateLegacy(session,it)}}){Text("Encrypt existing cards")}},dismissButton={TextButton(enabled=!busy,onClick={migrationConfirm=false}){Text("Cancel")}})
     if(editor) VaultEditor(selected,provider,busy,message,{if(!busy){editor=false;selected=null;message="";touched++}}){card->val existing=selected!=null;update{VaultApi.save(session,it,card,existing)}}
     deletion?.let{card->
         AlertDialog(onDismissRequest={if(!busy)deletion=null},title={Text("Delete gift card?")},text={Text(if(message.isBlank())"Remove this card from your vault?" else message)},confirmButton={TextButton(enabled=!busy,onClick={update{VaultApi.delete(session,card)}}){Text("Delete")}},dismissButton={TextButton(enabled=!busy,onClick={deletion=null}){Text("Cancel")}})
@@ -253,6 +276,7 @@ private object VaultApi{
     LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(bottom=20.dp)){
         item{Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Gift card vault",fontSize=24.sp,fontWeight=FontWeight.Bold);Text("Your encrypted cinema vouchers",color=Quiet,fontSize=12.sp)};TextButton(onClick={lock()}){Text("Lock vault")}}}
         item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(enabled=!busy,onClick={touched++;editor=true;selected=null;message=""}){Text("＋ Add card")};TextButton(enabled=!busy,onClick={update{}}){Text("Refresh")}}}
+        item{TextButton(onClick={openVaultLink(context,balanceLink(provider))}){Text("↗ Check balance")}}
         if(binding!=null&&bio!=null)item{
             if(bioEnabled)TextButton(enabled=!busy,onClick={bio.disable(binding);bioEnabled=false;touched++}){Text("Disable biometric unlock")}
             else OutlinedButton(enabled=!busy&&bio.available(),modifier=Modifier.fillMaxWidth(),onClick={touched++;work{attempt->
@@ -264,12 +288,12 @@ private object VaultApi{
         item{Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Providers.forEach{p->FilterChip(selected=provider==p,onClick={provider=p;touched++},label={Text(if(p=="Cinepolis")"Cinépolis" else p,fontSize=10.sp)})}}}
         item{Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf("All Cards","By Expiry","By Balance").forEach{v->FilterChip(selected=sort==v,onClick={sort=v;touched++},label={Text(v,fontSize=10.sp)})}}}
         item{Surface(shape=RoundedCornerShape(18.dp),color=Color(0xFF191A29)){Row(Modifier.fillMaxWidth().padding(16.dp),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("Saved cards",fontSize=11.sp,color=Quiet);Text(filtered.size.toString(),fontSize=24.sp,fontWeight=FontWeight.Bold)};Column{Text("Total remaining",fontSize=11.sp,color=Quiet);Text(money(filtered.fold(BigDecimal.ZERO){a,c->a+(c.balance?:BigDecimal.ZERO)}),fontSize=23.sp,color=Accent)}}}}
-        if(legacy>0)item{Text("$legacy legacy cards require encryption migration in the website. They have not been deleted or modified.",color=Quiet,fontSize=12.sp)}
+        if(legacy>0)item{Column{Text("$legacy legacy cards need encryption. They have not been deleted or modified.",color=Quiet,fontSize=12.sp);OutlinedButton(enabled=!busy,onClick={migrationConfirm=true}){Text("Upgrade legacy cards")}}}
         if(filtered.isEmpty())item{Text("No encrypted cards saved for this provider.",color=Quiet)}
         items(filtered,key={it.id}){card->VaultCardView(card,{touched++},{touched++;selected=card;editor=true;message=""},{touched++;deletion=card;message=""},busy)}
         if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(message.isNotBlank()&&!editor&&deletion==null)item{Text(message,color=Quiet)}
-        item{Text("The vault locks after two minutes or when you leave it. Biometric unlock is optional and device-specific. Keep your recovery code safe. Legacy migration remains on the website.",fontSize=11.sp,color=Quiet)}
+        item{Text("The vault locks after two minutes or when you leave it. Biometric unlock is optional and device-specific. Keep your recovery code safe. Legacy upgrades require confirmation in this beta.",fontSize=11.sp,color=Quiet)}
     }
 }
 
@@ -295,7 +319,7 @@ private object VaultApi{
             }
             Text("Original value: "+money(card.original),fontSize=12.sp,color=Quiet)
             if(card.notes.isNotBlank())Text(card.notes,fontSize=12.sp,color=Quiet)
-            Row{TextButton(enabled=!busy,onClick=edit){Text("Edit")};TextButton(enabled=!busy,onClick=delete){Text("Delete",color=Color(0xFFFF97AD))}}
+            Row{TextButton(onClick={openVaultLink(context,redeemLink(card.provider))}){Text("Redeem")};TextButton(enabled=!busy,onClick=edit){Text("Edit")};TextButton(enabled=!busy,onClick=delete){Text("Delete",color=Color(0xFFFF97AD))}}
         }
     }
 }
@@ -334,3 +358,7 @@ private object VaultApi{
         if(error.isBlank())save(VaultCard(id,provider,label.trim(),code.trim(),pin.trim(),notes.trim(),o,b,expiry,existing?.updated.orEmpty()))
     }){Text(if(busy)"Saving…" else "Save gift card")}},dismissButton={TextButton(enabled=!busy,onClick=close){Text("Cancel")}})
 }
+
+private fun openVaultLink(context:Context,url:String){runCatching{context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)))}}
+private fun balanceLink(p:String)=when(p){"Cinepolis"->"https://www.myhubble.money/check-balance/cinepolis-gift-card";"PVR INOX"->"https://www.myhubble.money/check-balance/pvr-gift-card";else->"https://offers.myhubble.money/check-balance/bookmyshow-gift-card"}
+private fun redeemLink(p:String)=when(p){"Cinepolis"->"https://cinepolisindia.com/";"PVR INOX"->"https://www.pvrcinemas.com/";else->"https://in.bookmyshow.com/"}
