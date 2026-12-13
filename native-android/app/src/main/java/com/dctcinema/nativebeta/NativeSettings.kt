@@ -22,7 +22,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.time.LocalDate
 
-@Composable internal fun NativeSettings(session:Session,films:List<Screening>,amoled:Boolean,onAppearance:(Boolean)->Unit,profilePhoto:String?,onPhoto:(String?)->Unit,close:()->Unit,signOut:()->Unit){
+@Composable internal fun NativeSettings(session:Session,films:List<Screening>,amoled:Boolean,onAppearance:(Boolean)->Unit,profilePhoto:String?,onPhoto:(String?)->Unit,onImported:()->Unit,close:()->Unit,signOut:()->Unit){
     val scope=rememberCoroutineScope()
     val context=LocalContext.current
     var section by remember{mutableStateOf("Account")}
@@ -32,6 +32,7 @@ import java.time.LocalDate
     var message by remember{mutableStateOf("")}
     var apiKey by remember{mutableStateOf("")}
     var showRemove by remember{mutableStateOf(false)}
+    var importPreview by remember{mutableStateOf<BackupPreview?>(null)}
     val topics=linkedMapOf("vault" to "Gift card vault","privacy" to "Privacy / data / account deletion","account" to "Account access","other" to "Other")
     fun work(block:suspend ()->String){
         if(working)return
@@ -39,15 +40,17 @@ import java.time.LocalDate
         scope.launch{try{status=block()}catch(e:CancellationException){throw e}catch(e:Exception){status="Operation could not be confirmed. Please retry."}finally{working=false}}
     }
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)work{val photo=ProfilePhoto.choose(context,session.id,uri);onPhoto(photo);"Profile photo saved on this device."}}
+    val importPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)work{val file=DiaryBackup.read(context,uri);importPreview=DiaryBackup.preview(session,file);"Backup checked against your cloud diary."}}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)work{
             val a=JSONArray()
-            films.forEach{a.put(JSONObject(it.raw))}
+            films.forEach{a.put(JSONObject(it.raw).put("id",it.id.toLong()))}
             val bytes=JSONObject().put("app","dct-cinema").put("visits",a).toString(2).toByteArray(Charsets.UTF_8)
             withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri,"wt")?.use{it.write(bytes)}?:error("File unavailable")}
             "Diary backup saved. Gift cards are not included."
         }
     }
+    importPreview?.let{preview->AlertDialog(onDismissRequest={if(!working)importPreview=null},title={Text("Import diary backup?")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Account: "+session.email);Text("New screenings: "+preview.plan.eligible.size);Text("Already present (skip): "+preview.plan.existing);Text("Previously deleted (skip): "+preview.plan.deleted);Text("Duplicate or invalid entries (skip): "+(preview.file.duplicates+preview.file.invalid));Text("Only import your own backup. Existing screenings will not be overwritten; deleted IDs remain excluded.",fontSize=12.sp);if(working)LinearProgressIndicator(Modifier.fillMaxWidth())}},confirmButton={TextButton(enabled=!working&&preview.plan.eligible.isNotEmpty(),onClick={work{val result=DiaryBackup.apply(session,preview);importPreview=null;onImported();if(result.interrupted)"Import stopped after "+result.inserted+" confirmed inserts. Refresh and preview again to verify remaining records." else "Imported "+result.inserted+" new screenings; "+result.skipped+" skipped during import."}}){Text("Import missing records")}},dismissButton={TextButton(enabled=!working,onClick={importPreview=null}){Text("Cancel")}})}
     if(showRemove)AlertDialog(onDismissRequest={showRemove=false},title={Text("Use shared movie connection?")},text={Text("Remove your personal TMDB key from your account. This also affects the website.")},confirmButton={TextButton(onClick={showRemove=false;work{Backend.call("/rest/v1/tmdb_settings?user_id=eq."+session.id,session.token,method="DELETE",prefer="return=minimal");"App connection selected."}}){Text("Remove personal key")}},dismissButton={TextButton(onClick={showRemove=false}){Text("Cancel")}})
     AlertDialog(onDismissRequest={if(!working)close()},title={Text("DCT Cinema Settings",fontWeight=FontWeight.Bold)},text={
         Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -75,7 +78,8 @@ import java.time.LocalDate
                     Text("Diary data & backup",fontSize=19.sp,fontWeight=FontWeight.Bold)
                     Text("Export the loaded diary records in the existing DCT Cinema JSON format. No gift card codes, PINs or vault secrets are included.",fontSize=12.sp)
                     Button(enabled=!working,onClick={export.launch("dct-cinema-backup-"+LocalDate.now()+".json")}){Text("Export diary backup")}
-                    Text("For import or advanced recovery, use the existing web app. Native import is not enabled until deletion and merge tests pass.",fontSize=12.sp)
+                    OutlinedButton(enabled=!working,onClick={importPicker.launch(arrayOf("application/json","text/plain","application/octet-stream"))}){Text("Import diary backup")}
+                    Text("Import previews missing records, checks cloud deletion markers and preserves newer cloud records. Up to 1,000 screenings / 30 MB per file.",fontSize=12.sp)
                 }
                 else->{
                     Text("Legal & Support",fontSize=19.sp,fontWeight=FontWeight.Bold)
