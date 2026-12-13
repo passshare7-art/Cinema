@@ -377,7 +377,7 @@ class MainActivity : FragmentActivity() {
                         if(tab=="Home"){
                             Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(20.dp)).clickable(onClick={monthPicker=true},role=Role.Button).padding(horizontal=9.dp,vertical=9.dp)){Text(period.format(DateTimeFormatter.ofPattern("MMM yy",Locale.ENGLISH))+" ▾",fontSize=11.sp,color=Color.White)}
                             Spacer(Modifier.width(5.dp))
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(Color.White.copy(alpha=.06f)).clickable(onClick={tab="Gift Cards"},role=Role.Button),contentAlignment=Alignment.Center){CinemaTabIcon("Gift Cards",Lilac,Modifier.size(17.dp))}
+                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.06f)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(20.dp)).clickable(onClick={tab="Gift Cards"},role=Role.Button).semantics{contentDescription="Gift card vault"},contentAlignment=Alignment.Center){CinemaTabIcon("Gift Cards",DctInk,Modifier.size(20.dp))}
                             Spacer(Modifier.width(4.dp))
                         }
                         Box{
@@ -664,7 +664,7 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
         item{Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){Box{TextButton(onClick={yearMenu=true}){Text(period.year.toString()+" ▾")};DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}){years.forEach{y->DropdownMenuItem(text={Text(y.toString())},onClick={onPeriod(period.withYear(y));allTime=false;yearMenu=false})}}};FilterChip(selected=!allTime,onClick={allTime=false},label={Text("Year")});FilterChip(selected=allTime,onClick={allTime=true},label={Text("All Time")})}}
         item{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Screenings",films.size.toString(),Modifier.weight(1f));MiniStat("Total paid",compactMoney(paid(films)),Modifier.weight(1f))};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Total saved",compactMoney(saved(films)),Modifier.weight(1f));MiniStat("Average ticket",compactMoney(if(films.isEmpty())0.0 else paid(films)/films.size),Modifier.weight(1f))}}}
         if(films.isNotEmpty())item{GlassPanel{Text("TOP GENRE",fontSize=10.sp,color=Muted);Text(genres.firstOrNull()?.first?:"No genre",fontSize=28.sp,fontWeight=FontWeight.Bold,color=Lilac);Text((genres.firstOrNull()?.second?.size?:0).toString()+" of "+films.size+" screenings",fontSize=12.sp,color=Muted)}}
-        item{GlassPanel{Text("Movies Per Month",fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth().height(100.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.Bottom){counts.forEachIndexed{i,n->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Bottom){Text(n.toString(),fontSize=8.sp,color=Muted);Box(Modifier.width(12.dp).height((if(n==0)3f else 64f*n/max).dp).clip(RoundedCornerShape(4.dp)).background(Lilac));Text("JFMAMJJASOND"[i].toString(),fontSize=9.sp,color=Muted)}}}}}
+        item{GlassPanel{Text("Movies Per Month",fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth().height(108.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.Bottom){counts.forEachIndexed{i,n->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.height(88.dp),contentAlignment=Alignment.BottomCenter){Column(horizontalAlignment=Alignment.CenterHorizontally){Text(n.toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted);Box(Modifier.width(12.dp).height((if(n==0)3f else 64f*n/max).dp).clip(RoundedCornerShape(4.dp)).background(Lilac))}};Spacer(Modifier.height(4.dp));Text("JFMAMJJASOND"[i].toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted)}}}}}
         listOf("Genres Breakdown" to genres,"Cinemas" to cinemas,"Viewing formats" to formats).forEach{(title,groups)->if(groups.isNotEmpty())item{GlassPanel{Text(title,fontSize=18.sp,fontWeight=FontWeight.Bold);groups.forEach{(name,rows)->Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(name,fontSize=12.sp,modifier=Modifier.weight(1f));Text(rows.size.toString()+" · "+compactMoney(paid(rows)),fontSize=11.sp,color=Muted)};LinearProgressIndicator(progress={rows.size.toFloat()/groups.first().second.size},modifier=Modifier.fillMaxWidth().padding(top=5.dp).height(5.dp).clip(RoundedCornerShape(4.dp)),color=Lilac,trackColor=Color.White.copy(alpha=.08f))}}}}
     }
 }
@@ -823,21 +823,24 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     }
 }
 @Composable private fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
-    val tabs=listOf("Home","Add","Masterpiece","Gift Cards","Insights")
+    // The current website has four slots; Gift Cards remains accessible from Home's wallet.
+    val tabs=listOf("Home","Add","Masterpiece","Insights")
     val selected=tabs.indexOf(tab)
-    BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp).height(64.dp).clip(RoundedCornerShape(32.dp))
-        .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=.98f),MaterialTheme.colorScheme.background.copy(alpha=.96f))))
-        .border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(32.dp)).padding(4.dp)){
-        val cell=maxWidth/5
-        val offset by animateDpAsState(cell*selected.coerceAtLeast(0).toFloat(),spring(dampingRatio=.85f,stiffness=450f),label="Tab lens")
-        val opacity by animateFloatAsState(if(selected<0)0f else 1f,label="Lens visibility")
-        Box(Modifier.offset(x=offset+2.dp).width(cell-4.dp).fillMaxHeight().clip(RoundedCornerShape(27.dp)).background(Brush.verticalGradient(listOf(Lilac.copy(alpha=.23f*opacity),Lilac.copy(alpha=.10f*opacity)))).border(1.dp,Lilac.copy(alpha=.20f*opacity),RoundedCornerShape(27.dp)))
-        Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
-            tabs.forEach{item->
-                val color=if(tab==item||item=="Add")Lilac else Muted
-                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(27.dp)).clickable(role=Role.Tab,onClick={onTab(item)}),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-                    if(item=="Add"){Box(Modifier.size(42.dp).clip(RoundedCornerShape(21.dp)).background(Brush.verticalGradient(listOf(Lilac.copy(alpha=.24f),Lilac.copy(alpha=.12f)))).border(1.dp,Lilac.copy(alpha=.30f),RoundedCornerShape(21.dp)),contentAlignment=Alignment.Center){CinemaTabIcon(item,color,Modifier.size(26.dp))}}else CinemaTabIcon(item,color,Modifier.size(21.dp))
-                    if(item!="Add"){Spacer(Modifier.height(4.dp));Text(item,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(tab==item)Color.White else Muted)}
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp),contentAlignment=Alignment.Center){
+        BoxWithConstraints(Modifier.widthIn(max=384.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=.92f),MaterialTheme.colorScheme.surface.copy(alpha=.78f))))
+            .border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(32.dp)).padding(6.dp)){
+            val cell=maxWidth/4
+            val offset by animateDpAsState(cell*selected.coerceAtLeast(0).toFloat(),androidx.compose.animation.core.tween(200,easing=androidx.compose.animation.core.LinearOutSlowInEasing),label="Tab lens")
+            val opacity by animateFloatAsState(if(selected<0)0f else 1f,label="Lens visibility")
+            Box(Modifier.offset(x=offset).width(cell).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha=.12f*opacity)).border(1.dp,Color.White.copy(alpha=.10f*opacity),RoundedCornerShape(26.dp)))
+            Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
+                tabs.forEach{item->
+                    val color=if(tab==item)DctInk else Muted
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable(role=if(item=="Add")Role.Button else Role.Tab,onClick={onTab(item)}).semantics{contentDescription=if(item=="Add")"Add movie" else item},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                        if(item=="Add"){Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(DctAmber),contentAlignment=Alignment.Center){CinemaTabIcon(item,Color(0xFF261A0D),Modifier.size(20.dp))}}
+                        else{CinemaTabIcon(item,color,Modifier.size(20.dp));Spacer(Modifier.height(2.dp));Text(item,fontSize=11.sp,lineHeight=14.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis,color=color)}
+                    }
                 }
             }
         }
