@@ -251,10 +251,11 @@ class MainActivity : FragmentActivity() {
             if(session!==current)break
             if(current.expiresAt<=System.currentTimeMillis()/1000+120&&!busy&&!mutationBusy){
                 try{
+                    val generation=store.generation()
                     val next=Backend.renew(current.refreshToken)
                     if(next.id!=current.id)error("Account mismatch")
                     if(session===current){
-                        withContext(Dispatchers.IO){store.save(next)}
+                        withContext(Dispatchers.IO){store.save(next,generation)}
                         if(session===current){current.token=next.token;current.refreshToken=next.refreshToken;current.expiresAt=next.expiresAt}
                     }
                 }catch(e:CancellationException){throw e}catch(e:Exception){

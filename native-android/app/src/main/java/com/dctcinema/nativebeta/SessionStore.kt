@@ -14,6 +14,8 @@ import javax.crypto.spec.GCMParameterSpec
 internal class SessionStore(context:Context){
     private val prefs=context.getSharedPreferences("dct_session_v1",Context.MODE_PRIVATE)
     private val alias="dct.native.session.v1"
+    private var generation=0L
+    @Synchronized fun generation()=generation
     private fun keyStore()=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
     private fun key():SecretKey{
         val old=keyStore().getKey(alias,null) as? SecretKey
@@ -23,7 +25,8 @@ internal class SessionStore(context:Context){
                 .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build())
         }.generateKey()
     }
-    @Synchronized fun save(s:Session){
+    @Synchronized fun save(s:Session,expectedGeneration:Long=generation){
+        check(expectedGeneration==generation){"Session was closed"}
         val raw=JSONObject().put("owner",s.id).put("refresh",s.refreshToken).toString().toByteArray(Charsets.UTF_8)
         try{
             val cipher=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key());updateAAD(alias.toByteArray(Charsets.UTF_8))}
@@ -40,6 +43,7 @@ internal class SessionStore(context:Context){
         try{val p=JSONObject(String(raw,Charsets.UTF_8));return p.getString("owner") to p.getString("refresh")}finally{raw.fill(0)}
     }
     @Synchronized fun clear(){
+        generation++
         prefs.edit().remove("session").commit()
         runCatching{keyStore().deleteEntry(alias)}
     }
