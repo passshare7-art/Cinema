@@ -8,6 +8,12 @@ import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -340,48 +346,55 @@ class MainActivity : FragmentActivity() {
             Button(onClick={openEditor(null)},enabled=!busy&&!mutationBusy,modifier=Modifier.fillMaxWidth()){Text("Manual entry")}
         }
     },confirmButton={TextButton(onClick={addMenu=false}){Text("Close")}})
-    Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={
-        Surface(color=MaterialTheme.colorScheme.surface.copy(alpha=.96f),shape=RoundedCornerShape(32.dp),modifier=Modifier.padding(horizontal=12.dp,vertical=5.dp).navigationBarsPadding().border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(32.dp))){
-            Row(Modifier.fillMaxWidth().padding(4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
-                listOf("Home","Add","Masterpiece","Gift Cards","Insights").forEach{item->
-                    val active=tab==item
-                    Column(Modifier.weight(1f).height(55.dp).clip(RoundedCornerShape(27.dp)).background(if(active) Lilac.copy(alpha=.17f) else Color.Transparent).clickable{if(item=="Add")addMenu=true else tab=item},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-                        Text(when(item){"Home"->"⌂";"Add"->"＋";"Masterpiece"->"♛";"Gift Cards"->"▣";else->"▥"},color=if(active||item=="Add") Lilac else Muted,fontSize=24.sp,lineHeight=26.sp)
-                        if(item!="Add") Text(item,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(active)Color.White else Muted)
+    var monthPicker by remember{mutableStateOf(false)}
+    if(monthPicker)MonthChooser(period,{monthPicker=false},{p->period=p;monthPicker=false})
+    Scaffold(containerColor=MaterialTheme.colorScheme.background,
+        contentWindowInsets=WindowInsets.safeDrawing,
+        bottomBar={CinemaTabBar(tab,amoled,{item->if(item=="Add")addMenu=true else tab=item})}
+    ){padding->
+        Column(Modifier.fillMaxSize().padding(padding)){
+            Surface(color=MaterialTheme.colorScheme.background.copy(alpha=.95f)){
+                Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=if(amoled).20f else .46f),Color.Transparent)))){
+                    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
+                        Box(Modifier.weight(1f)){
+                            Row(Modifier.clickable(onClick={menu=true},role=Role.Button).padding(vertical=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                CinemaEmblem(Modifier.size(34.dp))
+                                Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.ExtraBold,letterSpacing=.65.sp,color=Color.White,fontSize=13.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontSize=11.sp,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis)}
+                            }
+                            DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                                DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
+                                DropdownMenuItem(text={Text("Cinema Wrapped · Coming soon")},onClick={},enabled=false)
+                            }
+                        }
+                        if(tab=="Home"){
+                            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=.10f),RoundedCornerShape(20.dp)).clickable(onClick={monthPicker=true},role=Role.Button).padding(horizontal=9.dp,vertical=9.dp)){Text(period.format(DateTimeFormatter.ofPattern("MMM yy",Locale.ENGLISH))+" ▾",fontSize=11.sp,color=Color.White)}
+                            Spacer(Modifier.width(5.dp))
+                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(Color.White.copy(alpha=.06f)).clickable(onClick={tab="Gift Cards"},role=Role.Button),contentAlignment=Alignment.Center){CinemaTabIcon("Gift Cards",Lilac,Modifier.size(17.dp))}
+                            Spacer(Modifier.width(4.dp))
+                        }
+                        Box{
+                            Box(Modifier.size(38.dp).clickable(onClick={accountMenu=true},role=Role.Button),contentAlignment=Alignment.Center){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(34.dp))}
+                            DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
+                                DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
+                                DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
+                                DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={accountMenu=false;signoutConfirm=true})
+                            }
+                        }
                     }
+                    Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.025f),Color.Transparent))))
                 }
             }
-        }
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=16.dp)) {
-            Row(Modifier.fillMaxWidth().padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
-                Box {
-                    TextButton(onClick={menu=true},contentPadding=PaddingValues(0.dp)){Column{Text("◉ DCT CINEMA",fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp,color=Lilac,fontSize=15.sp);Text(if(tab=="Home")"Every film. Every memory." else tab,fontSize=10.sp,color=Muted)}}
-                    DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                        DropdownMenuItem(text={Text("Cinema Calendar")},onClick={menu=false;tab="Calendar"})
-                        DropdownMenuItem(text={Text("Cinema Wrapped · Coming soon")},onClick={},enabled=false)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(period.format(DateTimeFormatter.ofPattern("MMM yyyy",Locale.ENGLISH)),fontSize=11.sp,color=Muted)
-                Box {
-                    TextButton(onClick={accountMenu=true},contentPadding=PaddingValues(4.dp)){ProfileAvatar(profilePhoto.takeIf{profileOwner==current.id},Modifier.size(32.dp))}
-                    DropdownMenu(expanded=accountMenu,onDismissRequest={accountMenu=false}){
-                        DropdownMenuItem(text={Text(current.email)},onClick={},enabled=false)
-                        DropdownMenuItem(text={Text("Settings")},onClick={accountMenu=false;settingsOpen=true})
-                        DropdownMenuItem(text={Text("Sign out")},enabled=!busy&&!mutationBusy,onClick={accountMenu=false;signoutConfirm=true})
-                    }
-                }
-            }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(status.isNotBlank()) {Text(status,color=Muted,fontSize=12.sp);TextButton(enabled=!busy,onClick={refresh(current)}){Text("Retry")}}
-            if (!loaded && !busy && status.isBlank()) TextButton(onClick={refresh(current)}){Text("Load diary")}
-            if(loaded) when(tab){
-                "Home" -> Diary(films,period,now,{period=it},{refresh(current)},busy,{details=it},{addMenu=true},{tab="Gift Cards"})
-                "Masterpiece" -> Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
-                "Gift Cards" -> key(current.id){NativeVault(current)}
-                "Calendar" -> key(current.id){NativeCalendar(current,films)}
-                else -> Insights(films,period,{period=it})
+            if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(status.isNotBlank())Row(Modifier.padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){Text(status,Modifier.weight(1f),color=Muted,fontSize=12.sp);TextButton(enabled=!busy,onClick={refresh(current)}){Text("Retry")}}
+            if(!loaded&&!busy&&status.isBlank())TextButton(onClick={refresh(current)}){Text("Load diary")}
+            if(loaded)Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal=16.dp)){
+                key(tab){when(tab){
+                    "Home"->Diary(films,period,now,{period=it},{refresh(current)},busy,{details=it},{addMenu=true},{tab="Gift Cards"})
+                    "Masterpiece"->Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
+                    "Gift Cards"->key(current.id){NativeVault(current)}
+                    "Calendar"->key(current.id){NativeCalendar(current,films)}
+                    else->Insights(films,period,{period=it})
+                }}
             }
         }
     }
@@ -451,46 +464,61 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
 
 @Composable private fun Diary(all:List<Screening>,period:YearMonth,now:YearMonth,onPeriod:(YearMonth)->Unit,refresh:()->Unit,busy:Boolean,onDetails:(Screening)->Unit,onAdd:()->Unit,onVault:()->Unit){
     var query by remember { mutableStateOf("") }
-    var breakdown by remember { mutableStateOf(false) }
     val pager=rememberPagerState(pageCount={2})
     val scope=rememberCoroutineScope()
+    val homeScroll=rememberLazyListState()
+    val yearScroll=rememberLazyListState()
+    val monthScroll=rememberLazyListState(initialFirstVisibleItem=(period.monthValue-3).coerceIn(0,11))
     val yr=yearRows(all,period.year)
     val mo=monthRows(all,period)
     val previous=period.minusMonths(1)
     val prevYear=yearRows(all,period.year-1)
     val shown=if(query.isBlank())mo else all.filter{listOf(it.title,it.cinema,it.format,it.date).any{v->v.contains(query.trim(),true)}}
-    LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item{OutlinedTextField(query,{query=it},placeholder={Text("Search your diary")},singleLine=true,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),trailingIcon={if(query.isNotBlank())TextButton(onClick={query=""}){Text("×")}})}
-        item{Row(verticalAlignment=Alignment.CenterVertically){
-            TextButton(onClick={onPeriod(period.minusYears(1));query=""}){Text("‹")}
-            Text(period.year.toString(),fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
-            TextButton(onClick={onPeriod(period.plusYears(1));query=""}){Text("›")}
-            Spacer(Modifier.weight(1f))
-            if(period!=now)TextButton(onClick={onPeriod(now);query=""}){Text("This month",fontSize=11.sp)}
-            TextButton(onClick=refresh,enabled=!busy){Text("↻",fontSize=20.sp)}
+    fun choose(p:YearMonth){onPeriod(p);query="";scope.launch{pager.animateScrollToPage(0);homeScroll.scrollToItem(0)}}
+    LaunchedEffect(period){monthScroll.scrollToItem((period.monthValue-3).coerceIn(0,11))}
+    LaunchedEffect(pager.settledPage){if(pager.settledPage==0)homeScroll.scrollToItem(0) else yearScroll.scrollToItem(0)}
+    Column(Modifier.fillMaxSize()){
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){listOf("Monthly diary","Full year overview").forEachIndexed{i,label->
+            val selected=pager.currentPage==i
+            TextButton(onClick={scope.launch{pager.animateScrollToPage(i)}}){Text(label,fontSize=11.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal,color=if(selected)Lilac else Muted)}
         }}
-        item{LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            items((1..12).toList()){m->val p=YearMonth.of(period.year,m);val active=p==period
-                Column(Modifier.width(50.dp).clip(RoundedCornerShape(15.dp)).background(if(active)Lilac.copy(alpha=.20f)else MaterialTheme.colorScheme.surface).clickable{onPeriod(p);query="";scope.launch{pager.scrollToPage(0)}}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    Text(p.format(monthShort),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active)Lilac else Muted)
-                    Text(monthRows(yr,p).size.toString(),fontSize=11.sp,color=Color.White)
+        HorizontalPager(state=pager,pageSpacing=16.dp,verticalAlignment=Alignment.Top,modifier=Modifier.weight(1f).fillMaxWidth()){page->
+            if(page==0)LazyColumn(state=homeScroll,modifier=Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=4.dp,bottom=24.dp)){
+                item{OutlinedTextField(query,{query=it},placeholder={Text("Search your diary")},singleLine=true,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(30.dp),trailingIcon={if(query.isNotBlank())TextButton(onClick={query=""}){Text("×")}})}
+                item{Row(verticalAlignment=Alignment.CenterVertically){
+                    TextButton(onClick={choose(period.minusYears(1))},enabled=period.year>1900){Text("‹")}
+                    Text(period.year.toString(),fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
+                    TextButton(onClick={choose(period.plusYears(1))},enabled=period.year<9999){Text("›")}
+                    Spacer(Modifier.weight(1f))
+                    if(period!=now)TextButton(onClick={choose(now)}){Text("This month",fontSize=11.sp)}
+                    TextButton(onClick=refresh,enabled=!busy){Text("↻",fontSize=20.sp)}
+                }}
+                item{LazyRow(state=monthScroll,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    items((1..12).toList()){m->val p=YearMonth.of(period.year,m);val active=p==period
+                        Column(Modifier.width(50.dp).clip(RoundedCornerShape(15.dp)).background(if(active)Lilac.copy(alpha=.20f)else MaterialTheme.colorScheme.surface).clickable{choose(p)}.padding(vertical=9.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                            Text(p.format(monthShort),fontSize=12.sp,fontWeight=FontWeight.Bold,color=if(active)Lilac else Muted)
+                            Text(monthRows(yr,p).size.toString(),fontSize=11.sp,color=Color.White)
+                        }
+                    }
+                }}
+                item{SummaryCard("Movies in "+period.format(monthLong),mo.size.toString(),"",mo.size-monthRows(all,previous).size,previous.format(monthShort),mo,listOf("Original" to compactMoney(original(mo)),"Saved" to compactMoney(saved(mo)),"Paid" to compactMoney(paid(mo))),yr.size.toString()+" in "+period.year,yr.size-prevYear.size,(period.year-1).toString())}
+                if(yr.any{it.legacy})item{Text("Includes "+yr.count{it.legacy}+" previously imported diary entries with release dates.",fontSize=10.sp,color=Muted)}
+                item{Row(verticalAlignment=Alignment.CenterVertically){Text(if(query.isBlank())period.format(monthLong)+" visits" else "Search results",fontSize=20.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));TextButton(onClick=onAdd){Text("＋ Add movie",fontSize=12.sp)}}}
+                if(shown.isEmpty())item{GlassPanel{Text(if(query.isBlank())"No screenings this month" else "No matching screenings",fontWeight=FontWeight.Bold);Text("Scan a ticket or add one manually.",color=Muted,fontSize=12.sp)}}
+                items(shown,key={it.id}){FilmCard(it){onDetails(it)}}
+                item{GlassPanel(Modifier.clickable(onClick=onVault)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("▣  Gift card vault",fontWeight=FontWeight.Bold);Text("›",color=Lilac)}}}
+            }
+            else LazyColumn(state=yearScroll,modifier=Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(top=4.dp,bottom=24.dp)){
+                item{Row(verticalAlignment=Alignment.CenterVertically){TextButton(enabled=period.year>1900,onClick={onPeriod(period.minusYears(1))}){Text("‹")};Text(period.year.toString(),fontSize=29.sp,fontWeight=FontWeight.ExtraBold);TextButton(enabled=period.year<9999,onClick={onPeriod(period.plusYears(1))}){Text("›")};Spacer(Modifier.weight(1f));TextButton(onClick={choose(now)}){Text("Today",fontSize=12.sp)}}}
+                item{SummaryCard(period.year.toString()+" · January – December",compactMoney(paid(yr)),"total paid",yr.size-prevYear.size,(period.year-1).toString(),yr,listOf("Movies" to yr.size.toString(),"Saved" to compactMoney(saved(yr)),"Original" to compactMoney(original(yr))))}
+                item{Text("Full year breakdown",fontSize=20.sp,fontWeight=FontWeight.Bold)}
+                items((1..12).toList()){m->val p=YearMonth.of(period.year,m);val rows=monthRows(yr,p)
+                    GlassPanel(Modifier.clickable{choose(p)}){
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(p.format(monthLong),fontWeight=FontWeight.Bold);Text(rows.size.toString()+" movies",fontSize=11.sp,color=Muted)};Column(horizontalAlignment=Alignment.End){Text(compactMoney(paid(rows)),fontWeight=FontWeight.Bold,color=Lilac);Text("Saved "+compactMoney(saved(rows)),fontSize=10.sp,color=Color(0xFF8BDEAD))};Spacer(Modifier.width(8.dp));Text("›",color=Muted)}
+                    }
                 }
             }
-        }}
-        item{
-            HorizontalPager(state=pager,pageSpacing=16.dp,verticalAlignment=Alignment.Top){page->
-                if(page==0)SummaryCard("Movies in "+period.format(monthLong),mo.size.toString(),"",mo.size-monthRows(all,previous).size,previous.format(monthShort),mo,listOf("Original" to compactMoney(original(mo)),"Saved" to compactMoney(saved(mo)),"Paid" to compactMoney(paid(mo))),yr.size.toString()+" in "+period.year,yr.size-prevYear.size,(period.year-1).toString())
-                else SummaryCard(period.year.toString()+" · January – December",compactMoney(paid(yr)),"total paid",yr.size-prevYear.size,(period.year-1).toString(),yr,listOf("Movies" to yr.size.toString(),"Saved" to compactMoney(saved(yr)),"Original" to compactMoney(original(yr))))
-            }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){(0..1).forEach{p->TextButton(onClick={scope.launch{pager.animateScrollToPage(p)}}){Text("●",fontSize=10.sp,color=if(pager.currentPage==p)Lilac else Muted.copy(alpha=.4f))}}}
         }
-        if(yr.any{it.legacy})item{Text("Includes "+yr.count{it.legacy}+" previously imported diary entries with release dates.",fontSize=10.sp,color=Muted)}
-        item{Row(verticalAlignment=Alignment.CenterVertically){Text(if(query.isBlank())period.format(monthLong)+" visits" else "Search results",fontSize=20.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));TextButton(onClick=onAdd){Text("＋ Add movie",fontSize=12.sp)}}}
-        if(shown.isEmpty())item{GlassPanel{Text(if(query.isBlank())"No screenings this month" else "No matching screenings",fontWeight=FontWeight.Bold);Text("Your diary will appear here.",color=Muted,fontSize=12.sp)}}
-        items(shown,key={it.id}){FilmCard(it){onDetails(it)}}
-        item{GlassPanel(Modifier.clickable(onClick=onVault)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("▣  Gift card vault",fontWeight=FontWeight.Bold);Text("›",color=Lilac)}}}
-        item{GlassPanel{Row(Modifier.fillMaxWidth().clickable{breakdown=!breakdown},horizontalArrangement=Arrangement.SpaceBetween){Text("Full year breakdown · "+period.year,fontWeight=FontWeight.Bold,fontSize=13.sp);Text(if(breakdown)"⌃" else "⌄")}
-            if(breakdown)(1..12).forEach{m->val p=YearMonth.of(period.year,m);val rows=monthRows(yr,p);Row(Modifier.fillMaxWidth().clickable{onPeriod(p);query=""}.padding(vertical=9.dp),horizontalArrangement=Arrangement.SpaceBetween){Text(p.format(monthLong)+" · "+rows.size+" movies",fontSize=12.sp);Text(compactMoney(paid(rows)),fontSize=12.sp,color=Lilac)}}}}
     }
 }
 @Composable private fun Poster(f:Screening,modifier:Modifier=Modifier){
@@ -700,4 +728,56 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 }
 @Composable private fun EditorField(label:String,value:String,onChange:(String)->Unit,busy:Boolean,numeric:Boolean=false){
     OutlinedTextField(value,onChange,label={Text(label)},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=if(numeric)KeyboardType.Decimal else KeyboardType.Text))
+}
+
+@Composable private fun CinemaEmblem(modifier:Modifier){
+    Box(modifier.clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF28233D),Color(0xFF14141F)))).border(1.dp,Brush.linearGradient(listOf(Lilac,Color(0xFF60A5FA),Color(0xFFF472B6))),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Text("DT",fontSize=14.sp,fontWeight=FontWeight.ExtraBold,color=Color.White)}
+}
+@Composable private fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
+    val tabs=listOf("Home","Add","Masterpiece","Gift Cards","Insights")
+    val selected=tabs.indexOf(tab)
+    BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp).height(64.dp).clip(RoundedCornerShape(32.dp))
+        .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface.copy(alpha=.98f),MaterialTheme.colorScheme.background.copy(alpha=.96f))))
+        .border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(32.dp)).padding(4.dp)){
+        val cell=maxWidth/5
+        val offset by animateDpAsState(cell*selected.coerceAtLeast(0).toFloat(),spring(dampingRatio=.85f,stiffness=450f),label="Tab lens")
+        val opacity by animateFloatAsState(if(selected<0)0f else 1f,label="Lens visibility")
+        Box(Modifier.offset(x=offset+2.dp).width(cell-4.dp).fillMaxHeight().clip(RoundedCornerShape(27.dp)).background(Brush.verticalGradient(listOf(Lilac.copy(alpha=.23f*opacity),Lilac.copy(alpha=.10f*opacity)))).border(1.dp,Lilac.copy(alpha=.20f*opacity),RoundedCornerShape(27.dp)))
+        Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
+            tabs.forEach{item->
+                val color=if(tab==item||item=="Add")Lilac else Muted
+                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(27.dp)).clickable(role=Role.Tab,onClick={onTab(item)}),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                    CinemaTabIcon(item,color,Modifier.size(if(item=="Add")27.dp else 21.dp))
+                    if(item!="Add"){Spacer(Modifier.height(4.dp));Text(item,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(tab==item)Color.White else Muted)}
+                }
+            }
+        }
+    }
+}
+@Composable private fun CinemaTabIcon(name:String,color:Color,modifier:Modifier){
+    Canvas(modifier){
+        val w=size.width;val h=size.height;val stroke=w*.09f
+        fun p(x:Float,y:Float)=androidx.compose.ui.geometry.Offset(w*x,h*y)
+        fun line(x:Float,y:Float,u:Float,v:Float){drawLine(color,p(x,y),p(u,v),stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round)}
+        fun path(points:List<Pair<Float,Float>>,close:Boolean=false){
+            val shape=androidx.compose.ui.graphics.Path();points.forEachIndexed{i,(x,y)->if(i==0)shape.moveTo(w*x,h*y)else shape.lineTo(w*x,h*y)}
+            if(close)shape.close();drawPath(shape,color,style=Stroke(stroke,cap=androidx.compose.ui.graphics.StrokeCap.Round,join=androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+        when(name){
+            "Home"->{path(listOf(.10f to .43f,.5f to .12f,.90f to .43f,.80f to .43f,.80f to .87f,.60f to .87f,.60f to .61f,.40f to .61f,.40f to .87f,.20f to .87f,.20f to .43f),true)}
+            "Add"->{drawCircle(color,radius=w*.44f,style=Stroke(stroke));line(.5f,.28f,.5f,.72f);line(.28f,.5f,.72f,.5f)}
+            "Masterpiece"->{val pts=(0 until 10).map{i->val a=-Math.PI/2+i*Math.PI/5;val r=if(i%2==0).44 else .20;(.5+Math.cos(a)*r).toFloat() to (.51+Math.sin(a)*r).toFloat()};path(pts,true)}
+            "Gift Cards"->{drawRoundRect(color,topLeft=p(.1f,.25f),size=androidx.compose.ui.geometry.Size(w*.8f,h*.60f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(w*.11f),style=Stroke(stroke));line(.10f,.45f,.90f,.45f);line(.24f,.66f,.44f,.66f)}
+            else->{line(.15f,.87f,.87f,.87f);line(.25f,.75f,.25f,.50f);line(.50f,.75f,.50f,.32f);line(.75f,.75f,.75f,.15f)}
+        }
+    }
+}
+@Composable private fun MonthChooser(period:YearMonth,close:()->Unit,choose:(YearMonth)->Unit){
+    var year by remember{mutableStateOf(period.year)}
+    AlertDialog(onDismissRequest=close,title={Text("Choose viewing month")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Row(verticalAlignment=Alignment.CenterVertically){TextButton(enabled=year>1900,onClick={year--}){Text("‹")};Text(year.toString(),Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.Bold,textAlign=androidx.compose.ui.text.style.TextAlign.Center);TextButton(enabled=year<9999,onClick={year++}){Text("›")}}
+            (0..3).forEach{r->Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){(1..3).forEach{c->val p=YearMonth.of(year,r*3+c);FilterChip(selected=p==period,onClick={choose(p)},label={Text(p.format(DateTimeFormatter.ofPattern("MMM",Locale.ENGLISH)))},modifier=Modifier.weight(1f))}}}
+        }
+    },confirmButton={TextButton(onClick={choose(YearMonth.now(ZoneId.of("Asia/Kolkata")))}){Text("This month")}},dismissButton={TextButton(onClick=close){Text("Cancel")}})
 }
