@@ -368,7 +368,7 @@ class MainActivity : FragmentActivity() {
                     Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
                         Box(Modifier.weight(1f)){
                             Row(Modifier.clickable(onClick={menu=true},role=Role.Button).padding(vertical=3.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                CinemaEmblem(Modifier.size(34.dp))
+                                CinemaEmblem(Modifier.size(40.dp))
                                 Column(Modifier.weight(1f,fill=false)){Text("DCT CINEMA",fontWeight=FontWeight.ExtraBold,letterSpacing=.65.sp,color=Color.White,fontSize=13.sp,maxLines=1);Text(if(tab=="Home")"Every film. Every memory." else tab,fontSize=11.sp,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis)}
                             }
                             DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
@@ -421,7 +421,7 @@ class MainActivity : FragmentActivity() {
     val context=LocalContext.current
     val production=context.packageName=="com.dctcinema"
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(26.dp),verticalArrangement=Arrangement.Center) {
-        Text("◉  DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){CinemaEmblem(Modifier.size(40.dp));Text("DCT CINEMA",color=Lilac,fontWeight=FontWeight.ExtraBold,letterSpacing=3.sp)}
         Spacer(Modifier.height(32.dp))
         Text("Every film.\nEvery memory.",fontWeight=FontWeight.ExtraBold,fontSize=43.sp,lineHeight=48.sp)
         Text("Your personal theatrical diary.",color=Muted,modifier=Modifier.padding(vertical=12.dp))
@@ -752,7 +752,23 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 }
 
 @Composable private fun CinemaEmblem(modifier:Modifier){
-    Box(modifier.clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFF28233D),Color(0xFF14141F)))).border(1.dp,Brush.linearGradient(listOf(Lilac,Color(0xFF60A5FA),Color(0xFFF472B6))),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Text("DT",fontSize=14.sp,fontWeight=FontWeight.ExtraBold,color=Color.White)}
+    // Native drawing of the website's 64-unit filmstrip mark and gradient outline.
+    val gradient=Brush.linearGradient(listOf(Color(0xFFA78BFA),Color(0xFF60A5FA),Color(0xFFF472B6)))
+    Box(modifier,contentAlignment=Alignment.Center){
+        Canvas(Modifier.fillMaxSize()){
+            val u=size.width/64f
+            val v=size.height/64f
+            val corner=androidx.compose.ui.geometry.CornerRadius(16*u,16*v)
+            val top=androidx.compose.ui.geometry.Offset(2*u,2*v)
+            val bounds=androidx.compose.ui.geometry.Size(60*u,60*v)
+            drawRoundRect(Color(0xFF14141F),topLeft=top,size=bounds,cornerRadius=corner)
+            drawRoundRect(gradient,topLeft=top,size=bounds,cornerRadius=corner,style=Stroke(2*u))
+            for(y in listOf(10f,22f,34f,46f))for(x in listOf(7f,52f)){
+                drawRoundRect(Color.White.copy(alpha=.22f),topLeft=androidx.compose.ui.geometry.Offset(x*u,y*v),size=androidx.compose.ui.geometry.Size(5*u,7*v),cornerRadius=androidx.compose.ui.geometry.CornerRadius(1.5f*u,1.5f*v))
+            }
+        }
+        Text("DT",style=androidx.compose.ui.text.TextStyle(brush=gradient,fontSize=14.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-.5).sp))
+    }
 }
 @Composable private fun CinemaTabBar(tab:String,amoled:Boolean,onTab:(String)->Unit){
     val tabs=listOf("Home","Add","Masterpiece","Gift Cards","Insights")
@@ -768,7 +784,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             tabs.forEach{item->
                 val color=if(tab==item||item=="Add")Lilac else Muted
                 Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(27.dp)).clickable(role=Role.Tab,onClick={onTab(item)}),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-                    CinemaTabIcon(item,color,Modifier.size(if(item=="Add")27.dp else 21.dp))
+                    if(item=="Add"){Box(Modifier.size(42.dp).clip(RoundedCornerShape(21.dp)).background(Brush.verticalGradient(listOf(Lilac.copy(alpha=.24f),Lilac.copy(alpha=.12f)))).border(1.dp,Lilac.copy(alpha=.30f),RoundedCornerShape(21.dp)),contentAlignment=Alignment.Center){CinemaTabIcon(item,color,Modifier.size(26.dp))}}else CinemaTabIcon(item,color,Modifier.size(21.dp))
                     if(item!="Add"){Spacer(Modifier.height(4.dp));Text(item,fontSize=9.sp,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(tab==item)Color.White else Muted)}
                 }
             }
@@ -786,10 +802,10 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
         }
         when(name){
             "Home"->{path(listOf(.10f to .43f,.5f to .12f,.90f to .43f,.80f to .43f,.80f to .87f,.60f to .87f,.60f to .61f,.40f to .61f,.40f to .87f,.20f to .87f,.20f to .43f),true)}
-            "Add"->{drawCircle(color,radius=w*.44f,style=Stroke(stroke));line(.5f,.28f,.5f,.72f);line(.28f,.5f,.72f,.5f)}
-            "Masterpiece"->{val pts=(0 until 10).map{i->val a=-Math.PI/2+i*Math.PI/5;val r=if(i%2==0).44 else .20;(.5+Math.cos(a)*r).toFloat() to (.51+Math.sin(a)*r).toFloat()};path(pts,true)}
+            "Add"->{line(.5f,.208f,.5f,.792f);line(.208f,.5f,.792f,.5f)}
+            "Masterpiece"->{path(listOf(.083f to .333f,.292f to .5f,.5f to .167f,.708f to .5f,.917f to .333f,.792f to .792f,.208f to .792f),true);line(.208f,.917f,.792f,.917f)}
             "Gift Cards"->{drawRoundRect(color,topLeft=p(.1f,.25f),size=androidx.compose.ui.geometry.Size(w*.8f,h*.60f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(w*.11f),style=Stroke(stroke));line(.10f,.45f,.90f,.45f);line(.24f,.66f,.44f,.66f)}
-            else->{line(.15f,.87f,.87f,.87f);line(.25f,.75f,.25f,.50f);line(.50f,.75f,.50f,.32f);line(.75f,.75f,.75f,.15f)}
+            else->{path(listOf(.125f to .125f,.125f to .875f,.875f to .875f));line(.333f,.667f,.333f,.542f);line(.542f,.667f,.542f,.333f);line(.75f,.667f,.75f,.208f)}
         }
     }
 }
