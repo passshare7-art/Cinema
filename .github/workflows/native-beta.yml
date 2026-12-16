@@ -22,7 +22,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle -p native-android testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest
+      - name: Build and test native APKs with bounded dependency retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          tasks=(testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest)
+          if gradle -p native-android --offline "${tasks[@]}" 2>&1 | tee gradle-offline.log; then exit 0; fi
+          for delay in 0 30 90; do
+            sleep "$delay"
+            if gradle -p native-android "${tasks[@]}" 2>&1 | tee gradle-online.log; then exit 0; fi
+            if ! grep -Eq 'Received status code (429|502|503|504)|Connection timed out' gradle-online.log; then exit 1; fi
+          done
+          exit 1
       - name: Verify beta APK and record checksum
         run: |
           set -euo pipefail
