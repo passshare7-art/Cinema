@@ -604,17 +604,30 @@ private fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("
     f.rating?.let{Text("★ "+String.format(Locale.US,"%.1f",it),fontSize=11.sp,color=Color(0xFFF0D08A),fontWeight=FontWeight.Bold)}
 }
 @Composable private fun FilmCard(f:Screening,onClick:()->Unit){
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick=onClick).padding(10.dp),verticalAlignment=Alignment.CenterVertically){
-        Poster(f,Modifier.width(56.dp).height(84.dp))
-        Column(Modifier.weight(1f).padding(horizontal=10.dp)){
-            Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=15.sp,lineHeight=20.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
-            Text(listOf(f.cinema,f.format).filter{it.isNotBlank()}.joinToString(" · ").ifBlank{"Cinema not set"},color=Muted,fontSize=11.sp)
-            Text(readableDate(f.date)+(if(f.legacy)" · Imported date" else "")+(if(f.time.isNotBlank())" · "+f.time else ""),color=Muted,fontSize=10.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){Rating(f);if(f.masterpiece)Text("♛ Masterpiece",color=Lilac,fontSize=10.sp)}
+    val shape=RoundedCornerShape(16.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(shape).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black)).border(1.dp,Color.White.copy(alpha=.12f),shape).clickable(onClick=onClick)){
+        val compact=maxWidth<=328.dp
+        Row(Modifier.fillMaxWidth().padding(start=10.dp,top=10.dp,end=16.dp,bottom=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(compact)9.dp else 12.dp)){
+            Poster(f,Modifier.width(56.dp).height(84.dp).clip(RoundedCornerShape(8.dp)))
+            Column(Modifier.weight(1f)){
+                Text(f.title,fontWeight=FontWeight.SemiBold,fontSize=if(compact)14.sp else 16.sp,lineHeight=21.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(listOf(f.cinema,f.format).filter{it.isNotBlank()}.joinToString(" · ").ifBlank{"Cinema not set"},color=Muted,fontSize=12.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text(readableDate(f.date)+(if(f.legacy)" · Imported date" else "")+(if(f.time.isNotBlank())" · "+f.time else ""),color=Muted,fontSize=12.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                if(f.rating!=null||f.masterpiece)Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    Rating(f)
+                    if(f.masterpiece)Text("♛ Masterpiece",color=Color(0xFFEAB66C),fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                }
+            }
+            Column(Modifier.widthIn(max=100.dp),horizontalAlignment=Alignment.End){
+                Text(compactMoney(f.paid?:0.0),fontSize=16.sp,lineHeight=21.sp,color=DctInk,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
+                if((f.saved?:0.0)>0)Text("saved "+compactMoney(f.saved?:0.0),fontSize=11.sp,lineHeight=15.sp,color=DctSuccess,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
         }
-        Column(horizontalAlignment=Alignment.End){Text(compactMoney(f.paid?:0.0),fontSize=13.sp,color=Color.White,fontWeight=FontWeight.Bold);if((f.saved?:0.0)>0)Text("saved "+compactMoney(f.saved?:0.0),fontSize=9.sp,color=DctSuccess)}
     }
 }
+
 @Composable internal fun Masterpieces(films:List<Screening>,onDetails:(Screening)->Unit,onBrowse:()->Unit){
     var filter by remember{mutableStateOf("All")}
     val genres=films.filter{it.genre.isNotBlank()}.groupingBy{it.genre}.eachCount().toList().sortedByDescending{it.second}.take(3)
