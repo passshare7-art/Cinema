@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Render the pinned Home markup with DiaryUiTest data, at the emulator viewport.
+
+Use the two fonts from the exact test APK. Substitute local utility CSS and icon
+outlines for the website's external Tailwind loader and Material Symbols font.
+The result is a layout reference, not a pixel-perfect production capture.
+"""
+import argparse
+import base64
+import hashlib
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import urllib.request
+import zipfile
+from html.parser import HTMLParser
+from pathlib import Path
+
+REVISION = "a8217b98babd50f0c97b5581051f98fbaf9bfd04"
+DIGEST = "a4e78c7a89753392df7592218812c31a8c662449941678eba3bed009ae56c086"
+URL = f"https://raw.githubusercontent.com/DCT-CINEMA/dct-cinema.github.io/{REVISION}/index.html"
+
+
+class Styles(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.inside = False
+        self.css = []
+
+    def handle_starttag(self, name, attrs):
+        if name == "style":
+            self.inside = True
+
+    def handle_endtag(self, name):
+        if name == "style":
+            self.inside = False
+
+    def handle_data(self, data):
+        if self.inside:
+            self.css.append(data)
+
+
+BASE = """
+*,::before,::after{box-sizing:border-box;border:0 solid}
+html{line-height:1.5}body,p,h2,h3{margin:0}button,input{font:inherit;letter-spacing:inherit;color:inherit;padding:0;margin:0}
+button{background:transparent}.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}
+.gap-2{gap:8px}.text-left{text-align:left}.hidden{display:none}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.min-w-0{min-width:0}.shrink-0{flex-shrink:0}
+"""
+DATA = """
+var period='2026-12',CUR='₹',dctEditorialQuery='',dctEditorialSummary=0;
+var movies=[{id:101,title:'Synthetic December Film',date:'2026-12-12',masterpiece:true},
+            {id:102,title:'Synthetic November Film',date:'2026-11-10'}]
+.map(m=>({...m,cin:'Synthetic Cinema',fmt:'2D',time:'10:00',rating:4.5,price:150,disc:50}));
+function today(){return '2026-12-21'}
+"""
+RENDER = """
+function render(){
+  document.getElementById('main').innerHTML=dctEditorialHome();
+  dctEditorialBind();
+}
+render();
+const symbols={
+  search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  account_balance_wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-6v5h6"/>',
+  settings:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  confirmation_number:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M14 5v14"/>'
+};
+for(const e of document.querySelectorAll('.material-symbols-outlined')){
+  const name=e.textContent.trim(), size=name==='search'?18:20;
+  if(symbols[name]) e.innerHTML='<svg style="display:block" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+symbols[name]+'</svg>';
+}
+document.fonts.ready.then(()=>{
+  const m=document.querySelector('.ed-months'),c=document.querySelector('.ed-carousel');
+  m.scrollLeft=m.scrollWidth;
+  c.scrollLeft=dctEditorialSummary?c.scrollWidth:0;
+  document.title=document.querySelector('.ed-visit') && c.children.length===2 ? 'DCT_REFERENCE_READY' : 'Missing layout';
+});
+"""
+
+
+def fixture(raw, apk):
+    if hashlib.sha256(raw).hexdigest() != DIGEST:
+        raise ValueError("Unexpected website source. Review the pinned revision first.")
+    source = raw.decode()
+    lines = source.splitlines()
+    styles = Styles()
+    styles.feed(source)
+    css = [BASE] + styles.css
+    with zipfile.ZipFile(apk) as z:
+        for name, font, weights in (("Instrument Serif", "instrument_serif", "400"), ("Inter", "inter", "100 900")):
+            encoded = base64.b64encode(z.read("res/font/dct_" + font + ".ttf")).decode()
+            css.append("@font-face{font-family:'%s';font-weight:%s;src:url(data:font/ttf;base64,%s)}" % (name, weights, encoded))
+
+    # Only the header, main, nav and reviewed pure formatting and Home functions.
+    # No auth, sync, vault, account initialization, or external scripts.
+    shell = "\n".join(lines[1487:1496]) + "<nav" + lines[1496].split("<nav", 1)[1].split("</nav>", 1)[0] + "</nav>"
+    js = DATA + "\n".join(lines[1499:1501] + lines[1503:1508] + [lines[1635]] +
+                           lines[1647:1653] + lines[1669:1703]) + "\n"
+    if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
+        raise ValueError("Unexpected dependencies in Home fixture")
+    start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-c3ludGhldGlj'; font-src data:; img-src data:">
+<style>"""
+    body = '</style></head><body class="bg-surface text-on-surface font-body-md min-h-screen dct-home-view" data-ed-view="home">'
+    return start + "\n".join(css) + body + shell + '<script nonce="c3ludGhldGlj">' + js
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("apk", type=Path)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--source", type=Path, help="Local copy of the pinned index.html")
+    args = parser.parse_args()
+    if args.source:
+        raw = args.source.read_bytes()
+    else:
+        with urllib.request.urlopen(URL, timeout=25) as response:
+            raw = response.read(1_000_000)
+    page = fixture(raw, args.apk)
+    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    if not chrome:
+        raise RuntimeError("Chrome is required for the Home layout comparison")
+    args.directory.mkdir(exist_ok=True, parents=True)
+    for index, label in enumerate(("monthly", "yearly")):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "home.html"
+            path.write_text(page + f"dctEditorialSummary={index};" + RENDER + "</script></body></html>", encoding="utf-8")
+            output = Path(folder) / "screen.png"
+            process = subprocess.run([
+                chrome, "--headless", "--disable-background-networking", "--hide-scrollbars",
+                "--force-device-scale-factor=1", "--window-size=320,640", "--virtual-time-budget=3000",
+                "--no-first-run", "--user-data-dir=" + folder + "/profile",
+                "--screenshot=" + str(output), "--dump-dom", path.as_uri()
+            ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45, check=True)
+            if b"<title>DCT_REFERENCE_READY</title>" not in process.stdout:
+                raise RuntimeError("Website reference did not finish rendering")
+            png = output.read_bytes()
+            if struct.unpack(">II", png[16:24]) != (320, 640):
+                raise RuntimeError("Unexpected viewport")
+            (args.directory / ("web-" + label + ".png")).write_bytes(png)
+            print("Rendered synthetic", label, "at 320 x 640 using", REVISION)
+
+
+if __name__ == "__main__":
+    main()

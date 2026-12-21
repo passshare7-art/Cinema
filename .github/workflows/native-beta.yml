@@ -63,6 +63,17 @@ jobs:
           path: ci-apks/
           if-no-files-found: error
           retention-days: 14
+      - name: Render synthetic website references at emulator size
+        id: home_reference
+        continue-on-error: true
+        run: python3 native-android/tools/render_home_reference.py ci-apks/app-debug.apk home-reference
+      - uses: actions/upload-artifact@v4
+        if: steps.home_reference.outcome == 'success'
+        with:
+          name: native-home-web-reference
+          path: home-reference/*.png
+          if-no-files-found: error
+          retention-days: 14
   smoke:
     needs: build
     runs-on: ubuntu-latest
@@ -129,8 +140,8 @@ jobs:
           import re, pathlib, sys
           output = pathlib.Path("native-test-results/instrumentation.txt").read_text()
           match = re.search(r"(?m)^OK \((\d+) tests?\)\s*$", output)
-          if not match or int(match.group(1)) < 9:
-              sys.exit("::error::Expected at least nine passing instrumentation tests")
+          if not match or int(match.group(1)) < 12:
+              sys.exit("::error::Expected at least twelve passing instrumentation tests")
           if not re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", output):
               sys.exit("::error::Instrumentation did not finish normally")
           if re.search(r"(?im)^FAILURES!!!|^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_STATUS_CODE: -[12]\s*$|^INSTRUMENTATION_RESULT: shortMsg=", output):
