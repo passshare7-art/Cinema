@@ -797,7 +797,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     val selected=tabs.indexOf(tab)
     val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = 12.dp))
     Box(Modifier.fillMaxWidth().windowInsetsPadding(bottom).padding(start=16.dp,end=16.dp,top=12.dp),contentAlignment=Alignment.Center){
-        BoxWithConstraints(Modifier.widthIn(max=384.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
+        BoxWithConstraints(Modifier.widthIn(max=384.dp).fillMaxWidth().height(64.dp).testTag("bottom-navigation").clip(RoundedCornerShape(32.dp))
             .border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(32.dp))){
             Box(Modifier.matchParentSize().then(backdrop))
             Box(Modifier.matchParentSize().background(dctGlass(amoled,strong=true)))

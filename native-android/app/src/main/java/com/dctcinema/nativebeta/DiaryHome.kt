@@ -273,7 +273,13 @@ private fun SummaryCard(
         val compact = maxWidth <= 328.dp
         val inset = if (compact) 17.dp else 21.dp
         val maxComparison = (maxWidth - inset * 2) * .46f
-        Column(modifier.fillMaxWidth().padding(inset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Leave the entire page selector tappable above the floating bar, including
+        // the yearly page where the date label can take two lines.
+        val shortDisplay = LocalHomeGap.current < 16.dp
+        val verticalInset = if (shortDisplay) 12.dp else inset
+        val sectionGap = if (shortDisplay) 12.dp else 16.dp
+        Column(modifier.fillMaxWidth().padding(horizontal = inset, vertical = verticalInset),
+            verticalArrangement = Arrangement.spacedBy(sectionGap)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(if (annual) "$yearNumber · January – December" else "Movies in " + period.format(monthLong),
@@ -336,7 +342,7 @@ private fun SummaryCarousel(
     }
     // Keep the visual marks at 20/6dp with a 6dp gap and give both a wider tap area.
     val first by animateDpAsState(if (pager.currentPage == 0) 20.dp else 6.dp, tween(180), label = "Summary page")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+    Row(Modifier.fillMaxWidth().testTag("summary-controls"), horizontalArrangement = Arrangement.Center) {
         listOf("Monthly summary", "Yearly summary").forEachIndexed { index, title ->
             val active = pager.currentPage == index
             val width = if (index == 0) first else 26.dp - first

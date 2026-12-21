@@ -66,7 +66,10 @@ jobs:
       - name: Render synthetic website references at emulator size
         id: home_reference
         continue-on-error: true
-        run: python3 native-android/tools/render_home_reference.py ci-apks/app-debug.apk home-reference
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dct-web"
+          "$RUNNER_TEMP/dct-web/bin/python" -m pip install --only-binary=:all: --disable-pip-version-check playwright==1.57.0
+          "$RUNNER_TEMP/dct-web/bin/python" native-android/tools/render_home_reference.py ci-apks/app-debug.apk home-reference
       - uses: actions/upload-artifact@v4
         if: steps.home_reference.outcome == 'success'
         with:
@@ -152,7 +155,7 @@ jobs:
         if: always()
         run: |
           mkdir -p native-visual-evidence
-          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly masterpiece-grid navigation add-screening settings-account; do
+          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-visits masterpiece-grid navigation add-screening settings-account; do
             if adb exec-out run-as com.dctcinema.nativebeta cat "files/visual-evidence/$name.png" > "native-visual-evidence/$name.png" 2>/dev/null; then
               if ! test -s "native-visual-evidence/$name.png"; then rm -f "native-visual-evidence/$name.png"; fi
             else

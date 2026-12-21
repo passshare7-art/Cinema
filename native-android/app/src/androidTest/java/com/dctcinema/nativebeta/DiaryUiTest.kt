@@ -46,7 +46,9 @@ class DiaryUiTest {
         rule.onNodeWithText("— 0 vs Nov").assertIsDisplayed()
         rule.waitForIdle()
         // A visible node can still sit underneath the floating navigation bar.
-        val lensTop = rule.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot.top
+        val lensTop = rule.onNodeWithTag("bottom-navigation").fetchSemanticsNode().boundsInRoot.top
+        val controls = rule.onNodeWithTag("summary-controls")
+        assertTrue("Monthly controls under navigation", controls.fetchSemanticsNode().boundsInRoot.bottom <= lensTop)
         val savings = rule.onAllNodesWithText("25%").onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue("Savings must be above navigation", savings.bottom < lensTop)
         VisualEvidence.capture("diary-monthly", rule.onRoot().captureToImage())
@@ -57,6 +59,7 @@ class DiaryUiTest {
         rule.onNodeWithText("₹300").assertIsDisplayed()
         rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
         rule.onNodeWithTag("diary-search").assertIsDisplayed()
+        assertTrue("Yearly controls under navigation", controls.fetchSemanticsNode().boundsInRoot.bottom <= lensTop)
         val yearlySavings = rule.onAllNodesWithText("25%").onLast().fetchSemanticsNode().boundsInRoot
         assertTrue("Annual savings must be above navigation", yearlySavings.bottom < lensTop)
         VisualEvidence.capture("diary-yearly", rule.onRoot().captureToImage())
@@ -64,6 +67,9 @@ class DiaryUiTest {
         rule.onNodeWithText("Movies in December").assertIsDisplayed()
         rule.onNodeWithTag("home-diary").performScrollToNode(hasText("Synthetic December Film"))
         rule.onNodeWithText("Synthetic December Film").assertIsDisplayed()
+        rule.onNodeWithTag("home-diary").performScrollToNode(hasTestTag("year-breakdown"))
+        rule.waitForIdle()
+        VisualEvidence.capture("diary-visits", rule.onRoot().captureToImage())
     }
 
     @Test fun breakdownSelectsMonthAndCollapses() {

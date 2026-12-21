@@ -8,15 +8,14 @@ The result is a layout reference, not a pixel-perfect production capture.
 import argparse
 import base64
 import hashlib
-import re
 import shutil
 import struct
-import subprocess
-import tempfile
 import urllib.request
 import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
+
+from playwright.sync_api import sync_playwright
 
 REVISION = "a8217b98babd50f0c97b5581051f98fbaf9bfd04"
 DIGEST = "a4e78c7a89753392df7592218812c31a8c662449941678eba3bed009ae56c086"
@@ -133,23 +132,25 @@ def main():
         raise RuntimeError("Chrome is required for the Home layout comparison")
     args.directory.mkdir(exist_ok=True, parents=True)
     previous = None
-    for index, label in enumerate(("monthly", "yearly")):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "home.html"
-            path.write_text(page + f"dctEditorialSummary={index};" + RENDER + "</script></body></html>", encoding="utf-8")
-            output = Path(folder) / "screen.png"
-            process = subprocess.run([
-                chrome, "--headless", "--disable-background-networking", "--hide-scrollbars",
-                "--force-device-scale-factor=1", "--window-size=320,640", "--virtual-time-budget=3000",
-                "--no-first-run", "--user-data-dir=" + folder + "/profile",
-                "--screenshot=" + str(output), "--dump-dom", path.as_uri()
-            ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45, check=True)
-            metrics = re.search(rb'data-measurements="([0-9,-]+)"', process.stdout)
-            if metrics:
-                print("Carousel width, height, extent, scroll offset, month strip height, and section tops:", metrics[1].decode())
-            if b"<title>DCT_REFERENCE_READY</title>" not in process.stdout:
+    # A small desktop window can still lay out at Chrome's 500px minimum width.
+    # Emulate the CSS viewport directly, with no browser chrome or external requests.
+    with sync_playwright() as engine:
+        browser = engine.chromium.launch(executable_path=chrome, headless=True)
+        context = browser.new_context(offline=True, viewport={"width": 320, "height": 640}, device_scale_factor=1)
+        for index, label in enumerate(("monthly", "yearly")):
+            tab = context.new_page()
+            tab.set_content(page + f"dctEditorialSummary={index};" + RENDER + "</script></body></html>")
+            tab.evaluate("document.fonts.ready")
+            tab.wait_for_function("Boolean(document.body.dataset.measurements)", timeout=10000)
+            metrics = tab.evaluate("document.body.dataset.measurements")
+            print("Carousel width, height, extent, scroll offset, month strip height, and section tops:", metrics)
+            if tab.title() != "DCT_REFERENCE_READY":
                 raise RuntimeError("Website reference did not finish rendering")
-            png = output.read_bytes()
+            tab.wait_for_function(
+                "index => Math.abs(document.querySelectorAll('.ed-summary-card')[index].getBoundingClientRect().x - 16) < 1",
+                arg=index, timeout=10000)
+            png = tab.screenshot(animations="disabled")
+            tab.close()
             if struct.unpack(">II", png[16:24]) != (320, 640):
                 raise RuntimeError("Unexpected viewport")
             if previous == png:
@@ -157,6 +158,7 @@ def main():
             previous = png
             (args.directory / ("web-" + label + ".png")).write_bytes(png)
             print("Rendered synthetic", label, "at 320 x 640 using", REVISION)
+        browser.close()
 
 
 if __name__ == "__main__":
