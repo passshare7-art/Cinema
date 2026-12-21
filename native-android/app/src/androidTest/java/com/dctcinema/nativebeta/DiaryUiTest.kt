@@ -1,6 +1,5 @@
 package com.dctcinema.nativebeta
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -24,33 +23,91 @@ class DiaryUiTest {
     private fun film(id:String,title:String,date:String,masterpiece:Boolean=false)=Screening(
         id,title,date,"Synthetic Cinema","2D","",masterpiece,150.0,50.0,false,4.5,"Drama","10:00","A1","","","{}","2026-12-13T00:00:00Z")
     private val films=listOf(film("101","Synthetic December Film","2026-12-12",true),film("102","Synthetic November Film","2026-11-10"))
-    @Test fun independentAnnualPageAndMonthSelection(){
-        rule.setContent{
-            var period by remember{mutableStateOf(december)}
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){
-                Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
-                    Diary(films,period,december,{period=it},{},false,{},{},{})
+    private fun home(records: List<Screening> = films) {
+        rule.setContent {
+            var period by remember { mutableStateOf(december) }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                HomeSurface(false, {}) {
+                    Diary(records, period, december, { period = it }, {}, {}, {}) {
+                        CinemaHeader("Home", false, null, {}, {}, {}, {}, {}, false)
+                    }
                 }
             }
         }
-        rule.onNodeWithText("Monthly diary").assertIsDisplayed()
-        rule.onNodeWithText("Movies in December").assertExists()
-        rule.waitForIdle()
-        VisualEvidence.capture("diary-monthly",rule.onRoot().captureToImage())
-        rule.onNodeWithText("Full year overview").performClick()
-        rule.waitUntil(10000){rule.onAllNodesWithText("Full year breakdown").fetchSemanticsNodes().isNotEmpty()}
-        rule.onNodeWithText("2026 · January – December").assertExists()
-        rule.waitForIdle()
-        VisualEvidence.capture("diary-yearly",rule.onRoot().captureToImage())
-        rule.onNodeWithText("Monthly diary").performClick()
-        rule.waitUntil(10000){rule.onAllNodesWithText("Movies in December").fetchSemanticsNodes().isNotEmpty()}
-        rule.onNodeWithTag("diary-search").assertIsDisplayed()
     }
+
+    @Test fun summarySwipeKeepsDiaryAndMonthInPlace() {
+        home()
+        rule.onNodeWithContentDescription("Open Cinema Hub").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Home").assertIsDisplayed()
+        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
+        rule.onNodeWithText("Movies in December").assertIsDisplayed()
+        rule.onNodeWithText("— 0 vs Nov").assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("diary-monthly", rule.onRoot().captureToImage())
+        rule.onNodeWithTag("summary-carousel").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Yearly summary").assertIsSelected()
+        rule.onNodeWithText("2026 · January – December").assertIsDisplayed()
+        rule.onNodeWithText("₹300").assertIsDisplayed()
+        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithTag("diary-search").assertIsDisplayed()
+        VisualEvidence.capture("diary-yearly", rule.onRoot().captureToImage())
+        rule.onNodeWithContentDescription("Monthly summary").performClick().assertIsSelected()
+        rule.onNodeWithText("Movies in December").assertIsDisplayed()
+        rule.onNodeWithTag("home-diary").performScrollToNode(hasText("Synthetic December Film"))
+        rule.onNodeWithText("Synthetic December Film").assertIsDisplayed()
+    }
+
+    @Test fun breakdownSelectsMonthAndCollapses() {
+        home()
+        rule.onNodeWithContentDescription("Yearly summary").performClick()
+        val list = rule.onNodeWithTag("home-diary")
+        list.performScrollToNode(hasTestTag("year-breakdown"))
+        rule.onNodeWithText("Full year breakdown · 2026").assertExists()
+        rule.onNodeWithTag("year-breakdown").performClick()
+        list.performScrollToNode(hasTestTag("breakdown-11"))
+        rule.onNodeWithTag("breakdown-11").assertIsDisplayed().performClick()
+        rule.onNodeWithContentDescription("November, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
+        rule.onNodeWithText("Movies in November").assertIsDisplayed()
+        list.performScrollToNode(hasText("Synthetic November Film"))
+        rule.onNodeWithText("Synthetic November Film").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("year-breakdown"))
+        rule.onNodeWithTag("year-breakdown").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+    }
+
+    @Test fun changingYearPreservesSummaryAndTodayResetsIt() {
+        home()
+        rule.onNodeWithContentDescription("Yearly summary").performClick()
+        rule.onNodeWithContentDescription("Previous year").performClick()
+        rule.onNodeWithText("2025 · January – December").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Yearly summary").assertIsSelected()
+        rule.onNodeWithContentDescription("December, 0 visits").assertIsSelected()
+        rule.onNodeWithText("Back to this month").performClick()
+        rule.onNodeWithText("Movies in December").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
+        rule.onNodeWithText("Back to this month").assertDoesNotExist()
+    }
+
+    @Test fun searchEmptyStateAndRoundedSavings() {
+        home(listOf(films.first().copy(paid = 1.0, saved = 2.0), films.last()))
+        rule.onAllNodesWithText("67%").onFirst().assertIsDisplayed()
+        rule.onNodeWithTag("diary-search").performTextInput("no such cinema")
+        rule.onNodeWithText("No matching screenings").assertIsDisplayed()
+        rule.onNodeWithText("Try another title or cinema.").assertIsDisplayed()
+        rule.onNodeWithTag("summary-carousel").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Clear search").performClick()
+        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithTag("summary-carousel").assertExists()
+    }
+
     @Test fun diarySearchAcrossMonths(){
         var chosen=""
         rule.setContent{
             MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
-                Diary(films,december,december,{}, {},false,{chosen=it.id},{},{})
+                Diary(films,december,december,{},{chosen=it.id},{},{})
             }}
         }
         rule.onNodeWithTag("diary-search").performTextInput("Synthetic November")

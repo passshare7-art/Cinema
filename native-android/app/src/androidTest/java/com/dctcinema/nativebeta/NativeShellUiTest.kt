@@ -53,7 +53,7 @@ class NativeShellUiTest {
         rule.onNodeWithText("SCAN CINEMA TICKET").assertIsDisplayed()
         rule.onNodeWithText("ADD MANUALLY").assertIsDisplayed()
         rule.waitForIdle()
-        VisualEvidence.capture("add-screening",rule.onNode(isRoot() and hasAnyDescendant(hasText("Add a screening")),useUnmergedTree=true).captureToImage())
+        VisualEvidence.capture("add-screening",rule.onNode(isDialog(), useUnmergedTree=true).captureToImage())
         rule.onNodeWithText("SCAN CINEMA TICKET").performClick()
         rule.runOnIdle { assertEquals("scan",choice) }
         rule.onNodeWithText("ADD MANUALLY").performClick()
@@ -71,7 +71,7 @@ class NativeShellUiTest {
         }
         rule.onNodeWithText("Your account").assertIsDisplayed()
         rule.waitForIdle()
-        VisualEvidence.capture("settings-account",rule.onNode(isRoot() and hasAnyDescendant(hasText("Settings")),useUnmergedTree=true).captureToImage())
+        VisualEvidence.capture("settings-account",rule.onNode(isDialog(), useUnmergedTree=true).captureToImage())
         rule.onNodeWithText("Appearance").performClick()
         rule.onNodeWithText("Choose your appearance").assertIsDisplayed()
         rule.onNodeWithText("AMOLED").assertIsDisplayed()

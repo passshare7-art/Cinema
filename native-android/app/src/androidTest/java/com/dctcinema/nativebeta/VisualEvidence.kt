@@ -15,6 +15,17 @@ internal object VisualEvidence {
         check(directory.isDirectory||directory.mkdirs())
         val bitmap=image.asAndroidBitmap()
         try {
+            // An activity capture behind a dialog can be a valid PNG with no content.
+            val sample = Bitmap.createScaledBitmap(bitmap, 64, 64, true)
+            val readable = if (sample.config == Bitmap.Config.HARDWARE) sample.copy(Bitmap.Config.ARGB_8888, false) else sample
+            try {
+                val pixels = IntArray(64 * 64)
+                readable.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+                check(pixels.distinct().size > 8) { "Blank or empty synthetic screenshot for $name" }
+            } finally {
+                if (readable !== sample) readable.recycle()
+                if (sample !== bitmap) sample.recycle()
+            }
             File(directory,"$name.png").outputStream().use{check(bitmap.compress(Bitmap.CompressFormat.PNG,100,it))}
         } finally {
             bitmap.recycle()
