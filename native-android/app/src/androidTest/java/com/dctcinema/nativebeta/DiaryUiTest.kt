@@ -40,19 +40,25 @@ class DiaryUiTest {
         home()
         rule.onNodeWithContentDescription("Open Cinema Hub").assertIsDisplayed()
         rule.onNodeWithContentDescription("Home").assertIsDisplayed()
-        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
         rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
         rule.onNodeWithText("Movies in December").assertIsDisplayed()
         rule.onNodeWithText("— 0 vs Nov").assertIsDisplayed()
         rule.waitForIdle()
+        // A visible node can still sit underneath the floating navigation bar.
+        val lensTop = rule.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot.top
+        val savings = rule.onAllNodesWithText("25%").onFirst().fetchSemanticsNode().boundsInRoot
+        assertTrue("Savings must be above navigation", savings.bottom < lensTop)
         VisualEvidence.capture("diary-monthly", rule.onRoot().captureToImage())
         rule.onNodeWithTag("summary-carousel").performTouchInput { swipeLeft() }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Yearly summary").assertIsSelected()
         rule.onNodeWithText("2026 · January – December").assertIsDisplayed()
         rule.onNodeWithText("₹300").assertIsDisplayed()
-        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
         rule.onNodeWithTag("diary-search").assertIsDisplayed()
+        val yearlySavings = rule.onAllNodesWithText("25%").onLast().fetchSemanticsNode().boundsInRoot
+        assertTrue("Annual savings must be above navigation", yearlySavings.bottom < lensTop)
         VisualEvidence.capture("diary-yearly", rule.onRoot().captureToImage())
         rule.onNodeWithContentDescription("Monthly summary").performClick().assertIsSelected()
         rule.onNodeWithText("Movies in December").assertIsDisplayed()
@@ -69,7 +75,7 @@ class DiaryUiTest {
         rule.onNodeWithTag("year-breakdown").performClick()
         list.performScrollToNode(hasTestTag("breakdown-11"))
         rule.onNodeWithTag("breakdown-11").assertIsDisplayed().performClick()
-        rule.onNodeWithContentDescription("November, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("November, 1 visit").assertIsSelected()
         rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
         rule.onNodeWithText("Movies in November").assertIsDisplayed()
         list.performScrollToNode(hasText("Synthetic November Film"))
@@ -99,7 +105,7 @@ class DiaryUiTest {
         rule.onNodeWithText("Try another title or cinema.").assertIsDisplayed()
         rule.onNodeWithTag("summary-carousel").assertDoesNotExist()
         rule.onNodeWithContentDescription("Clear search").performClick()
-        rule.onNodeWithContentDescription("December, 1 visits").assertIsSelected()
+        rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
         rule.onNodeWithTag("summary-carousel").assertExists()
     }
 

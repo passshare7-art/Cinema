@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,8 @@ import kotlinx.coroutines.launch
 private val ink = DctForeground
 private val muted = DctMuted
 private val edge = Color.White.copy(alpha = .12f)
+private val LocalHomeGap = staticCompositionLocalOf { 20.dp }
+private val LocalHeaderTop = staticCompositionLocalOf { 12.dp }
 
 @Composable
 private fun Modifier.homeGlass(radius: Dp): Modifier {
@@ -66,7 +69,7 @@ internal fun CinemaHeader(
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = LocalHeaderTop.current, bottom = LocalHomeGap.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -112,9 +115,12 @@ internal fun CinemaHeader(
 /** Only the diary sits under this lens. No system screenshots or bitmaps are taken. */
 @Composable
 internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().dctBackdrop(amoled)
-        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))) {
-        val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        // Apply each safe area once. Reserve room for the navigation lens on short screens.
+        val status = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+        val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp)
+        val availableHeight = maxHeight - status - bottom
+        val gap = ((availableHeight - 560.dp) / 4).coerceIn(8.dp, 20.dp)
         val scene = if (Build.VERSION.SDK_INT >= 31) rememberGraphicsLayer() else null
         val background = if (scene != null && Build.VERSION.SDK_INT >= 31) {
             val radius = with(LocalDensity.current) { 28.dp.toPx() }
@@ -135,8 +141,13 @@ internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Com
             scene.record { this@drawWithContent.drawContent() }
             drawLayer(scene)
         }
-        CompositionLocalProvider(LocalContentColor provides ink) {
-            Box(Modifier.fillMaxSize().then(record).dctBackdrop(amoled)) { content() }
+        CompositionLocalProvider(
+            LocalContentColor provides ink,
+            LocalHeaderTop provides (12.dp - status).coerceAtLeast(0.dp),
+            LocalHomeGap provides gap
+        ) {
+            Box(Modifier.fillMaxSize().then(record).dctBackdrop(amoled)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { content() }
             Box(Modifier.align(Alignment.BottomCenter)) { CinemaTabBar("Home", amoled, background, onTab) }
         }
     }
@@ -211,7 +222,7 @@ private fun MonthStrip(period: YearMonth, months: Map<String, List<Screening>>, 
                 val color = if (active) MaterialTheme.colorScheme.background else muted
                 Column(Modifier.width(56.dp).heightIn(min = 56.dp).then(chip)
                     .clickable(role = Role.Tab) { choose(month) }
-                    .semantics { selected = active; contentDescription = month.format(monthLong) + ", $count visits" },
+                    .semantics { selected = active; contentDescription = month.format(monthLong) + if (count == 1) ", 1 visit" else ", $count visits" },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
                     Text(month.format(monthShort), fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, color = color)
@@ -269,7 +280,8 @@ private fun SummaryCard(
                         fontSize = 14.sp, lineHeight = 20.sp, color = muted)
                     val size = if (annual) 36.sp else 60.sp
                     Text(if (annual) compactMoney(year.paid) else month.count.toString(),
-                        fontFamily = DctSerif, fontSize = size, lineHeight = size, fontWeight = FontWeight.Normal)
+                        fontFamily = DctSerif, fontSize = size, lineHeight = size, fontWeight = FontWeight.Normal,
+                        style = TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)))
                     if (annual) Text("total paid", Modifier.padding(top = 5.dp), fontSize = 12.sp, lineHeight = 18.sp, color = muted)
                 }
                 Column(Modifier.widthIn(max = maxComparison), horizontalAlignment = Alignment.End,
@@ -419,11 +431,11 @@ internal fun Diary(
             item("search") { Box(inset) { DiarySearch(query) { query = it } } }
             if (!searching) {
                 item("calendar") {
-                    Column(inset.padding(vertical = 20.dp)) { YearSelector(period, now, onPeriod) { choose(now) } }
+                    Column(inset.padding(vertical = LocalHomeGap.current)) { YearSelector(period, now, onPeriod) { choose(now) } }
                     MonthStrip(period, groups, ::choose)
                 }
                 item("summary") {
-                    Column(inset.padding(top = 20.dp)) { SummaryCarousel(pager, period, month, year, priorMonth, priorYear) }
+                    Column(inset.padding(top = LocalHomeGap.current)) { SummaryCarousel(pager, period, month, year, priorMonth, priorYear) }
                 }
                 if (legacy > 0) item("imported") {
                     Text("Includes $legacy previously imported diary entries with release dates.", inset.padding(top = 8.dp),
@@ -465,7 +477,7 @@ internal fun Diary(
                     Column(inset.padding(horizontal = 4.dp)) {
                         Row(Modifier.fillMaxWidth().testTag("breakdown-$index").clickable(role = Role.Button) { choose(p) }
                             .padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(p.format(monthLong) + " · " + films.size + " movies", Modifier.weight(1f), fontSize = 12.sp)
+                            Text(p.format(monthLong) + " · " + films.size + if (films.size == 1) " movie" else " movies", Modifier.weight(1f), fontSize = 12.sp)
                             Text(compactMoney(paid(films)), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         HorizontalDivider(color = edge)

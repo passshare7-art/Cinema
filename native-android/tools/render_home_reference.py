@@ -76,7 +76,13 @@ document.fonts.ready.then(()=>{
   const m=document.querySelector('.ed-months'),c=document.querySelector('.ed-carousel');
   m.scrollLeft=m.scrollWidth;
   c.scrollLeft=dctEditorialSummary?c.scrollWidth:0;
-  document.title=document.querySelector('.ed-visit') && c.children.length===2 ? 'DCT_REFERENCE_READY' : 'Missing layout';
+  const aligned=Math.abs(c.children[dctEditorialSummary].getBoundingClientRect().left-c.getBoundingClientRect().left)<2;
+  const valid=document.querySelector('.ed-visit') && c.children.length===2 &&
+    c.clientWidth===288 && c.scrollWidth>c.clientWidth && aligned && m.clientHeight===56;
+  document.title=valid?'DCT_REFERENCE_READY':'Missing layout';
+  document.body.dataset.measurements=[c.clientWidth,c.clientHeight,c.scrollWidth,c.scrollLeft,m.clientHeight,
+    ...['.ed-search','.ed-year','.ed-months','.ed-carousel','.ed-dots','.ed-visits-head','#ed-nav-inner']
+      .map(s=>Math.round(document.querySelector(s).getBoundingClientRect().top))].join(',');
 });
 """
 
@@ -105,7 +111,9 @@ def fixture(raw, apk):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-c3ludGhldGlj'; font-src data:; img-src data:">
 <style>"""
     body = '</style></head><body class="bg-surface text-on-surface font-body-md min-h-screen dct-home-view" data-ed-view="home">'
-    return start + "\n".join(css) + body + shell + '<script nonce="c3ludGhldGlj">' + js
+    # Preserve stylesheet boundaries. An unfinished rule in a legacy block must
+    # never consume the later Home styles, which are separate sheets on the site.
+    return start + "</style>\n<style>".join(css) + body + shell + '<script nonce="c3ludGhldGlj">' + js
 
 
 def main():
@@ -124,6 +132,7 @@ def main():
     if not chrome:
         raise RuntimeError("Chrome is required for the Home layout comparison")
     args.directory.mkdir(exist_ok=True, parents=True)
+    previous = None
     for index, label in enumerate(("monthly", "yearly")):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "home.html"
@@ -135,11 +144,17 @@ def main():
                 "--no-first-run", "--user-data-dir=" + folder + "/profile",
                 "--screenshot=" + str(output), "--dump-dom", path.as_uri()
             ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45, check=True)
+            metrics = re.search(rb'data-measurements="([0-9,-]+)"', process.stdout)
+            if metrics:
+                print("Carousel width, height, extent, scroll offset, month strip height, and section tops:", metrics[1].decode())
             if b"<title>DCT_REFERENCE_READY</title>" not in process.stdout:
                 raise RuntimeError("Website reference did not finish rendering")
             png = output.read_bytes()
             if struct.unpack(">II", png[16:24]) != (320, 640):
                 raise RuntimeError("Unexpected viewport")
+            if previous == png:
+                raise RuntimeError("Monthly and yearly references are identical")
+            previous = png
             (args.directory / ("web-" + label + ".png")).write_bytes(png)
             print("Rendered synthetic", label, "at 320 x 640 using", REVISION)
 

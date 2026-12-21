@@ -795,7 +795,8 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     // The current website has four slots; Gift Cards remains accessible from Home's wallet.
     val tabs=listOf("Home","Add","Masterpiece","Insights")
     val selected=tabs.indexOf(tab)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal=16.dp,vertical=12.dp),contentAlignment=Alignment.Center){
+    val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = 12.dp))
+    Box(Modifier.fillMaxWidth().windowInsetsPadding(bottom).padding(start=16.dp,end=16.dp,top=12.dp),contentAlignment=Alignment.Center){
         BoxWithConstraints(Modifier.widthIn(max=384.dp).fillMaxWidth().height(64.dp).clip(RoundedCornerShape(32.dp))
             .border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(32.dp))){
             Box(Modifier.matchParentSize().then(backdrop))
