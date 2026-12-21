@@ -1,6 +1,9 @@
 package com.dctcinema.nativebeta
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
@@ -40,6 +43,9 @@ class DiaryUiTest {
         home()
         rule.onNodeWithContentDescription("Open Cinema Hub").assertIsDisplayed()
         rule.onNodeWithContentDescription("Home").assertIsDisplayed()
+        if (rule.onRoot().fetchSemanticsNode().boundsInRoot.width <= 340f * rule.density.density) {
+            rule.onNodeWithText("Every film. Every memory.").assertDoesNotExist()
+        }
         rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
         rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
         rule.onNodeWithText("Movies in December").assertIsDisplayed()
@@ -70,6 +76,33 @@ class DiaryUiTest {
         rule.onNodeWithTag("home-diary").performScrollToNode(hasTestTag("year-breakdown"))
         rule.waitForIdle()
         VisualEvidence.capture("diary-visits", rule.onRoot().captureToImage())
+    }
+
+    @Test fun wideAmoledHomeRetainsTaglineAndRefresh() {
+        var refreshed = false
+        rule.setContent {
+            // Simulate a 390dp layout on the same emulator, independently of its pixel size.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val scale = constraints.maxWidth / 390f
+                CompositionLocalProvider(LocalDensity provides Density(scale, fontScale = 1f)) {
+                    MaterialTheme(colorScheme = dctColorScheme(true), typography = DctTypography) {
+                        HomeSurface(true, {}) {
+                            Diary(films, december, december, {}, {}, {}, {}) {
+                                CinemaHeader("Home", true, null, {}, {}, {}, {}, { refreshed = true }, false)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Every film. Every memory.").assertIsDisplayed()
+        rule.onNodeWithText("Movies in December").assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("diary-wide-amoled", rule.onRoot().captureToImage())
+        rule.onNodeWithContentDescription("Open Cinema Hub").performClick()
+        rule.onNodeWithText("Choose viewing month").assertIsDisplayed()
+        rule.onNodeWithText("Refresh diary").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertTrue(refreshed) }
     }
 
     @Test fun breakdownSelectsMonthAndCollapses() {

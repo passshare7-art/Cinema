@@ -47,6 +47,7 @@ private val ink = DctForeground
 private val muted = DctMuted
 private val edge = Color.White.copy(alpha = .12f)
 private val LocalHomeGap = staticCompositionLocalOf { 20.dp }
+private val LocalCompactHomeHeader = staticCompositionLocalOf { false }
 private val LocalHeaderTop = staticCompositionLocalOf { 12.dp }
 
 @Composable
@@ -86,10 +87,12 @@ internal fun CinemaHeader(
                 Column(Modifier.weight(1f)) {
                     Text("DCT CINEMA", letterSpacing = 2.2.sp, color = muted, fontSize = 11.sp,
                         lineHeight = 16.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (home) "Every film. Every memory." else tab,
-                        fontFamily = DctSerif, fontWeight = FontWeight.Normal,
-                        fontSize = if (home) 22.sp else 24.sp, lineHeight = if (home) 24.sp else 30.sp,
-                        color = ink, maxLines = if (home) 2 else 1, overflow = TextOverflow.Ellipsis)
+                    if (!home || !LocalCompactHomeHeader.current) {
+                        Text(if (home) "Every film. Every memory." else tab,
+                            fontFamily = DctSerif, fontWeight = FontWeight.Normal,
+                            fontSize = if (home) 22.sp else 24.sp, lineHeight = if (home) 24.sp else 30.sp,
+                            color = ink, maxLines = if (home) 2 else 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -120,7 +123,11 @@ internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Com
         val status = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp)
         val availableHeight = maxHeight - status - bottom
-        val gap = ((availableHeight - 560.dp) / 4).coerceIn(8.dp, 20.dp)
+        // The website drops the tagline at 340px. Share the recovered height
+        // between the four section gaps before the summary.
+        val compactHeader = maxWidth <= 340.dp
+        val reserved = if (compactHeader) 530.dp else 560.dp
+        val gap = ((availableHeight - reserved) / 4).coerceIn(8.dp, 20.dp)
         val scene = if (Build.VERSION.SDK_INT >= 31) rememberGraphicsLayer() else null
         val background = if (scene != null && Build.VERSION.SDK_INT >= 31) {
             val radius = with(LocalDensity.current) { 28.dp.toPx() }
@@ -144,6 +151,7 @@ internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Com
         CompositionLocalProvider(
             LocalContentColor provides ink,
             LocalHeaderTop provides (12.dp - status).coerceAtLeast(0.dp),
+            LocalCompactHomeHeader provides compactHeader,
             LocalHomeGap provides gap
         ) {
             Box(Modifier.fillMaxSize().then(record).dctBackdrop(amoled)
