@@ -1,6 +1,13 @@
 package com.dctcinema.nativebeta
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -163,19 +170,42 @@ class DiaryUiTest {
         rule.onNodeWithText("Synthetic November Film").assertIsDisplayed().performClick()
         rule.runOnIdle{assertEquals("102",chosen)}
     }
-    @Test fun masterpieceGridOpensCorrectScreening(){
-        var chosen=""
-        rule.setContent{
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
-                Masterpieces(films.filter{it.masterpiece},{chosen=it.id},{})
-            }}
+    @Test fun masterpieceGridOpensCorrectScreening() {
+        var chosen = ""
+        val collection = listOf(
+            films.first(),
+            films.last().copy(id = "103", title = "Synthetic Action Film", masterpiece = true, rating = 3.0, genre = "Action"),
+            films.last().copy(id = "104", title = "Synthetic Rated Film", masterpiece = true, rating = 5.0, genre = "Drama")
+        )
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().dctBackdrop(false), color = Color.Transparent, contentColor = DctForeground) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CinemaHeader("Masterpiece", false, null, {}, {}, {}, {}, {}, false)
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            Masterpieces(collection, { chosen = it.id }, {})
+                        }
+                        CinemaTabBar("Masterpiece", false) {}
+                    }
+                }
+            }
         }
-        rule.onNodeWithText("Total Masterpieces").assertExists()
-        rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Total Masterpieces").assertIsDisplayed()
+        rule.onNodeWithText("All (3)").assertIsSelected()
         rule.waitForIdle()
-        VisualEvidence.capture("masterpiece-grid",rule.onRoot().captureToImage())
-        rule.onNodeWithText("Synthetic December Film").performClick()
-        rule.runOnIdle{assertEquals("101",chosen)}
+        VisualEvidence.capture("masterpiece-grid", rule.onRoot().captureToImage())
+        rule.onNodeWithText("Drama (2)").performClick().assertIsSelected()
+        rule.onNodeWithText("Synthetic Action Film").assertDoesNotExist()
+        rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals("101", chosen) }
+        val grid = rule.onNodeWithTag("masterpiece-grid")
+        grid.performScrollToNode(hasTestTag("masterpiece-filters"))
+        rule.onNodeWithTag("masterpiece-filters").performScrollToNode(hasText("Highest Rated"))
+        rule.onNodeWithText("Highest Rated").performClick().assertIsSelected()
+        grid.performScrollToNode(hasText("Synthetic Rated Film"))
+        val first = rule.onNodeWithText("Synthetic Rated Film").fetchSemanticsNode().boundsInRoot.left
+        val second = rule.onNodeWithText("Synthetic December Film").fetchSemanticsNode().boundsInRoot.left
+        assertTrue("Highest-rated film should be in the first column", first < second)
         rule.onNodeWithText("Synthetic November Film").assertDoesNotExist()
     }
 }

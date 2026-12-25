@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the pinned Home markup with DiaryUiTest data, at the emulator viewport.
+"""Render the pinned Home and Masterpiece markup with DiaryUiTest data, at the emulator viewport.
 
 Use the two fonts from the exact test APK. Substitute local utility CSS and icon
 outlines for the website's external Tailwind loader and Material Symbols font.
@@ -86,6 +86,49 @@ document.fonts.ready.then(()=>{
 """
 
 
+MASTERPIECE = """
+document.body.dataset.edView='masterpiece';
+document.body.classList.remove('dct-home-view');
+document.getElementById('ed-header-title').textContent='Masterpiece';
+document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+document.querySelector('[data-ed-tab="masterpiece"]').setAttribute('aria-current','page');
+document.getElementById('ed-nav-pill').style.transform='translateX(200%)';
+const first=movies[0];
+first.g='Drama';
+movies.push({...movies[1],id:103,title:'Synthetic Action Film',masterpiece:true,rating:3,g:'Action'});
+movies.push({...movies[1],id:104,title:'Synthetic Rated Film',masterpiece:true,rating:5,g:'Drama'});
+document.getElementById('main').innerHTML=masterpiece();
+const glyphs={stars:'✦',hotel_class:'☆',savings:'₹',auto_awesome:'✦',movie:'▣',star:'★',
+              star_half:'◐',star_border:'☆',bookmark_add:'＋',account_balance_wallet:'▣',settings:'⚙'};
+document.querySelectorAll('.material-symbols-outlined').forEach(e=>{
+  const glyph=glyphs[e.textContent.trim()];
+  e.textContent=glyph||'';
+});
+"""
+
+MASTERPIECE_UTILITIES = """
+body[data-ed-view=masterpiece] #main .space-y-space-md > * + * {margin-top:20px}
+body[data-ed-view=masterpiece] #main .gap-space-xs {gap:6px}
+body[data-ed-view=masterpiece] #main .justify-between {justify-content:space-between}
+body[data-ed-view=masterpiece] #main .justify-center {justify-content:center}
+body[data-ed-view=masterpiece] #main .text-center {text-align:center}
+body[data-ed-view=masterpiece] #main .w-full {width:100%}
+body[data-ed-view=masterpiece] #main .overflow-x-auto {overflow-x:auto;scrollbar-width:none}
+body[data-ed-view=masterpiece] #main .min-w-max {min-width:max-content}
+body[data-ed-view=masterpiece] #main .p-space-lg {padding:16px}
+body[data-ed-view=masterpiece] #main .p-space-sm {padding:12px}
+body[data-ed-view=masterpiece] #main .mt-space-md {margin-top:12px}
+body[data-ed-view=masterpiece] #main .rounded-lg {border-radius:12px}
+body[data-ed-view=masterpiece] #main .font-body-md {font-size:14px;font-weight:400;text-transform:none}
+body[data-ed-view=masterpiece] #main .font-label-md {font-size:12px;font-weight:500}
+body[data-ed-view=masterpiece] #main .font-bold {font-weight:700}
+body[data-ed-view=masterpiece] #main .g-filter {padding:6px 14px;gap:4px}
+body[data-ed-view=masterpiece] #main .text-secondary {color:var(--success)}
+body[data-ed-view=masterpiece] #main .text-outline {color:var(--muted-foreground)}
+body[data-ed-view=masterpiece] #main .bg-surface-container-lowest\\/60 {background:rgba(0,0,0,.18)}
+"""
+
+
 def fixture(raw, apk):
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("Unexpected website source. Review the pinned revision first.")
@@ -93,7 +136,7 @@ def fixture(raw, apk):
     lines = source.splitlines()
     styles = Styles()
     styles.feed(source)
-    css = [BASE] + styles.css
+    css = [BASE, MASTERPIECE_UTILITIES] + styles.css
     with zipfile.ZipFile(apk) as z:
         for name, font, weights in (("Instrument Serif", "instrument_serif", "400"), ("Inter", "inter", "100 900")):
             encoded = base64.b64encode(z.read("res/font/dct_" + font + ".ttf")).decode()
@@ -103,7 +146,7 @@ def fixture(raw, apk):
     # No auth, sync, vault, account initialization, or external scripts.
     shell = "\n".join(lines[1487:1496]) + "<nav" + lines[1496].split("<nav", 1)[1].split("</nav>", 1)[0] + "</nav>"
     js = DATA + "\n".join(lines[1499:1501] + lines[1503:1508] + [lines[1635]] +
-                           lines[1647:1653] + lines[1669:1703]) + "\n"
+                           lines[1638:1663] + lines[1669:1703] + [lines[1716]]) + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -158,6 +201,24 @@ def main():
             previous = png
             (args.directory / ("web-" + label + ".png")).write_bytes(png)
             print("Rendered synthetic", label, "at 320 x 640 using", REVISION)
+        tab = context.new_page()
+        tab.set_content(page + MASTERPIECE + "</script></body></html>")
+        tab.evaluate("document.fonts.ready")
+        geometry = tab.evaluate("""() => {
+            const grid=document.querySelector('.mp-poster-grid');
+            const posters=Array.from(document.querySelectorAll('.mp-poster-wrap'),e=>e.getBoundingClientRect());
+            return [grid.clientWidth, posters.map(p=>[p.x,p.y,p.width,p.height])];
+        }""")
+        width, posters = geometry
+        if width != 288 or len(posters) != 3 or len({p[1] for p in posters}) != 1 or len({p[0] for p in posters}) != 3:
+            raise RuntimeError(f"Masterpiece grid did not render three columns: {geometry}")
+        if not all(abs(p[3] / p[2] - 1.5) < .02 for p in posters):
+            raise RuntimeError(f"Masterpiece poster proportions differ: {geometry}")
+        png = tab.screenshot(animations="disabled")
+        if struct.unpack(">II", png[16:24]) != (320, 640):
+            raise RuntimeError("Unexpected Masterpiece viewport")
+        (args.directory / "web-masterpiece.png").write_bytes(png)
+        print("Rendered synthetic Masterpiece at 320 x 640:", geometry)
         browser.close()
 
 

@@ -522,12 +522,30 @@ internal fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale(
     }
 }
 
+private sealed interface MasterpieceFilter {
+    data object All : MasterpieceFilter
+    data object HighestRated : MasterpieceFilter
+    data class Genre(val name: String) : MasterpieceFilter
+}
+
 @Composable internal fun Masterpieces(films:List<Screening>,onDetails:(Screening)->Unit,onBrowse:()->Unit){
-    var filter by remember{mutableStateOf("All")}
-    val genres=films.filter{it.genre.isNotBlank()}.groupingBy{it.genre}.eachCount().toList().sortedByDescending{it.second}.take(3)
-    val shown=when(filter){"All"->films;"Highest Rated"->films.sortedByDescending{it.rating?:0.0};else->films.filter{it.genre==filter}}
-    LazyVerticalGrid(columns=GridCells.Fixed(3),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item(span={GridItemSpan(maxLineSpan)}){GlassPanel{
+    var filter by remember { mutableStateOf<MasterpieceFilter>(MasterpieceFilter.All) }
+    val genres = remember(films) {
+        films.filter { it.genre.isNotBlank() }.groupBy { it.genre }.entries
+            .sortedWith(compareByDescending<Map.Entry<String, List<Screening>>> { it.value.size }
+                .thenByDescending { paid(it.value) }).take(3)
+    }
+    val selectedFilter = when (val current = filter) {
+        is MasterpieceFilter.Genre -> if (genres.any { it.key == current.name }) current else MasterpieceFilter.All
+        else -> current
+    }
+    val shown = when (selectedFilter) {
+        MasterpieceFilter.All -> films
+        MasterpieceFilter.HighestRated -> films.sortedByDescending { it.rating ?: 0.0 }
+        is MasterpieceFilter.Genre -> films.filter { it.genre == selectedFilter.name }
+    }
+    LazyVerticalGrid(modifier = Modifier.testTag("masterpiece-grid"), columns=GridCells.Fixed(3),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(20.dp),contentPadding=PaddingValues(bottom=24.dp)){
+        item(span={GridItemSpan(maxLineSpan)}){Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)){
             val gold=Color(0xFFE8C881)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                 Text("✦  PERSONAL COLLECTION",fontSize=10.sp,lineHeight=14.sp,color=gold,letterSpacing=.8.sp)
@@ -539,31 +557,48 @@ internal fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale(
             Spacer(Modifier.height(16.dp))
             val shape=RoundedCornerShape(20.dp)
             Row(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(listOf(gold.copy(alpha=.075f),gold.copy(alpha=.02f)))).border(1.dp,gold.copy(alpha=.31f),shape).padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(gold.copy(alpha=.07f)).border(1.dp,gold.copy(alpha=.27f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){Text("☆",fontSize=27.sp,color=gold)}
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(gold.copy(alpha=.07f)).border(1.dp,gold.copy(alpha=.27f),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){CinemaTabIcon("Masterpiece", gold, Modifier.size(25.dp))}
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){Text("Total Masterpieces",fontSize=14.sp,lineHeight=18.sp,fontWeight=FontWeight.SemiBold,color=gold);Text("Films chosen by you",fontSize=11.sp,lineHeight=15.sp,color=Muted)}
                 Text(films.size.toString(),fontFamily=DctSerif,fontSize=44.sp,lineHeight=44.sp,color=Color(0xFFF1D493))
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha=.18f)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("Masterpiece Savings",fontSize=12.sp,color=DctInk);Text(compactMoney(saved(films))+" Saved",fontSize=12.sp,fontWeight=FontWeight.SemiBold,color=DctSuccess)}
         }}
-        item(span={GridItemSpan(maxLineSpan)}){LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=2.dp)){
-            items(listOf("All")+genres.map{it.first}+listOf("Highest Rated")){g->
-                val active=filter==g
-                val shape=RoundedCornerShape(99.dp)
-                val label=when(g){"All"->"All ("+films.size+")";"Highest Rated"->g;else->g+" ("+(genres.firstOrNull{it.first==g}?.second?:0)+")"}
-                Row(Modifier.clip(shape).background(if(active)Color.White.copy(alpha=.16f) else Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=if(active).20f else .08f),shape).clickable(role=Role.Button){filter=g}.semantics{selected=active}.padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                    Text(if(g=="All")"✦" else if(g=="Highest Rated")"★" else "▣",fontSize=14.sp,color=if(active)DctInk else Muted)
+        item(span={GridItemSpan(maxLineSpan)}){LazyRow(modifier = Modifier.testTag("masterpiece-filters"), horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=2.dp)){
+            val options = listOf(MasterpieceFilter.All to "All (${films.size})") +
+                genres.map { MasterpieceFilter.Genre(it.key) to "${it.key} (${it.value.size})" } +
+                (MasterpieceFilter.HighestRated to "Highest Rated")
+            items(options) { (option, label) ->
+                val active = selectedFilter == option
+                val shape = CircleShape
+                Row(Modifier.clip(shape).background(if(active)Color.White.copy(alpha=.16f) else Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=if(active).20f else .08f),shape).clickable(role=Role.Button){filter=option}.semantics{selected=active}.padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    Text(when (option) { MasterpieceFilter.All -> "✦"; MasterpieceFilter.HighestRated -> "★"; is MasterpieceFilter.Genre -> "▣" },fontSize=14.sp,color=if(active)DctInk else Muted)
                     Text(label,fontSize=12.sp,lineHeight=16.sp,color=if(active)DctInk else Muted)
                 }
             }
         }}
-        if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){GlassPanel{Text("Your Masterpiece shelf is empty",fontWeight=FontWeight.Bold);Text("Only films you choose belong here.",color=Muted,fontSize=12.sp)}}
-        items(shown,key={it.id}){f->Column(Modifier.fillMaxWidth().clickable{onDetails(f)}){
-            Poster(f,Modifier.fillMaxWidth().aspectRatio(2f/3f));Spacer(Modifier.height(5.dp))
-            Text(f.title,fontSize=12.sp,fontWeight=FontWeight.Medium,maxLines=2,overflow=TextOverflow.Ellipsis)
-            if(f.genre.isNotBlank())Text(f.genre,color=Lilac,fontSize=10.sp,maxLines=1)
-            Text(readableDate(f.date),fontSize=9.sp,color=Muted);Rating(f)
-        }}
+        if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            GlassPanel {
+                Text("Your Masterpiece shelf is empty", fontWeight = FontWeight.Bold)
+                Text("Mark a screening as a Masterpiece from your diary to add it here.", color = Muted, fontSize = 12.sp)
+            }
+        }
+        items(shown, key = { it.id }) { film ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { onDetails(film) }) {
+                Poster(film, Modifier.fillMaxWidth().aspectRatio(2f / 3f).testTag("masterpiece-poster"), corner = 24.dp)
+                Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(film.title, fontSize = 12.sp, lineHeight = 14.4.sp,
+                        fontWeight = FontWeight.Medium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (film.genre.isNotBlank()) Text(film.genre,
+                        Modifier.clip(CircleShape).background(Lilac.copy(alpha = .13f)).padding(horizontal = 5.dp, vertical = 2.dp),
+                        color = Lilac, fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(readableDate(film.date), fontSize = 9.sp, lineHeight = 11.sp,
+                        color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Rating(film)
+                }
+            }
+        }
         item(span={GridItemSpan(maxLineSpan)}){GlassPanel{
             Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha=.08f)),contentAlignment=Alignment.Center){Text("＋",fontSize=24.sp,color=Lilac)}
