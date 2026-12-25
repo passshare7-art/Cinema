@@ -570,10 +570,25 @@ private sealed interface MasterpieceFilter {
                 (MasterpieceFilter.HighestRated to "Highest Rated")
             items(options) { (option, label) ->
                 val active = selectedFilter == option
-                val shape = CircleShape
-                Row(Modifier.clip(shape).background(if(active)Color.White.copy(alpha=.16f) else Color.White.copy(alpha=.055f)).border(1.dp,Color.White.copy(alpha=if(active).20f else .08f),shape).clickable(role=Role.Button){filter=option}.semantics{selected=active}.padding(horizontal=14.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                    Text(when (option) { MasterpieceFilter.All -> "✦"; MasterpieceFilter.HighestRated -> "★"; is MasterpieceFilter.Genre -> "▣" },fontSize=14.sp,color=if(active)DctInk else Muted)
-                    Text(label,fontSize=12.sp,lineHeight=16.sp,color=if(active)DctInk else Muted)
+                val fill = if (active) Modifier.background(Brush.horizontalGradient(listOf(
+                    Color(0xFFB76DFF), Color(0xFFDDB7FF), Color(0xFF7BD0FF)
+                ))) else Modifier.background(Color(0xFFBE9DFF).copy(alpha = .105f))
+                val ink = if (active) Color(0xFF490080) else DctInk
+                Row(
+                    Modifier.heightIn(min = 34.dp).clip(CircleShape).then(fill)
+                        .border(1.dp, Color(0xFFDCC9FF).copy(alpha = .20f), CircleShape)
+                        .clickable(role = Role.Button) { filter = option }
+                        .semantics { selected = active }.padding(horizontal = 15.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val icon = when (option) {
+                        MasterpieceFilter.All -> "✦"
+                        MasterpieceFilter.HighestRated -> "★"
+                        is MasterpieceFilter.Genre -> "▣"
+                    }
+                    Text(icon, fontSize = 14.sp, color = ink)
+                    Text(label, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
                 }
             }
         }}
@@ -585,7 +600,20 @@ private sealed interface MasterpieceFilter {
         }
         items(shown, key = { it.id }) { film ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { onDetails(film) }) {
-                Poster(film, Modifier.fillMaxWidth().aspectRatio(2f / 3f).testTag("masterpiece-poster"), corner = 24.dp)
+                Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(24.dp))) {
+                    Poster(film, Modifier.matchParentSize(), corner = 24.dp)
+                    val format = film.format.trim()
+                    if (format.isNotEmpty() && !format.equals("Standard", ignoreCase = true)) {
+                        Text(format.uppercase(Locale.ROOT), Modifier.align(Alignment.BottomStart).padding(5.dp)
+                            .testTag("masterpiece-format-${film.id}")
+                            .clip(RoundedCornerShape(7.dp)).background(Color(0xC705070E))
+                            .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                            fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = .32.sp, color = Color(0xFFFCD34D),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(film.title, fontSize = 12.sp, lineHeight = 14.4.sp,

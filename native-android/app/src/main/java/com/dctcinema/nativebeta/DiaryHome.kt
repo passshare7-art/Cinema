@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -67,6 +68,8 @@ internal fun CinemaHeader(
 ) {
     var menu by remember { mutableStateOf(false) }
     val home = tab == "Home"
+    val hideSubtitle = (home && LocalCompactHomeHeader.current) ||
+        (tab == "Masterpiece" && LocalConfiguration.current.screenWidthDp <= 340)
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(
@@ -87,7 +90,7 @@ internal fun CinemaHeader(
                 Column(Modifier.weight(1f)) {
                     Text("DCT CINEMA", letterSpacing = 2.2.sp, color = muted, fontSize = 11.sp,
                         lineHeight = 16.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (!home || !LocalCompactHomeHeader.current) {
+                    if (!hideSubtitle) {
                         Text(if (home) "Every film. Every memory." else tab,
                             fontFamily = DctSerif, fontWeight = FontWeight.Normal,
                             fontSize = if (home) 22.sp else 24.sp, lineHeight = if (home) 24.sp else 30.sp,

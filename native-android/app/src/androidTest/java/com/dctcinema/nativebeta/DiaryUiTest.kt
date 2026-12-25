@@ -196,7 +196,11 @@ class DiaryUiTest {
         VisualEvidence.capture("masterpiece-grid", rule.onRoot().captureToImage())
         rule.onNodeWithText("Drama (2)").performClick().assertIsSelected()
         rule.onNodeWithText("Synthetic Action Film").assertDoesNotExist()
-        rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed().performClick()
+        rule.onNodeWithText("Synthetic December Film").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("masterpiece-format-101", useUnmergedTree = true).assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("masterpiece-filtered", rule.onRoot().captureToImage())
+        rule.onNodeWithText("Synthetic December Film").performClick()
         rule.runOnIdle { assertEquals("101", chosen) }
         val grid = rule.onNodeWithTag("masterpiece-grid")
         grid.performScrollToNode(hasTestTag("masterpiece-filters"))
