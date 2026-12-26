@@ -192,12 +192,15 @@ class NativeShellUiTest {
         rule.onNodeWithTag("review-overall-5").performScrollTo()
             .performTouchInput { click(center.copy(x = center.x / 2f)) }
         rule.onNodeWithTag("review-score-overall").assert(hasText("4.5/5 ×"))
+        rule.onNodeWithText("Please choose your overall rating before saving.").assertDoesNotExist()
+        rule.onNodeWithText("How did this film make you feel?").performScrollTo()
+        VisualEvidence.capture("personal-review", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
         rule.onNodeWithTag("review-spoilers").performScrollTo().performClick().assertIsOn()
         rule.onNodeWithTag("review-rewatch").performScrollTo().performClick()
         rule.onNodeWithText("Maybe").performClick()
-        rule.onNodeWithTag("review-overall-5").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithTag("review-rewatch").assertIsDisplayed()
         rule.waitForIdle()
-        VisualEvidence.capture("personal-review", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        VisualEvidence.capture("personal-review-options", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
         rule.onNodeWithText("Save review").performClick()
         rule.runOnIdle {
             val review = checkNotNull(saved)

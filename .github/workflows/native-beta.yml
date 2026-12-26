@@ -155,7 +155,7 @@ jobs:
         if: always()
         run: |
           mkdir -p native-visual-evidence
-          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-visits diary-wide-amoled masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation add-screening screening-editor screening-formats screening-receipt screening-rating screening-details personal-review settings-account; do
+          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-visits diary-wide-amoled masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation add-screening screening-editor screening-formats screening-receipt screening-rating screening-details personal-review personal-review-options settings-account; do
             if adb exec-out run-as com.dctcinema.nativebeta cat "files/visual-evidence/$name.png" > "native-visual-evidence/$name.png" 2>/dev/null; then
               if ! test -s "native-visual-evidence/$name.png"; then rm -f "native-visual-evidence/$name.png"; fi
             else

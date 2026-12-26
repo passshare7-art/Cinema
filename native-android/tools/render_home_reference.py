@@ -193,6 +193,16 @@ body[data-ed-view=ins] #main .h-1\.5 .bg-gradient-to-r {background:linear-gradie
 """
 
 
+# Material Symbols are replaced with glyphs in the offline fixture. Keep each
+# glyph inside its half-star button so its selected color remains visible.
+REVIEW_UTILITIES = """
+.dct-review-sheet .dct-review-rate{flex:0 1 132px;min-width:0}
+.dct-review-sheet .dct-review-rate button{position:relative;flex:1 1 0;min-width:0}
+.dct-review-sheet .dct-review-rate button .material-symbols-outlined{width:200%;min-width:0;text-align:center}
+.dct-review-sheet .dct-review-rate button:not(.half) .material-symbols-outlined{left:-100%}
+"""
+
+
 def fixture(raw, apk):
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("Unexpected website source. Review the pinned revision first.")
@@ -200,7 +210,7 @@ def fixture(raw, apk):
     lines = source.splitlines()
     styles = Styles()
     styles.feed(source)
-    css = [BASE, MASTERPIECE_UTILITIES, INSIGHTS_UTILITIES] + styles.css
+    css = [BASE, MASTERPIECE_UTILITIES, INSIGHTS_UTILITIES] + styles.css + [REVIEW_UTILITIES]
     with zipfile.ZipFile(apk) as z:
         for name, font, weights in (("Instrument Serif", "instrument_serif", "400"), ("Inter", "inter", "100 900")):
             encoded = base64.b64encode(z.read("res/font/dct_" + font + ".ttf")).decode()
@@ -459,8 +469,19 @@ def main():
             overall.get_attribute("data-value") != "4.5" or overall.locator("button.selected").count() != 9 or
             review.locator("#dct-review-rewatch").input_value() != "maybe"):
             raise RuntimeError("Synthetic review did not render its rating and options")
+        if not overall.evaluate("""row => {
+            const bounds = row.getBoundingClientRect();
+            return [...row.querySelectorAll('button')].every(button => {
+                const cell = button.getBoundingClientRect(), mark = button.firstElementChild.getBoundingClientRect();
+                return cell.width > 8 && cell.left >= bounds.left - 1 && cell.right <= bounds.right + 1 &&
+                    mark.right > cell.left && mark.left < cell.right;
+            });
+        }"""):
+            raise RuntimeError("Review star glyphs are outside their controls")
         (args.directory / "web-personal-review.png").write_bytes(tab.screenshot(animations="disabled"))
-        print("Rendered synthetic personal review at 320 x 640")
+        review.locator("#dct-review-rewatch").evaluate("node => node.scrollIntoView({block: 'end'})")
+        (args.directory / "web-personal-review-options.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic personal review ratings and options at 320 x 640")
         browser.close()
 
 

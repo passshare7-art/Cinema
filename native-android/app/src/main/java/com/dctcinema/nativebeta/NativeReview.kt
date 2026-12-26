@@ -108,7 +108,10 @@ internal fun NativeReview(f: Screening, busy: Boolean, serverError: String, clos
                         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(label, Modifier.weight(1f), fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
-                            DctRatingStars(rating, busy, { ratings[key] = it }, Modifier.weight(1.65f), "review-$key",
+                            DctRatingStars(rating, busy, {
+                                ratings[key] = it
+                                if (key == "overall") error = ""
+                            }, Modifier.weight(1.65f), "review-$key",
                                 "Rate $label", 21.dp, Color(0xFFE9C477))
                             val score = Modifier.width(44.dp).heightIn(min = 42.dp).testTag("review-score-$key")
                             val clear = if (rating == 0.0) Modifier else Modifier.clickable(
