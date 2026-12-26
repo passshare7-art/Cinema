@@ -1057,35 +1057,32 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 
 @Composable
 private fun ProjectionFormatGrid(format: String, busy: Boolean, onFormat: (String) -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Projection Format", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
         Text("Choose the presentation you watched", fontSize = 11.sp, lineHeight = 15.sp, color = Muted)
-        Column(Modifier.fillMaxWidth().testTag("projection-formats").clip(shape).background(Night.copy(alpha = .45f))
-            .border(1.dp, DctInk.copy(alpha = .12f), shape).padding(5.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.fillMaxWidth().testTag("projection-formats"),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (formatsList + format).distinct().chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { value ->
                         val chosen = value == format
                         val pill = CircleShape
-                        val start by androidx.compose.animation.animateColorAsState(
-                            if (chosen) Color(0xFFFBBF24) else DctInk.copy(alpha = .04f),
+                        val fill by androidx.compose.animation.animateColorAsState(
+                            if (chosen) Color(0xFFFFBE5C).copy(alpha = .20f) else Color.White.copy(alpha = .055f),
                             animationSpec = androidx.compose.animation.core.tween(180), label = "format background"
                         )
-                        val end by androidx.compose.animation.animateColorAsState(
-                            if (chosen) Color(0xFFD97706) else DctInk.copy(alpha = .04f),
-                            animationSpec = androidx.compose.animation.core.tween(180), label = "format shade"
+                        val outline by androidx.compose.animation.animateColorAsState(
+                            if (chosen) Color(0xFFFFC771).copy(alpha = .62f) else Color.White.copy(alpha = .14f),
+                            animationSpec = androidx.compose.animation.core.tween(180), label = "format outline"
                         )
                         Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(pill)
-                            .background(Brush.horizontalGradient(listOf(start, end)))
-                            .border(1.dp, DctInk.copy(alpha = if (chosen) .40f else .18f), pill)
+                            .background(fill).border(1.dp, outline, pill)
                             .clickable(enabled = !busy, role = Role.RadioButton) { onFormat(value) }
                             .semantics { selected = chosen }.padding(horizontal = 4.dp, vertical = 6.dp),
                             contentAlignment = Alignment.Center) {
                             Text(if (value == "Standard") "Digital" else value,
                                 fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (chosen) Color(0xFF321D00) else DctInk,
+                                color = if (chosen) Color(0xFFFFDDA7) else DctInk.copy(alpha = .80f),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }
@@ -1101,10 +1098,7 @@ private fun ScreeningReceipt(
     original: String, paid: String, difference: BigDecimal?, busy: Boolean,
     onOriginal: (String) -> Unit, onPaid: (String) -> Unit
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(Modifier.fillMaxWidth().testTag("screening-receipt").clip(shape)
-        .background(Brush.linearGradient(listOf(DctAmber.copy(alpha = .10f), DctInk.copy(alpha = .025f))))
-        .border(1.dp, DctAmber.copy(alpha = .24f), shape).padding(12.dp),
+    Column(Modifier.fillMaxWidth().testTag("screening-receipt"),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("SCREENING RECEIPT", fontSize = 9.sp, lineHeight = 12.sp, color = DctAmber,
@@ -1119,11 +1113,12 @@ private fun ScreeningReceipt(
                     OutlinedTextField(value, update, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth()
                         .semantics { contentDescription = label },
                         prefix = { Text("₹", color = DctAmber) }, placeholder = { Text("0.00", color = Muted) },
-                        shape = RoundedCornerShape(14.dp), textStyle = MaterialTheme.typography.bodyMedium,
+                        shape = CircleShape, textStyle = MaterialTheme.typography.bodyMedium,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Night.copy(alpha = .38f),
-                            unfocusedContainerColor = Night.copy(alpha = .38f),
-                            focusedBorderColor = DctAmber, unfocusedBorderColor = DctInk.copy(alpha = .18f)
+                            focusedContainerColor = Color.White.copy(alpha = .055f),
+                            unfocusedContainerColor = Color.White.copy(alpha = .055f),
+                            focusedBorderColor = Color(0xFFFFC174).copy(alpha = .55f),
+                            unfocusedBorderColor = Color.White.copy(alpha = .16f)
                         ),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 }
@@ -1136,7 +1131,12 @@ private fun ScreeningReceipt(
                 fields(Modifier.weight(1f), "Actual paid", paid, onPaid)
             }
         }
-        HorizontalDivider(color = DctAmber.copy(alpha = .20f))
+        Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+            val center = size.height / 2
+            drawLine(Color.White.copy(alpha = .22f), androidx.compose.ui.geometry.Offset(0f, center),
+                androidx.compose.ui.geometry.Offset(size.width, center), strokeWidth = 1.dp.toPx(),
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 4.dp.toPx())))
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             Text("YOUR SAVINGS", fontSize = 10.sp, color = Muted, letterSpacing = .9.sp, fontWeight = FontWeight.Bold)
