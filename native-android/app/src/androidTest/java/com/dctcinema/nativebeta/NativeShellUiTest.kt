@@ -744,8 +744,8 @@ class NativeShellUiTest {
         val today = LocalDate.of(2026, 12, 20)
         val date = today.plusDays(4)
         val films = listOf(
-            Release("701", "Synthetic Hindi Release", date.toString(), "hi", "", ""),
             Release("702", "Synthetic English Release", date.toString(), "en", "", ""),
+            Release("701", "Synthetic Hindi Release", date.toString(), "hi", "", ""),
             Release("703", "Synthetic Late Release", date.plusDays(3).toString(), "hi", "", "")
         )
         var opened = ""
@@ -790,9 +790,28 @@ class NativeShellUiTest {
         rule.onNodeWithContentDescription("Filter releases by language").performClick()
         rule.onNodeWithText("English").performClick()
         rule.onNodeWithText("1 film releasing").assertIsDisplayed()
-        rule.onNodeWithContentDescription("$date, 1 upcoming releases").assertIsSelected()
+        rule.onNodeWithContentDescription("$date, 1 upcoming release").assertIsSelected()
         calendar.performScrollToNode(hasContentDescription("My movie alerts"))
         rule.onNodeWithContentDescription("My movie alerts").performClick()
+        val info = rule.onNodeWithContentDescription("Calendar rules and information")
+        info.performClick()
+        calendar.performScrollToNode(hasText("Calendar rules"))
+        rule.onNodeWithText("Calendar rules").assertIsDisplayed()
+        calendar.performScrollToNode(hasContentDescription("Calendar rules and information"))
+        info.performClick()
+        rule.onNodeWithText("Calendar rules").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Filter releases by language").let { filter ->
+            calendar.performScrollToNode(hasContentDescription("Filter releases by language"))
+            filter.performClick()
+        }
+        rule.onNodeWithText("All languages").performClick()
+        calendar.performScrollToIndex(4)
+        rule.onNodeWithText("Synthetic English Release").assertIsDisplayed()
+        rule.onNodeWithText("Synthetic Hindi Release").assertIsDisplayed()
+        VisualEvidence.capture("release-calendar-rows", rule.onRoot().captureToImage())
+        calendar.performScrollToNode(hasContentDescription("Filter releases by language"))
+        rule.onNodeWithContentDescription("Filter releases by language").performClick()
+        rule.onNodeWithText("English").performClick()
         calendar.performScrollToNode(hasText("Synthetic English Release"))
         rule.onNodeWithText("Synthetic English Release").performClick()
         rule.onNodeWithContentDescription("Set reminder for Synthetic English Release").performClick()

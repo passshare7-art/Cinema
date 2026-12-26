@@ -81,7 +81,7 @@ internal fun CinemaHeader(
     // Both page layouts already apply safeDrawing. Only add the gap left by a short status bar.
     val topGap = (12.dp - WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()).coerceAtLeast(0.dp)
     val hideSubtitle = (home && LocalCompactHomeHeader.current) ||
-        ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews" || tab == "Spending" || tab == "Memories") && LocalConfiguration.current.screenWidthDp <= 340)
+        ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews" || tab == "Spending" || tab == "Memories" || tab == "Calendar") && LocalConfiguration.current.screenWidthDp <= 340)
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(

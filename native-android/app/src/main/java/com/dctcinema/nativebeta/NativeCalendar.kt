@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -187,6 +188,7 @@ internal fun CalendarContent(
     onAlert: (Release) -> Unit, onMore: () -> Unit
 ) {
     var dropdown by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
     val upcoming = remember(view.releases, view.today, view.language) {
         view.releases.filter { it.date >= view.today.toString() && (view.language == "all" || it.language == view.language) }
     }
@@ -241,12 +243,25 @@ internal fun CalendarContent(
         }
         item { CalendarMonthGrid(view, byDate.mapValues { it.value.size }, onMonth, onDay, onToday) }
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("SELECTED DATE", color = calendarLilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
                     Text(view.day.format(selectedCalendarDate), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 CalendarControl("My alerts · " + view.reminders.size, "My movie alerts", onClick = onManage)
+                CalendarControl("i", "Calendar rules and information", expanded = showRules) { showRules = !showRules }
+            }
+        }
+        if (showRules) item {
+            val shape = RoundedCornerShape(13.dp)
+            Column(Modifier.fillMaxWidth().clip(shape).background(Color(0x29575591))
+                .border(1.dp, calendarEdge, shape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Calendar rules", color = calendarLilac, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("The India theatrical feed includes Hindi releases. South Indian and international titles must meet anticipation thresholds or qualify as major franchises.",
+                    color = soft, fontSize = 11.sp, lineHeight = 15.sp)
+                Text("Release dates may change. The calendar caches results for 24 hours, and reminder delivery depends on Android notification permission.",
+                    color = soft, fontSize = 11.sp, lineHeight = 15.sp)
             }
         }
         if (view.cacheNotice.isNotBlank()) item { Text(view.cacheNotice, fontSize = 11.sp, color = soft) }
@@ -291,11 +306,15 @@ internal fun CalendarContent(
 }
 
 @Composable
-private fun CalendarControl(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(9.dp)
+private fun CalendarControl(label: String, description: String, enabled: Boolean = true,
+    expanded: Boolean? = null, onClick: () -> Unit) {
+    val shape = CircleShape
     Box(Modifier.heightIn(min = 32.dp).widthIn(min = 30.dp).clip(shape).background(Color(0x13FFFFFF))
         .border(1.dp, calendarEdge, shape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = description }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+        .semantics {
+            contentDescription = description
+            if (expanded != null) stateDescription = if (expanded) "Expanded" else "Collapsed"
+        }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
         Text(label, fontSize = 11.sp, color = if (enabled) calendarLilac else soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -330,7 +349,7 @@ private fun CalendarMonthGrid(view: CalendarView, counts: Map<String, Int>, onMo
                         val count = counts[date.toString()] ?: 0
                         val watched = date.toString() in view.watched
                         val selected = view.day == date
-                        val tile = RoundedCornerShape(8.dp)
+                        val tile = CircleShape
                         val fill = when {
                             selected -> Color(0x61938FFF)
                             count > 0 -> Color(0x217F7DE8)
@@ -344,7 +363,10 @@ private fun CalendarMonthGrid(view: CalendarView, counts: Map<String, Int>, onMo
                         }
                         Column(Modifier.weight(1f).height(31.dp).clip(tile).background(fill).border(1.dp, edge, tile)
                             .selectable(selected, role = Role.Button) { onDay(date) }
-                            .semantics { contentDescription = "$date, $count upcoming releases" + if (watched) ", watched" else "" },
+                            .semantics {
+                                val unit = if (count == 1) "release" else "releases"
+                                contentDescription = "$date, $count upcoming $unit" + if (watched) ", watched" else ""
+                            },
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(n.toString(), fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
                             Row(Modifier.height(9.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {

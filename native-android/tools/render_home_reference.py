@@ -340,6 +340,20 @@ def capture_calendar(tab, page, directory, source, css):
         raise RuntimeError("Unexpected calendar reference viewport")
     (directory / "web-release-calendar.png").write_bytes(image)
     print("Rendered the pinned calendar, release countdown and selected-date cards")
+    tab.locator(".cal-release").last.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+    row_geometry = tab.evaluate("""() => {
+        const nav = document.getElementById('ed-nav-inner').getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.cal-release'), el => {
+            const r = el.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= nav.top && r.height > 40;
+        });
+    }""")
+    if row_geometry != [True, True]:
+        raise RuntimeError(f"Calendar release rows obscured: {row_geometry}")
+    rows = tab.screenshot(animations="disabled")
+    if rows == image or struct.unpack(">II", rows[16:24]) != (320, 640):
+        raise RuntimeError("Selected release rows did not render")
+    (directory / "web-release-calendar-rows.png").write_bytes(rows)
 
 
 
