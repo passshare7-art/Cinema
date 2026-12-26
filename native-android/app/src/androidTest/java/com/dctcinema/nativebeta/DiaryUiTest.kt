@@ -248,6 +248,10 @@ class DiaryUiTest {
         stat("Total paid", "₹90")
         rule.onNodeWithTag("insights-list").performScrollToNode(hasText("Avg 0.1 / mo"))
         rule.onNodeWithText("Avg 0.1 / mo").assertIsDisplayed()
+        rule.onNodeWithTag("insights-list").performScrollToNode(hasContentDescription("November, 1 screening"))
+        rule.onNodeWithContentDescription("November, 1 screening").assertIsDisplayed()
+        rule.onNodeWithContentDescription("December, 0 screenings").assertIsDisplayed()
+        VisualEvidence.capture("insights-month-chart", rule.onRoot().captureToImage())
     }
 
 }

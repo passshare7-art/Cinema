@@ -829,7 +829,11 @@ private fun InsightsMonthChart(counts: IntArray, average: String) {
             Row(Modifier.fillMaxWidth().heightIn(min = 108.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.Bottom) {
                 counts.forEachIndexed { index, count ->
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val month = java.time.Month.of(index + 1).getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH)
+                    val screenings = if (count == 1) "1 screening" else "$count screenings"
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {
+                        contentDescription = "$month, $screenings"
+                    }, horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(count.toString(), fontSize = 10.sp, lineHeight = 12.sp, color = Muted)
                         Spacer(Modifier.height(4.dp))
                         val barHeight = if (count == 0) 3.dp else (76f * count / maximum).coerceAtLeast(5f).dp

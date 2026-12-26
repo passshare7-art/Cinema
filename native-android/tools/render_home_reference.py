@@ -130,7 +130,7 @@ body[data-ed-view=masterpiece] #main .bg-surface-container-lowest\\/60 {backgrou
 
 
 INSIGHTS = """
-document.body.dataset.edView='insights';
+document.body.dataset.edView='ins';
 document.body.classList.remove('dct-home-view');
 document.getElementById('ed-header-title').textContent='Insights';
 document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
@@ -145,32 +145,48 @@ document.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textConten
 """
 
 INSIGHTS_UTILITIES = r"""
-body[data-ed-view=insights] #main .space-y-space-lg > * + * {margin-top:20px}
-body[data-ed-view=insights] #main .space-y-space-xs > * + * {margin-top:8px}
-body[data-ed-view=insights] #main .justify-between {justify-content:space-between}
-body[data-ed-view=insights] #main .justify-end {justify-content:flex-end}
-body[data-ed-view=insights] #main .items-end {align-items:flex-end}
-body[data-ed-view=insights] #main .items-baseline {align-items:baseline}
-body[data-ed-view=insights] #main .gap-space-xs {gap:6px}
-body[data-ed-view=insights] #main .gap-1\.5 {gap:6px}
-body[data-ed-view=insights] #main .w-full {width:100%}
-body[data-ed-view=insights] #main .h-full {height:100%}
-body[data-ed-view=insights] #main .h-36 {height:144px}
-body[data-ed-view=insights] #main .flex-1 {flex:1 1 0%}
-body[data-ed-view=insights] #main .p-space-lg {padding:16px}
-body[data-ed-view=insights] #main .p-space-md {padding:12px}
-body[data-ed-view=insights] #main .rounded-xl {border-radius:20px;background:var(--glass)}
-body[data-ed-view=insights] #main .rounded-t-full {max-width:18px;border-radius:9px 9px 0 0;background:var(--glass-edge)}
-body[data-ed-view=insights] #main .rounded-t-full.bg-gradient-to-t {background:linear-gradient(var(--amber),#ca8100)}
-body[data-ed-view=insights] #main .text-right {text-align:right}
-body[data-ed-view=insights] #main .font-label-sm {font-size:10px;color:var(--muted-foreground)}
-body[data-ed-view=insights] #main .text-outline {color:var(--muted-foreground)}
-body[data-ed-view=insights] #main .text-secondary {color:var(--success)}
-body[data-ed-view=insights] #main :is(#scope-btn-2026,#scope-btn-all) {padding:7px 11px;font-size:12px}
-body[data-ed-view=insights] #main .bg-surface-container-highest {background:var(--glass-edge)}
-body[data-ed-view=insights] #main .font-display-lg {font:400 34px/38px "Instrument Serif",serif;color:var(--primary)}
-body[data-ed-view=insights] #main .h-1\.5 {height:6px}
-body[data-ed-view=insights] #main .h-1\.5 .bg-gradient-to-r {background:linear-gradient(90deg,var(--primary),var(--success))}
+body[data-ed-view=ins] #main h1 {margin:0}
+body[data-ed-view=ins] #main .relative {position:relative}
+body[data-ed-view=ins] #main .absolute {position:absolute}
+body[data-ed-view=ins] #main :is(#scope-btn-2026,#scope-btn-all) {white-space:nowrap}
+body[data-ed-view=ins] #main .pt-1 {padding-top:4px}
+body[data-ed-view=ins] #main .uppercase {text-transform:uppercase}
+body[data-ed-view=ins] #main .tracking-wider {letter-spacing:.05em}
+body[data-ed-view=ins] #main .font-label-lg {font-size:10px;line-height:14px}
+body[data-ed-view=ins] #main .font-body-md {font-size:12px;line-height:16px}
+body[data-ed-view=ins] #main .font-headline-sm {font-size:20px;line-height:26px}
+body[data-ed-view=ins] #main .font-bold {font-weight:700}
+body[data-ed-view=ins] #main .text-primary {color:var(--primary)}
+body[data-ed-view=ins] #main .text-tertiary {color:var(--amber)}
+body[data-ed-view=ins] #main .text-on-surface {color:var(--foreground)}
+body[data-ed-view=ins] #main .text-on-surface-variant {color:var(--muted-foreground)}
+
+body[data-ed-view=ins] #main .space-y-space-lg > * + * {margin-top:20px}
+body[data-ed-view=ins] #main .space-y-space-xs > * + * {margin-top:8px}
+body[data-ed-view=ins] #main .justify-between {justify-content:space-between}
+body[data-ed-view=ins] #main .justify-end {justify-content:flex-end}
+body[data-ed-view=ins] #main .items-end {align-items:flex-end}
+body[data-ed-view=ins] #main .items-baseline {align-items:baseline}
+body[data-ed-view=ins] #main .gap-space-xs {gap:6px}
+body[data-ed-view=ins] #main .gap-1\.5 {gap:6px}
+body[data-ed-view=ins] #main .w-full {width:100%}
+body[data-ed-view=ins] #main .h-full {height:100%}
+body[data-ed-view=ins] #main .h-36 {height:144px}
+body[data-ed-view=ins] #main .flex-1 {flex:1 1 0%}
+body[data-ed-view=ins] #main .p-space-lg {padding:16px}
+body[data-ed-view=ins] #main .p-space-md {padding:12px}
+body[data-ed-view=ins] #main .rounded-xl {border-radius:20px;background:var(--glass)}
+body[data-ed-view=ins] #main .rounded-t-full {max-width:18px;border-radius:9px 9px 0 0;background:var(--glass-edge)}
+body[data-ed-view=ins] #main .rounded-t-full.bg-gradient-to-t {background:linear-gradient(var(--amber),#ca8100)}
+body[data-ed-view=ins] #main .text-right {text-align:right}
+body[data-ed-view=ins] #main .font-label-sm {font-size:10px;color:var(--muted-foreground)}
+body[data-ed-view=ins] #main .text-outline {color:var(--muted-foreground)}
+body[data-ed-view=ins] #main .text-secondary {color:var(--success)}
+body[data-ed-view=ins] #main :is(#scope-btn-2026,#scope-btn-all) {padding:7px 11px;font-size:12px}
+body[data-ed-view=ins] #main .bg-surface-container-highest {background:var(--glass-edge)}
+body[data-ed-view=ins] #main .font-display-lg {font:400 34px/38px "Instrument Serif",serif;color:var(--primary)}
+body[data-ed-view=ins] #main .h-1\.5 {height:6px}
+body[data-ed-view=ins] #main .h-1\.5 .bg-gradient-to-r {background:linear-gradient(90deg,var(--primary),var(--success))}
 """
 
 
@@ -274,7 +290,7 @@ def main():
                 })""")
             if ([card[-1] for card in card_layout] != values or
                 [card[0] for card in card_layout] != [16, 165, 16, 165] or
-                any(card[2] != 139 for card in card_layout) or card_layout[0][1] >= card_layout[2][1]):
+                any(card[2] != 139 for card in card_layout) or not 160 <= card_layout[0][1] < card_layout[2][1] < 425):
                 raise RuntimeError(f"Insights stats did not render as expected for {scope}: {card_layout}")
             png = tab.screenshot(animations="disabled")
             tab.close()
