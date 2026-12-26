@@ -107,6 +107,60 @@ class DiaryUiTest {
         VisualEvidence.capture("diary-visits", rule.onRoot().captureToImage())
     }
 
+    @Test fun navigationIndicatorTravelsBetweenHomeAndInsightsInBothDirections() {
+        val records = films + films.last().copy(id = "105", title = "Synthetic Earlier Film", date = "2025-11-10",
+            paid = 90.0, saved = 10.0, cinema = "Synthetic Archive", genre = "Action")
+        rule.setContent {
+            var tab by remember { mutableStateOf("Home") }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                CinemaPageLayout(tab, true, false, { tab = it }, homeKey = "synthetic", home = {
+                    Diary(records, december, december, {}, {}, {}, {}) {
+                        CinemaHeader("Home", false, null, {}, {}, {}, {}, {}, false)
+                    }
+                }) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding)) {
+                        CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false)
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            Insights(records, december, {}, currentYear = 2026)
+                        }
+                    }
+                }
+            }
+        }
+        val homeTab = rule.onNodeWithContentDescription("Home")
+        val insightsTab = rule.onNodeWithContentDescription("Insights")
+        val indicator = rule.onNodeWithTag("navigation-indicator")
+        fun center(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center.x
+        homeTab.assertIsSelected()
+        val left = center(homeTab)
+        val right = center(insightsTab)
+        val bar = rule.onNodeWithTag("bottom-navigation")
+        val initialBar = bar.fetchSemanticsNode().boundsInRoot
+        assertEquals(left, center(indicator), 2f)
+        rule.mainClock.autoAdvance = false
+        try {
+            fun checkSwitch(target: SemanticsNodeInteraction, start: Float, end: Float, capture: String) {
+                target.performClick()
+                // Allow frames for recomposition and animation start, then sample the 200 ms transition.
+                rule.mainClock.advanceTimeBy(128L)
+                target.assertIsSelected()
+                val progress = (center(indicator) - start) / (end - start)
+                assertTrue("Indicator did not move through the middle of the bar: $progress", progress in 0.45f..0.84f)
+                assertEquals(initialBar, bar.fetchSemanticsNode().boundsInRoot)
+                VisualEvidence.capture(capture, rule.onRoot().captureToImage())
+                rule.mainClock.advanceTimeBy(240L)
+                assertEquals(end, center(indicator), 2f)
+            }
+            checkSwitch(insightsTab, left, right, "navigation-insights")
+            rule.onNodeWithTag("insights-stat-Screenings").assertIsDisplayed()
+            checkSwitch(homeTab, right, left, "navigation")
+            rule.onNodeWithText("Movies in December").assertIsDisplayed()
+            rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
     @Test fun wideAmoledHomeRetainsTaglineAndRefresh() {
         var refreshed = false
         rule.setContent {

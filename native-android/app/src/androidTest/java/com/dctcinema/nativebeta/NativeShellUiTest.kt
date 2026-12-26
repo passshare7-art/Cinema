@@ -42,8 +42,8 @@ class NativeShellUiTest {
         rule.onNodeWithContentDescription("Gift Cards").assertDoesNotExist()
         rule.onNodeWithContentDescription("Home").performClick()
         rule.runOnIdle { assertEquals("Home",choice) }
-        rule.waitForIdle()
-        VisualEvidence.capture("navigation",rule.onRoot().captureToImage())
+        rule.onNodeWithContentDescription("Home").assertIsSelected()
+        rule.onNodeWithContentDescription("Insights").assertIsNotSelected()
     }
 
     @Test fun addScreeningSheetRoutesScannerAndManual() {

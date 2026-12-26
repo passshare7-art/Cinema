@@ -9,7 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -382,21 +383,12 @@ class MainActivity : FragmentActivity() {
             if(!loaded&&!busy&&status.isBlank())TextButton(onClick={refresh(current)}){Text("Load diary")}
     }
     val selectTab: (String) -> Unit = { item -> if (item == "Add") addMenu = true else tab = item }
-    if (loaded && tab == "Home") {
-        key(current.id) {
-            HomeSurface(amoled, selectTab) {
-                Diary(films, period, now, { period = it }, { details = it }, { addMenu = true }, { tab = "Gift Cards" }) {
-                    header()
-                    messages()
-                }
-            }
+    CinemaPageLayout(tab, loaded, amoled, selectTab, homeKey = current.id, home = {
+        Diary(films, period, now, { period = it }, { details = it }, { addMenu = true }, { tab = "Gift Cards" }) {
+            header()
+            messages()
         }
-        return
-    }
-    Scaffold(modifier=Modifier.dctBackdrop(amoled),containerColor=Color.Transparent,contentColor=DctInk,
-        contentWindowInsets=WindowInsets.safeDrawing,
-        bottomBar={CinemaTabBar(tab,amoled,onTab=selectTab)}
-    ){padding->
+    }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)){
             header()
             messages()
@@ -1155,7 +1147,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                 Text("MOVIE TITLE", fontSize = 10.sp, color = DctAmber, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
                 EditorField("Movie title", title, { title = it.take(80); hits = emptyList(); searchMessage = "" }, fieldsLocked)
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 11.dp)) {
-                    EditorToolPanel(Modifier.weight(if (compact) .85f else .9f).fillMaxHeight()) {
+                    EditorToolPanel(Modifier.weight(.9f).fillMaxHeight()) {
                         Text("OFFICIAL ARTWORK", color = DctAmber, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
                         val posterLayout = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 100.dp).fillMaxWidth()
                             .aspectRatio(100f / 145f).clip(RoundedCornerShape(13.dp))
@@ -1169,7 +1161,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                             poster = ""; posterChanged = true; posterMessage = "Poster cleared."
                         }
                     }
-                    EditorToolPanel(Modifier.weight(if (compact) 1.15f else 1.1f).fillMaxHeight()) {
+                    EditorToolPanel(Modifier.weight(1.1f).fillMaxHeight()) {
                         ScreeningChoiceIcon(true, DctAmber)
                         Text("SCANNER", color = DctInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("Upload a ticket image or PDF to automatically fill your screening details.",
@@ -1525,10 +1517,45 @@ private fun EditorField(label: String, value: String, onChange: (String) -> Unit
         drawCircle(color,r*.30f,style=Stroke(1.45.dp.toPx()))
     }
 }
-@Composable internal fun CinemaTabBar(tab:String,amoled:Boolean,backdrop:Modifier=Modifier,onTab:(String)->Unit){
-    // The current website has four slots; Gift Cards remains accessible from Home's wallet.
-    val tabs=listOf("Home","Add","Masterpiece","Insights")
-    val selected=tabs.indexOf(tab)
+private val cinemaTabs = listOf("Home", "Add", "Masterpiece", "Insights")
+private val tabTransition = tween<Float>(200, easing = CubicBezierEasing(0f, 0f, .58f, 1f))
+
+internal class TabIndicator(positionState: State<Float>, visibility: State<Float>) {
+    val position by positionState
+    val opacity by visibility
+}
+
+@Composable
+internal fun rememberTabIndicator(tab: String): TabIndicator {
+    val index = cinemaTabs.indexOf(tab)
+    val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tabTransition, label = "Tab position")
+    val visibility = animateFloatAsState(if (index < 0) 0f else 1f, tabTransition, label = "Tab visibility")
+    return remember(position, visibility) { TabIndicator(position, visibility) }
+}
+
+@Composable
+internal fun CinemaPageLayout(
+    tab: String, loaded: Boolean, amoled: Boolean, onTab: (String) -> Unit,
+    homeKey: String, home: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit
+) {
+    // Home draws over a recorded diary layer. Keep motion above both layouts so switching
+    // between that layer and Scaffold doesn't restart the indicator at its destination.
+    val indicator = rememberTabIndicator(tab)
+    if (loaded && tab == "Home") {
+        key(homeKey) { HomeSurface(amoled, onTab, indicator, home) }
+    } else {
+        Scaffold(modifier = Modifier.dctBackdrop(amoled), containerColor = Color.Transparent, contentColor = DctInk,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            bottomBar = { CinemaTabBar(tab, amoled, indicator = indicator, onTab = onTab) },
+            content = content)
+    }
+}
+
+@Composable
+internal fun CinemaTabBar(
+    tab: String, amoled: Boolean, backdrop: Modifier = Modifier,
+    indicator: TabIndicator = rememberTabIndicator(tab), onTab: (String) -> Unit
+) {
     val bottom = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).union(WindowInsets(bottom = 12.dp))
     Box(Modifier.fillMaxWidth().windowInsetsPadding(bottom).padding(start=16.dp,end=16.dp,top=12.dp),contentAlignment=Alignment.Center){
         BoxWithConstraints(Modifier.widthIn(max=384.dp).fillMaxWidth().height(64.dp).testTag("bottom-navigation").clip(RoundedCornerShape(32.dp))
@@ -1536,14 +1563,24 @@ private fun EditorField(label: String, value: String, onChange: (String) -> Unit
             Box(Modifier.matchParentSize().then(backdrop))
             Box(Modifier.matchParentSize().background(dctGlass(amoled,strong=true)))
             val compact=maxWidth<=328.dp
-            val cell=(maxWidth-12.dp)/4
-            val offset by animateDpAsState(cell*selected.coerceAtLeast(0).toFloat(),androidx.compose.animation.core.tween(200,easing=androidx.compose.animation.core.LinearOutSlowInEasing),label="Tab lens")
-            val opacity by animateFloatAsState(if(selected<0)0f else 1f,label="Lens visibility")
-            Box(Modifier.padding(start=6.dp,top=6.dp,bottom=6.dp).offset(x=offset).width(cell).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(Color.White.copy(alpha=.12f*opacity)).border(1.dp,Color.White.copy(alpha=.10f*opacity),RoundedCornerShape(26.dp)))
-            Row(Modifier.fillMaxSize().padding(6.dp),verticalAlignment=Alignment.CenterVertically){
-                tabs.forEach{item->
+            // The website's 6px inset starts inside the 1px outer stroke.
+            val inset = 7.dp
+            val cell = (maxWidth - inset * 2) / cinemaTabs.size
+            val shape = RoundedCornerShape(26.dp)
+            Box(Modifier.padding(start = inset, top = inset, bottom = inset)
+                .offset(x = cell * indicator.position).width(cell).fillMaxHeight()
+                .testTag("navigation-indicator").clip(shape)
+                .background(Color.White.copy(alpha = .12f * indicator.opacity))
+                .border(1.dp, Color.White.copy(alpha = .10f * indicator.opacity), shape))
+            Row(Modifier.fillMaxSize().padding(inset),verticalAlignment=Alignment.CenterVertically){
+                cinemaTabs.forEach{item->
                     val color=if(tab==item)DctInk else Muted
-                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).clickable(role=if(item=="Add")Role.Button else Role.Tab,onClick={onTab(item)}).semantics{contentDescription=if(item=="Add")"Add movie" else item},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(shape)
+                        .clickable(role = if (item == "Add") Role.Button else Role.Tab, onClick = { onTab(item) })
+                        .semantics {
+                            contentDescription = if (item == "Add") "Add movie" else item
+                            if (item != "Add") selected = tab == item
+                        }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         if(item=="Add"){Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(DctAmber),contentAlignment=Alignment.Center){CinemaTabIcon(item,DctGoldInk,Modifier.size(20.dp))}}
                         else{CinemaTabIcon(item,color,Modifier.size(20.dp));Spacer(Modifier.height(2.dp));Text(item,fontSize=if(compact)10.sp else 11.sp,lineHeight=14.sp,fontWeight=FontWeight.Medium,maxLines=1,overflow=TextOverflow.Ellipsis,color=color)}
                     }

@@ -132,16 +132,17 @@ body[data-ed-view=masterpiece] #main .bg-surface-container-lowest\\/60 {backgrou
 """
 
 
-INSIGHTS = """
-document.body.dataset.edView='ins';
-document.body.classList.remove('dct-home-view');
-document.getElementById('ed-header-title').textContent='Insights';
-document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
-document.querySelector('[data-ed-tab="insights"]').setAttribute('aria-current','page');
-document.getElementById('ed-nav-pill').style.transform='translateX(300%)';
+INSIGHTS_RECORDS = """
 movies.forEach(m=>m.g='Drama');
 movies.push({...movies[1],id:105,title:'Synthetic Earlier Film',date:'2025-11-10',
              price:90,disc:10,cin:'Synthetic Archive',g:'Action'});
+"""
+
+INSIGHTS = INSIGHTS_RECORDS + """
+document.body.dataset.edView='ins';
+document.body.classList.remove('dct-home-view');
+document.getElementById('ed-header-title').textContent='Insights';
+syncReferenceTab('ins');
 document.getElementById('main').innerHTML=ins();
 const glyphs={insights:'▥',settings:'⚙',local_fire_department:'✦'};
 document.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textContent=glyphs[e.textContent.trim()]||''});
@@ -236,6 +237,8 @@ def fixture(raw, apk):
     js += "\n".join(lines[2107:2109] + [lines[2110], lines[2120]] + lines[2359:2462]) + "\n"
     js += "const parsed = extractTicketText(text);\n"
     js += "\n".join(lines[2490:2499] + lines[2500:2504]) + "\ncalc();\n}\n"
+    # Only the navigation sync function. Omit site-wide event and mutation listeners.
+    js += "function syncReferenceTab(view) {\n" + "\n".join(lines[2513:2515]) + "\nsync();\n}\n"
     # Use the details builder up to the listener registration so the fixture cannot edit or delete.
     js += "\n".join(lines[1963:1969]) + "\n}\n"
     # Isolate the review template and its star markup from all event handlers.
@@ -268,6 +271,48 @@ def read_pinned_source():
                 raise
             print(f"Pinned website source returned HTTP {error.code}. Retrying.", flush=True)
 
+
+
+def capture_tab_transition(tab, destination, origin, target):
+    # Use the real CSS transition on the destination screen. Hold its timeline at
+    # 100 ms so a slow screenshot encoder cannot accidentally capture the endpoint.
+    sample = tab.evaluate("""async ([origin, target]) => {
+        const pill = document.getElementById('ed-nav-pill');
+        const settled = () => Promise.all(pill.getAnimations().map(a => a.finished));
+        await settled();
+        syncReferenceTab(origin);
+        await settled();
+        const start = pill.getBoundingClientRect();
+        syncReferenceTab(target);
+        const motion = pill.getAnimations().find(a => a.transitionProperty === 'transform');
+        if (!motion || motion.effect.getTiming().duration !== 200)
+            throw new Error('Expected the website 200 ms tab transition');
+        motion.pause();
+        await motion.ready;
+        motion.currentTime = 100;
+        const active = document.querySelector('#ed-nav-inner [aria-current="page"]');
+        const end = active.getBoundingClientRect();
+        const mid = pill.getBoundingClientRect();
+        if (active.dataset.edTab !== target || mid.bottom > innerHeight || mid.top < innerHeight - 90 ||
+            Math.abs(mid.width - end.width) > 1 || Math.abs(mid.top - start.top) > 1)
+            throw new Error('Tab target or indicator geometry changed');
+        return [(mid.left - start.left) / (end.left - start.left), mid.left, end.left];
+    }""", [origin, target])
+    if not .65 < sample[0] < .72:
+        raise RuntimeError(f"Unexpected website ease-out position: {sample}")
+    frame = tab.screenshot(animations="allow")
+    end = tab.evaluate("""async () => {
+        const pill = document.getElementById('ed-nav-pill');
+        const motion = pill.getAnimations().find(a => a.transitionProperty === 'transform');
+        motion.play();
+        await motion.finished;
+        return pill.getBoundingClientRect().left;
+    }""")
+    if (abs(end - sample[2]) > 1 or abs(end - sample[1]) < 30 or
+            struct.unpack(">II", frame[16:24]) != (320, 640) or frame == tab.screenshot(animations="disabled")):
+        raise RuntimeError(f"Tab transition did not render and settle on {target}")
+    destination.write_bytes(frame)
+    print(f"Rendered {origin} to {target} tab indicator at 100 ms, then settled:", sample)
 
 
 def main():
@@ -351,6 +396,11 @@ def main():
             raise RuntimeError(f"Unexpected Home transition geometry: {visible}")
         (args.directory / "web-summary-midpoint.png").write_bytes(tab.screenshot(animations="disabled"))
         tab.close()
+        tab = context.new_page()
+        tab.set_content(page + INSIGHTS_RECORDS + RENDER + "</script></body></html>")
+        tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
+        capture_tab_transition(tab, args.directory / "web-navigation.png", "insights", "home")
+        tab.close()
         print("Verified smooth Home navigation and rendered both cards at the midpoint")
         tab = context.new_page()
         tab.set_content(page + MASTERPIECE + "</script></body></html>")
@@ -383,6 +433,8 @@ def main():
                 any(card[2] != 139 for card in card_layout) or not 160 <= card_layout[0][1] < card_layout[2][1] < 425):
                 raise RuntimeError(f"Insights stats did not render as expected for {scope}: {card_layout}")
             png = tab.screenshot(animations="disabled")
+            if scope == "year":
+                capture_tab_transition(tab, args.directory / "web-navigation-insights.png", "home", "insights")
             tab.close()
             if struct.unpack(">II", png[16:24]) != (320, 640):
                 raise RuntimeError("Unexpected Insights viewport")

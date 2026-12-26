@@ -49,7 +49,6 @@ private val muted = DctMuted
 private val edge = Color.White.copy(alpha = .12f)
 private val LocalHomeGap = staticCompositionLocalOf { 20.dp }
 private val LocalCompactHomeHeader = staticCompositionLocalOf { false }
-private val LocalHeaderTop = staticCompositionLocalOf { 12.dp }
 
 @Composable
 private fun Modifier.homeGlass(radius: Dp): Modifier {
@@ -69,12 +68,14 @@ internal fun CinemaHeader(
 ) {
     var menu by remember { mutableStateOf(false) }
     val home = tab == "Home"
+    // Both page layouts already apply safeDrawing. Only add the gap left by a short status bar.
+    val topGap = (12.dp - WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()).coerceAtLeast(0.dp)
     val hideSubtitle = (home && LocalCompactHomeHeader.current) ||
         ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews" || tab == "Spending" || tab == "Memories") && LocalConfiguration.current.screenWidthDp <= 340)
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = LocalHeaderTop.current, bottom = LocalHomeGap.current),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = topGap, bottom = LocalHomeGap.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -124,7 +125,10 @@ internal fun CinemaHeader(
 
 /** Only the diary sits under this lens. No system screenshots or bitmaps are taken. */
 @Composable
-internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Composable () -> Unit) {
+internal fun HomeSurface(
+    amoled: Boolean, onTab: (String) -> Unit,
+    indicator: TabIndicator = rememberTabIndicator("Home"), content: @Composable () -> Unit
+) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         // Apply each safe area once. Reserve room for the navigation lens on short screens.
         val status = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
@@ -157,13 +161,12 @@ internal fun HomeSurface(amoled: Boolean, onTab: (String) -> Unit, content: @Com
         }
         CompositionLocalProvider(
             LocalContentColor provides ink,
-            LocalHeaderTop provides (12.dp - status).coerceAtLeast(0.dp),
             LocalCompactHomeHeader provides compactHeader,
             LocalHomeGap provides gap
         ) {
             Box(Modifier.fillMaxSize().then(record).dctBackdrop(amoled)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { content() }
-            Box(Modifier.align(Alignment.BottomCenter)) { CinemaTabBar("Home", amoled, background, onTab) }
+            Box(Modifier.align(Alignment.BottomCenter)) { CinemaTabBar("Home", amoled, background, indicator, onTab) }
         }
     }
 }
