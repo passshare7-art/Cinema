@@ -42,22 +42,37 @@ class NativeShellUiTest {
     }
 
     @Test fun addScreeningSheetRoutesScannerAndManual() {
-        var choice=""
+        var choice = ""
+        val acceptsNewScreening = mutableStateOf(false)
+        val visible = mutableStateOf(true)
         rule.setContent {
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    AddScreeningSheet(true,{choice="close"},{choice="scan"},{choice="manual"})
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Box(Modifier.fillMaxSize().dctBackdrop(false)) {
+                    if (visible.value) AddScreeningSheet(
+                        enabled = acceptsNewScreening.value,
+                        close = { choice = "close"; visible.value = false },
+                        scan = { choice = "scan" },
+                        manual = { choice = "manual" }
+                    )
                 }
             }
         }
-        rule.onNodeWithText("SCAN CINEMA TICKET").assertIsDisplayed()
-        rule.onNodeWithText("ADD MANUALLY").assertIsDisplayed()
+        val scan = rule.onNodeWithText("SCAN CINEMA TICKET")
+        val manual = rule.onNodeWithText("ADD MANUALLY")
+        scan.assertIsDisplayed().assertIsNotEnabled()
+        manual.assertIsDisplayed().assertIsNotEnabled()
+        rule.runOnIdle { acceptsNewScreening.value = true }
+        scan.assertIsEnabled()
+        manual.assertIsEnabled()
         rule.waitForIdle()
-        VisualEvidence.capture("add-screening",rule.onNode(isDialog(), useUnmergedTree=true).captureToImage())
-        rule.onNodeWithText("SCAN CINEMA TICKET").performClick()
-        rule.runOnIdle { assertEquals("scan",choice) }
-        rule.onNodeWithText("ADD MANUALLY").performClick()
-        rule.runOnIdle { assertEquals("manual",choice) }
+        VisualEvidence.capture("add-screening", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        scan.performClick()
+        rule.runOnIdle { assertEquals("scan", choice) }
+        manual.performClick()
+        rule.runOnIdle { assertEquals("manual", choice) }
+        rule.onNodeWithContentDescription("Close add screening").assertIsDisplayed().performClick()
+        scan.assertDoesNotExist()
+        rule.runOnIdle { assertEquals("close", choice) }
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

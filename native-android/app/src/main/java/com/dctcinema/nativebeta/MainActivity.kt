@@ -1085,24 +1085,93 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun AddScreeningSheet(enabled:Boolean,close:()->Unit,scan:()->Unit,manual:()->Unit){
-    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=MaterialTheme.colorScheme.background,contentColor=DctInk,shape=RoundedCornerShape(topStart=28.dp,topEnd=28.dp)){
-        Column(Modifier.fillMaxWidth().padding(start=20.dp,end=20.dp,bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Column(Modifier.weight(1f)){Text("Add a screening",fontFamily=DctSerif,fontSize=30.sp,lineHeight=34.sp);Text("Log a theatrical viewing to your diary.",fontSize=13.sp,color=Muted)}
-                TextButton(onClick=close){Text("×",fontSize=24.sp,color=DctInk)}
-            }
-            listOf(true,false).forEach{isScan->
-                val shape=RoundedCornerShape(24.dp)
-                val ink=if(isScan)Night else DctInk
-                Row(Modifier.fillMaxWidth().clip(shape).background(if(isScan)DctAmber else Glass).border(1.dp,DctAmber.copy(alpha=if(isScan)0f else .25f),shape).clickable(enabled=enabled,role=Role.Button,onClick=if(isScan)scan else manual).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)){
-                    Canvas(Modifier.size(32.dp)){val w=size.width;val h=size.height;val sw=1.8.dp.toPx();fun pt(x:Float,y:Float)=androidx.compose.ui.geometry.Offset(w*x,h*y)
-                        if(isScan){for(x in listOf(.15f,.85f))for(y in listOf(.15f,.85f)){drawLine(ink,pt(x,y),pt(x+if(x<.5f).20f else -.20f,y),sw);drawLine(ink,pt(x,y),pt(x,y+if(y<.5f).20f else -.20f),sw)};drawLine(ink,pt(.15f,.5f),pt(.85f,.5f),sw)}
-                        else{drawLine(DctAmber,pt(.2f,.8f),pt(.8f,.2f),sw*2);drawLine(DctAmber,pt(.2f,.9f),pt(.85f,.9f),sw)}
-                    }
-                    Column(Modifier.weight(1f)){Text(if(isScan)"SCAN CINEMA TICKET" else "ADD MANUALLY",fontSize=16.sp,lineHeight=24.sp,fontWeight=FontWeight.SemiBold,color=ink);Text(if(isScan)"BookMyShow, PVR INOX, Cinepolis and more" else "Type in every detail yourself",fontSize=14.sp,lineHeight=20.sp,color=if(isScan)ink.copy(alpha=.8f)else Muted)}
+@Composable
+internal fun AddScreeningSheet(enabled: Boolean, close: () -> Unit, scan: () -> Unit, manual: () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val warmSurface = Color(0xFF251C19)
+    val amberEdge = Color(0xFFF6CE83).copy(alpha = .22f)
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <= 360
+    ModalBottomSheet(
+        onDismissRequest = close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetMaxWidth = 512.dp,
+        containerColor = warmSurface,
+        contentColor = DctInk,
+        scrimColor = Night.copy(alpha = .60f),
+        shape = shape,
+        dragHandle = null
+    ) {
+        Column(Modifier.fillMaxWidth().border(1.dp, amberEdge, shape)
+            .verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 20.dp)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 4.dp)
+                .clip(CircleShape).background(DctInk.copy(alpha = .20f)))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text("Add a screening", fontFamily = DctSerif, fontSize = 24.sp, lineHeight = 30.sp)
+                    Spacer(Modifier.height(2.dp))
+                    Text("Log a theatrical viewing to your diary.", fontSize = 14.sp, lineHeight = 20.sp, color = Muted)
+                }
+                Box(Modifier.size(36.dp).clip(CircleShape).background(DctInk.copy(alpha = .10f))
+                    .clickable(role = Role.Button, onClick = close)
+                    .semantics { contentDescription = "Close add screening" }, contentAlignment = Alignment.Center) {
+                    Text("×", fontSize = 22.sp, lineHeight = 26.sp, color = DctInk)
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            ScreeningChoice(scan = true, enabled = enabled, compact = compact, onClick = scan)
+            Spacer(Modifier.height(12.dp))
+            ScreeningChoice(scan = false, enabled = enabled, compact = compact, onClick = manual)
         }
+    }
+}
+
+@Composable
+private fun ScreeningChoice(scan: Boolean, enabled: Boolean, compact: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    val foreground = if (scan) Color(0xFF1B1207) else DctInk
+    val body = if (scan) foreground.copy(alpha = .8f) else Muted
+    val background = if (scan) DctAmber else DctInk.copy(alpha = .05f)
+    val border = if (scan) Modifier else Modifier.border(1.dp, DctAmber.copy(alpha = .25f), shape)
+    Row(Modifier.fillMaxWidth().clip(shape).background(background).then(border)
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(if (compact) 16.dp else 20.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        ScreeningChoiceIcon(scan, if (scan) foreground else DctAmber)
+        Column(Modifier.weight(1f)) {
+            Text(if (scan) "SCAN CINEMA TICKET" else "ADD MANUALLY",
+                fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = .4.sp,
+                fontWeight = if (scan) FontWeight.Bold else FontWeight.SemiBold, color = foreground)
+            Text(if (scan) "BookMyShow, PVR INOX, Cinepolis and more" else "Type in every detail yourself",
+                fontSize = 14.sp, lineHeight = 20.sp, color = body)
+        }
+    }
+}
+
+@Composable
+private fun ScreeningChoiceIcon(scan: Boolean, color: Color) {
+    Canvas(Modifier.size(if (scan) 32.dp else 28.dp)) {
+        val unit = size.width / 24f
+        val stroke = Stroke(1.8f * unit, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val path = androidx.compose.ui.graphics.Path()
+        fun line(vararg points: Pair<Int, Int>) {
+            points.forEachIndexed { index, (x, y) ->
+                if (index == 0) path.moveTo(x * unit, y * unit) else path.lineTo(x * unit, y * unit)
+            }
+        }
+        if (scan) {
+            line(4 to 7, 4 to 4, 7 to 4)
+            line(17 to 4, 20 to 4, 20 to 7)
+            line(20 to 17, 20 to 20, 17 to 20)
+            line(7 to 20, 4 to 20, 4 to 17)
+            line(4 to 12, 20 to 12)
+        } else {
+            line(13 to 5, 19 to 11)
+            line(4 to 20, 9 to 19, 21 to 7, 16 to 2, 4 to 14, 4 to 20)
+            line(3 to 22, 21 to 22)
+        }
+        drawPath(path, color, style = stroke)
     }
 }

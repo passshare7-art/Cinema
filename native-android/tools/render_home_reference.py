@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the pinned Home, Masterpiece, and Insights markup with DiaryUiTest data, at the emulator viewport.
+"""Render the pinned Home, Masterpiece, Insights, and Add screening markup with DiaryUiTest data, at the emulator viewport.
 
 Use the two fonts from the exact test APK. Substitute local utility CSS and icon
 outlines for the website's external Tailwind loader and Material Symbols font.
@@ -8,6 +8,7 @@ The result is a layout reference, not a pixel-perfect production capture.
 import argparse
 import base64
 import hashlib
+import json
 import shutil
 import struct
 import urllib.request
@@ -208,6 +209,9 @@ def fixture(raw, apk):
     shell = "\n".join(lines[1487:1496]) + "<nav" + lines[1496].split("<nav", 1)[1].split("</nav>", 1)[0] + "</nav>"
     js = DATA + "\n".join(lines[1499:1501] + lines[1503:1508] + [lines[1635]] +
                            lines[1638:1663] + [lines[1664]] + lines[1669:1703] + lines[1716:1736]) + "\n"
+    # Capture the choice sheet markup without invoking the site's editor or its actions.
+    add_markup = lines[1999].split("md.innerHTML='", 1)[1].rsplit("';", 1)[0]
+    js += "const addScreeningMarkup=" + json.dumps(add_markup) + ";\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -298,6 +302,29 @@ def main():
                 raise RuntimeError("Unexpected Insights viewport")
             (args.directory / f"web-insights-{scope}.png").write_bytes(png)
             print(f"Rendered synthetic Insights ({scope}) at 320 x 640: {card_layout}")
+        tab = context.new_page()
+        tab.set_content(page + RENDER + """
+            const sheet = document.createElement('div');
+            sheet.className = 'mod ed-add-choice';
+            sheet.innerHTML = addScreeningMarkup;
+            document.body.appendChild(sheet);
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        tab.emulate_media(reduced_motion="reduce")
+        panel = tab.locator('.ed-add-choice .sheet')
+        panel.wait_for(state='visible')
+        size = panel.bounding_box()
+        choices = panel.locator('.ed-choice-options button')
+        labels = choices.locator('b').all_text_contents()
+        if (not size or round(size['width']) != 320 or abs(size['y'] + size['height'] - 640) > 2 or
+            labels != ['SCAN CINEMA TICKET', 'ADD MANUALLY'] or
+            any(button.bounding_box()['height'] < 72 for button in choices.all())):
+            raise RuntimeError(f"Add screening sheet did not render as expected: {size}, {labels}")
+        png = tab.screenshot(animations="disabled")
+        if struct.unpack(">II", png[16:24]) != (320, 640):
+            raise RuntimeError("Unexpected Add screening viewport")
+        (args.directory / "web-add-screening.png").write_bytes(png)
+        print("Rendered synthetic Add screening at 320 x 640:", size)
         browser.close()
 
 
