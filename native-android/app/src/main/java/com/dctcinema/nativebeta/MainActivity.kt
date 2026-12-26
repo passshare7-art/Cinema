@@ -649,41 +649,212 @@ private sealed interface MasterpieceFilter {
         }
     },confirmButton={TextButton(onClick=onClose){Text("Close")}})
 }
-@Composable private fun Insights(all:List<Screening>,period:YearMonth,onPeriod:(YearMonth)->Unit){
-    var allTime by remember{mutableStateOf(false)}
-    var yearMenu by remember{mutableStateOf(false)}
-    val years=(all.mapNotNull{it.date.take(4).toIntOrNull()}+period.year).distinct().sortedDescending()
-    val films=if(allTime)all else yearRows(all,period.year)
-    fun group(key:(Screening)->String)=films.filter{key(it).isNotBlank()}.groupBy(key).toList().sortedByDescending{it.second.size}
-    val genres=group{it.genre};val cinemas=group{it.cinema};val formats=group{it.format}
-    val counts=(1..12).map{m->films.count{it.date.substring(5,7).toIntOrNull()==m}}
-    val max=counts.maxOrNull()?.coerceAtLeast(1)?:1
-    LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("YOUR CINEMA, IN NUMBERS",Modifier.weight(1f),fontSize=10.sp,lineHeight=14.sp,color=Muted,letterSpacing=.7.sp);Row(Modifier.clip(RoundedCornerShape(99.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black,true)).padding(4.dp)){listOf(period.year.toString(), "All Time").forEachIndexed{i,label->val selected=if(i==0)!allTime else allTime;Box(Modifier.clip(RoundedCornerShape(99.dp)).background(if(selected)Color.White.copy(alpha=.12f)else Color.Transparent).clickable{allTime=i==1}.padding(horizontal=10.dp,vertical=7.dp),contentAlignment=Alignment.Center){Text(label,fontSize=11.sp,color=if(selected)DctInk else Muted)}}}};Spacer(Modifier.height(12.dp));Text("Insights",fontFamily=DctSerif,fontSize=36.sp,lineHeight=40.sp,fontWeight=FontWeight.Normal)}
-        item{Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
-            Text("Viewing year",fontSize=12.sp,color=Muted)
-            Box{
-                Box(Modifier.height(36.dp).widthIn(min=92.dp).clip(RoundedCornerShape(12.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(12.dp)).clickable{yearMenu=true}.padding(horizontal=12.dp),contentAlignment=Alignment.Center){Text(period.year.toString()+" ▾",fontSize=13.sp,color=DctInk)}
-                DropdownMenu(expanded=yearMenu,onDismissRequest={yearMenu=false}){years.forEach{y->DropdownMenuItem(text={Text(y.toString())},onClick={onPeriod(period.withYear(y));allTime=false;yearMenu=false})}}
+@Composable
+internal fun Insights(
+    all: List<Screening>,
+    period: YearMonth,
+    onPeriod: (YearMonth) -> Unit,
+    currentYear: Int = YearMonth.now(ZoneId.of("Asia/Kolkata")).year
+) {
+    var allTime by remember { mutableStateOf(false) }
+    var yearMenu by remember { mutableStateOf(false) }
+    val years = remember(all, period.year, currentYear) {
+        (all.mapNotNull { it.date.take(4).toIntOrNull()?.takeIf { year -> year in 1..9999 } } +
+            listOf(period.year, currentYear)).distinct().sortedDescending()
+    }
+    val films = remember(all, allTime, period.year) { if (allTime) all else yearRows(all, period.year) }
+    fun group(key: (Screening) -> String) = films.filter { key(it).isNotBlank() }.groupBy(key).entries
+        .sortedWith(compareByDescending<Map.Entry<String, List<Screening>>> { it.value.size }
+            .thenByDescending { paid(it.value) })
+    val genres = group { it.genre }
+    val cinemas = group { it.cinema }
+    val formats = group { it.format }
+    val counts = IntArray(12)
+    films.forEach { film ->
+        val month = film.date.drop(5).take(2).toIntOrNull()
+        if (month != null && month in 1..12) counts[month - 1]++
+    }
+    val firstYear = all.mapNotNull { it.date.take(4).toIntOrNull()?.takeIf { year -> year in 1..9999 } }.minOrNull()
+    val monthsInScope = if (allTime) ((currentYear - (firstYear ?: currentYear) + 1) * 12).coerceAtLeast(1) else 12
+    val monthlyAverage = String.format(Locale.ENGLISH, "Avg %.1f / mo", films.size.toDouble() / monthsInScope)
+    val scopeLabel = if (allTime) "All Time" else period.year.toString()
+    val statistics = listOf(
+        "Screenings" to films.size.toString(), "Total paid" to compactMoney(paid(films)),
+        "Total saved" to compactMoney(saved(films)),
+        "Average ticket" to compactMoney(if (films.isEmpty()) 0.0 else paid(films) / films.size)
+    )
+    LazyColumn(
+        Modifier.testTag("insights-list"),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CinemaTabIcon("Insights", Lilac, Modifier.size(20.dp))
+                    Text("YOUR CINEMA, IN NUMBERS", fontSize = 10.sp, lineHeight = 14.sp, color = Muted, letterSpacing = .7.sp)
+                }
+                Row(Modifier.clip(CircleShape).background(dctGlass(MaterialTheme.colorScheme.background == Color.Black, true)).padding(4.dp)) {
+                    listOf(period.year.toString(), "All Time").forEachIndexed { index, label ->
+                        val selectedScope = allTime == (index == 1)
+                        Box(Modifier.clip(CircleShape).background(if (selectedScope) Color.White.copy(alpha = .12f) else Color.Transparent)
+                            .clickable(role = Role.Tab) { allTime = index == 1 }.semantics { selected = selectedScope }
+                            .padding(horizontal = 11.dp, vertical = 7.dp), contentAlignment = Alignment.Center) {
+                            Text(label, fontSize = 12.sp, lineHeight = 16.sp, color = if (selectedScope) DctInk else Muted)
+                        }
+                    }
+                }
             }
-        }}
-        item{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Screenings",films.size.toString(),Modifier.weight(1f));MiniStat("Total paid",compactMoney(paid(films)),Modifier.weight(1f))};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MiniStat("Total saved",compactMoney(saved(films)),Modifier.weight(1f));MiniStat("Average ticket",compactMoney(if(films.isEmpty())0.0 else paid(films)/films.size),Modifier.weight(1f))}}}
-        if(films.isNotEmpty())item{GlassPanel{
-            val top=genres.firstOrNull()
-            val count=top?.second?.size?:0
-            val percentage=kotlin.math.round(100.0*count/films.size).toInt()
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("TOP GENRE "+if(allTime)"ALL TIME" else period.year.toString(),fontSize=10.sp,color=Lilac,fontWeight=FontWeight.SemiBold,letterSpacing=.5.sp);Text("Peak Craving",Modifier.clip(RoundedCornerShape(99.dp)).background(DctAmber.copy(alpha=.15f)).padding(horizontal=8.dp,vertical=4.dp),fontSize=10.sp,color=DctAmber)}
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom){Text(top?.first?:"No genre",Modifier.weight(1f),fontFamily=DctSerif,fontSize=34.sp,lineHeight=38.sp,color=Lilac);Column(horizontalAlignment=Alignment.End){Text(percentage.toString()+"%",fontSize=20.sp,fontWeight=FontWeight.Bold);Text("of total films",fontSize=10.sp,color=Muted)}}
-            Spacer(Modifier.height(6.dp));Text(count.toString()+" of "+films.size+" screenings in your diary",fontSize=12.sp,lineHeight=16.sp,color=Muted)
-            Spacer(Modifier.height(10.dp));Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(99.dp)).background(Color.White.copy(alpha=.08f))){Box(Modifier.fillMaxWidth(count.toFloat()/films.size).fillMaxHeight().background(Brush.horizontalGradient(listOf(Lilac,DctSuccess))))}
-        }}
-        item{GlassPanel{Text("Movies Per Month",fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth().height(108.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.Bottom){counts.forEachIndexed{i,n->Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){Box(Modifier.height(88.dp),contentAlignment=Alignment.BottomCenter){Column(horizontalAlignment=Alignment.CenterHorizontally){Text(n.toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted);Box(Modifier.width(12.dp).height((if(n==0)3f else 64f*n/max).dp).clip(RoundedCornerShape(4.dp)).background(Lilac))}};Spacer(Modifier.height(4.dp));Text("JFMAMJJASOND"[i].toString(),fontSize=9.sp,lineHeight=12.sp,color=Muted)}}}}}
-        listOf("Genres Breakdown" to genres,"Cinemas" to cinemas,"Viewing formats" to formats).forEach{(title,groups)->if(groups.isNotEmpty())item{GlassPanel{Text(title,fontSize=18.sp,fontWeight=FontWeight.Bold);groups.forEach{(name,rows)->Spacer(Modifier.height(12.dp));Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(name,fontSize=12.sp,modifier=Modifier.weight(1f));Text(rows.size.toString()+" · "+kotlin.math.round(100.0*rows.size/films.size).toInt()+"% · "+compactMoney(paid(rows)),fontSize=10.sp,color=Muted)};LinearProgressIndicator(progress={rows.size.toFloat()/groups.first().second.size},modifier=Modifier.fillMaxWidth().padding(top=5.dp).height(5.dp).clip(RoundedCornerShape(4.dp)),color=Lilac,trackColor=Color.White.copy(alpha=.08f))}}}}
+        }
+        item {
+            Text("Insights", fontFamily = DctSerif, fontSize = 36.sp, lineHeight = 37.44.sp,
+                letterSpacing = (-.75).sp, fontWeight = FontWeight.Normal)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Viewing year", fontSize = 12.sp, color = Muted)
+                Box {
+                    val shape = RoundedCornerShape(12.dp)
+                    Box(Modifier.heightIn(min = 36.dp).widthIn(min = 92.dp).clip(shape)
+                        .background(dctGlass(MaterialTheme.colorScheme.background == Color.Black))
+                        .border(1.dp, Color.White.copy(alpha = .12f), shape)
+                        .clickable(role = Role.Button) { yearMenu = true }.testTag("insights-year")
+                        .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Text("${period.year} ▾", fontSize = 13.sp, color = DctInk)
+                    }
+                    DropdownMenu(expanded = yearMenu, onDismissRequest = { yearMenu = false }) {
+                        years.forEach { year ->
+                            DropdownMenuItem(text = { Text(year.toString()) }, onClick = {
+                                onPeriod(period.withYear(year))
+                                allTime = false
+                                yearMenu = false
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                statistics.chunked(2).forEach { row ->
+                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { (label, value) -> MiniStat(label, value, Modifier.weight(1f).fillMaxHeight()) }
+                    }
+                }
+            }
+        }
+        if (films.isEmpty()) {
+            item {
+                GlassPanel {
+                    Text("No insights yet", fontWeight = FontWeight.Bold)
+                    Text("Log screenings to see your cinema habits and spending breakdown.", fontSize = 13.sp, color = Muted)
+                }
+            }
+        } else {
+            item {
+                val top = genres.firstOrNull()
+                val count = top?.value?.size ?: 0
+                val progress = count.toFloat() / films.size
+                GlassPanel {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("TOP GENRE ${scopeLabel.uppercase(Locale.ROOT)}", fontSize = 10.sp, color = Lilac,
+                            fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+                        Text("Peak Craving", Modifier.clip(CircleShape).background(DctAmber.copy(alpha = .15f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp), fontSize = 10.sp, color = DctAmber)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        Text(top?.key ?: "No genre", Modifier.weight(1f), fontFamily = DctSerif,
+                            fontSize = 34.sp, lineHeight = 38.sp, color = Lilac)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${kotlin.math.floor(progress * 100.0 + .5).toInt()}%", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("of total films", fontSize = 10.sp, color = Muted)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("$count of ${films.size} screenings in your diary", fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = .08f))) {
+                        Box(Modifier.fillMaxWidth(progress).fillMaxHeight()
+                            .background(Brush.horizontalGradient(listOf(Lilac, DctSuccess))))
+                    }
+                }
+            }
+            item { InsightsMonthChart(counts, monthlyAverage) }
+            listOf(
+                Triple("Genres Breakdown", "${genres.size} Genres Logged", genres),
+                Triple("Cinemas", "${films.size} Visits Total", cinemas),
+                Triple("Formats", "Screening Mix", formats)
+            ).forEach { (title, subtitle, groups) ->
+                if (groups.isNotEmpty()) item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        InsightsSectionHeading(title, subtitle)
+                        GlassPanel {
+                            groups.forEachIndexed { index, (name, rows) ->
+                                if (index > 0) Spacer(Modifier.height(12.dp))
+                                val count = rows.size
+                                val percent = (100 * count.toDouble() / films.size + .5).toInt()
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(name, Modifier.weight(1f), fontSize = 12.sp)
+                                    Text("$count · $percent% · ${compactMoney(paid(rows))}", fontSize = 10.sp, color = Muted)
+                                }
+                                LinearProgressIndicator(progress = { count.toFloat() / groups.first().value.size },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(5.dp).clip(CircleShape),
+                                    color = Lilac, trackColor = Color.White.copy(alpha = .08f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
-@Composable private fun MiniStat(label:String,value:String,modifier:Modifier){
-    Column(modifier.clip(RoundedCornerShape(23.dp)).background(dctGlass(MaterialTheme.colorScheme.background==Color.Black)).border(1.dp,Color.White.copy(alpha=.12f),RoundedCornerShape(23.dp)).padding(15.dp)){Text(label,color=Muted,fontSize=12.sp,lineHeight=16.sp);Spacer(Modifier.height(4.dp));Text(value,color=DctInk,fontSize=22.sp,lineHeight=27.sp,fontWeight=FontWeight.SemiBold,maxLines=2)}
+
+@Composable
+private fun InsightsSectionHeading(label: String, subtitle: String, subtitleColor: Color = Muted) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label.uppercase(Locale.ROOT), Modifier.weight(1f), fontSize = 11.sp, lineHeight = 15.sp,
+            letterSpacing = .6.sp, color = Muted)
+        Text(subtitle, color = subtitleColor, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun InsightsMonthChart(counts: IntArray, average: String) {
+    val maximum = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InsightsSectionHeading("Movies Per Month", average, DctSuccess)
+        GlassPanel {
+            Row(Modifier.fillMaxWidth().heightIn(min = 108.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Bottom) {
+                counts.forEachIndexed { index, count ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(count.toString(), fontSize = 10.sp, lineHeight = 12.sp, color = Muted)
+                        Spacer(Modifier.height(4.dp))
+                        val barHeight = if (count == 0) 3.dp else (76f * count / maximum).coerceAtLeast(5f).dp
+                        val fill = if (count == 0) Modifier.background(Color.White.copy(alpha = .10f))
+                            else Modifier.background(Brush.verticalGradient(listOf(DctAmber, Color(0xFFCA8100))))
+                        Box(Modifier.widthIn(max = 18.dp).fillMaxWidth().height(barHeight)
+                            .clip(RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)).then(fill))
+                        Spacer(Modifier.height(8.dp))
+                        Text("JFMAMJJASOND"[index].toString(), fontSize = 10.sp, lineHeight = 12.sp, color = Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(label: String, value: String, modifier: Modifier) {
+    val shape = RoundedCornerShape(23.dp)
+    Column(modifier.clip(shape).background(dctGlass(MaterialTheme.colorScheme.background == Color.Black))
+        .border(1.dp, Color.White.copy(alpha = .12f), shape).padding(15.dp).testTag("insights-stat-$label")) {
+        Text(label, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(value, color = DctInk, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)

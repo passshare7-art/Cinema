@@ -212,4 +212,42 @@ class DiaryUiTest {
         assertTrue("Highest-rated film should be in the first column", first < second)
         rule.onNodeWithText("Synthetic November Film").assertDoesNotExist()
     }
+    @Test fun insightsSwitchesScopeAndViewingYear() {
+        val records = films + films.last().copy(id = "105", title = "Synthetic Earlier Film", date = "2025-11-10",
+            paid = 90.0, saved = 10.0, cinema = "Synthetic Archive", genre = "Action")
+        rule.setContent {
+            var period by remember { mutableStateOf(december) }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().dctBackdrop(false), color = Color.Transparent, contentColor = DctForeground) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CinemaHeader("Insights", false, null, {}, {}, {}, {}, {}, false)
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            Insights(records, period, { period = it }, currentYear = 2026)
+                        }
+                        CinemaTabBar("Insights", false) {}
+                    }
+                }
+            }
+        }
+        fun stat(label: String, value: String) = rule
+            .onNode(hasText(value) and hasAnyAncestor(hasTestTag("insights-stat-$label")))
+            .assertIsDisplayed()
+        stat("Screenings", "2")
+        stat("Total paid", "₹300")
+        stat("Average ticket", "₹150")
+        VisualEvidence.capture("insights-year", rule.onRoot().captureToImage())
+        rule.onNodeWithText("All Time").performClick().assertIsSelected()
+        stat("Screenings", "3")
+        stat("Total paid", "₹390")
+        stat("Average ticket", "₹130")
+        VisualEvidence.capture("insights-all-time", rule.onRoot().captureToImage())
+        rule.onNodeWithTag("insights-year").performClick()
+        rule.onNodeWithText("2025").performClick()
+        rule.onNodeWithText("2025", substring = false).assertIsSelected()
+        stat("Screenings", "1")
+        stat("Total paid", "₹90")
+        rule.onNodeWithTag("insights-list").performScrollToNode(hasText("Avg 0.1 / mo"))
+        rule.onNodeWithText("Avg 0.1 / mo").assertIsDisplayed()
+    }
+
 }

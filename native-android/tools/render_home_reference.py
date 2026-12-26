@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the pinned Home and Masterpiece markup with DiaryUiTest data, at the emulator viewport.
+"""Render the pinned Home, Masterpiece, and Insights markup with DiaryUiTest data, at the emulator viewport.
 
 Use the two fonts from the exact test APK. Substitute local utility CSS and icon
 outlines for the website's external Tailwind loader and Material Symbols font.
@@ -129,6 +129,51 @@ body[data-ed-view=masterpiece] #main .bg-surface-container-lowest\\/60 {backgrou
 """
 
 
+INSIGHTS = """
+document.body.dataset.edView='insights';
+document.body.classList.remove('dct-home-view');
+document.getElementById('ed-header-title').textContent='Insights';
+document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+document.querySelector('[data-ed-tab="insights"]').setAttribute('aria-current','page');
+document.getElementById('ed-nav-pill').style.transform='translateX(300%)';
+movies.forEach(m=>m.g='Drama');
+movies.push({...movies[1],id:105,title:'Synthetic Earlier Film',date:'2025-11-10',
+             price:90,disc:10,cin:'Synthetic Archive',g:'Action'});
+document.getElementById('main').innerHTML=ins();
+const glyphs={insights:'▥',settings:'⚙',local_fire_department:'✦'};
+document.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textContent=glyphs[e.textContent.trim()]||''});
+"""
+
+INSIGHTS_UTILITIES = r"""
+body[data-ed-view=insights] #main .space-y-space-lg > * + * {margin-top:20px}
+body[data-ed-view=insights] #main .space-y-space-xs > * + * {margin-top:8px}
+body[data-ed-view=insights] #main .justify-between {justify-content:space-between}
+body[data-ed-view=insights] #main .justify-end {justify-content:flex-end}
+body[data-ed-view=insights] #main .items-end {align-items:flex-end}
+body[data-ed-view=insights] #main .items-baseline {align-items:baseline}
+body[data-ed-view=insights] #main .gap-space-xs {gap:6px}
+body[data-ed-view=insights] #main .gap-1\.5 {gap:6px}
+body[data-ed-view=insights] #main .w-full {width:100%}
+body[data-ed-view=insights] #main .h-full {height:100%}
+body[data-ed-view=insights] #main .h-36 {height:144px}
+body[data-ed-view=insights] #main .flex-1 {flex:1 1 0%}
+body[data-ed-view=insights] #main .p-space-lg {padding:16px}
+body[data-ed-view=insights] #main .p-space-md {padding:12px}
+body[data-ed-view=insights] #main .rounded-xl {border-radius:20px;background:var(--glass)}
+body[data-ed-view=insights] #main .rounded-t-full {max-width:18px;border-radius:9px 9px 0 0;background:var(--glass-edge)}
+body[data-ed-view=insights] #main .rounded-t-full.bg-gradient-to-t {background:linear-gradient(var(--amber),#ca8100)}
+body[data-ed-view=insights] #main .text-right {text-align:right}
+body[data-ed-view=insights] #main .font-label-sm {font-size:10px;color:var(--muted-foreground)}
+body[data-ed-view=insights] #main .text-outline {color:var(--muted-foreground)}
+body[data-ed-view=insights] #main .text-secondary {color:var(--success)}
+body[data-ed-view=insights] #main :is(#scope-btn-2026,#scope-btn-all) {padding:7px 11px;font-size:12px}
+body[data-ed-view=insights] #main .bg-surface-container-highest {background:var(--glass-edge)}
+body[data-ed-view=insights] #main .font-display-lg {font:400 34px/38px "Instrument Serif",serif;color:var(--primary)}
+body[data-ed-view=insights] #main .h-1\.5 {height:6px}
+body[data-ed-view=insights] #main .h-1\.5 .bg-gradient-to-r {background:linear-gradient(90deg,var(--primary),var(--success))}
+"""
+
+
 def fixture(raw, apk):
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("Unexpected website source. Review the pinned revision first.")
@@ -136,7 +181,7 @@ def fixture(raw, apk):
     lines = source.splitlines()
     styles = Styles()
     styles.feed(source)
-    css = [BASE, MASTERPIECE_UTILITIES] + styles.css
+    css = [BASE, MASTERPIECE_UTILITIES, INSIGHTS_UTILITIES] + styles.css
     with zipfile.ZipFile(apk) as z:
         for name, font, weights in (("Instrument Serif", "instrument_serif", "400"), ("Inter", "inter", "100 900")):
             encoded = base64.b64encode(z.read("res/font/dct_" + font + ".ttf")).decode()
@@ -146,7 +191,7 @@ def fixture(raw, apk):
     # No auth, sync, vault, account initialization, or external scripts.
     shell = "\n".join(lines[1487:1496]) + "<nav" + lines[1496].split("<nav", 1)[1].split("</nav>", 1)[0] + "</nav>"
     js = DATA + "\n".join(lines[1499:1501] + lines[1503:1508] + [lines[1635]] +
-                           lines[1638:1663] + lines[1669:1703] + [lines[1716]]) + "\n"
+                           lines[1638:1663] + [lines[1664]] + lines[1669:1703] + lines[1716:1736]) + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -219,6 +264,24 @@ def main():
             raise RuntimeError("Unexpected Masterpiece viewport")
         (args.directory / "web-masterpiece.png").write_bytes(png)
         print("Rendered synthetic Masterpiece at 320 x 640:", geometry)
+        for scope, values in (("year", ["2", "₹300", "₹100", "₹150"]), ("all", ["3", "₹390", "₹110", "₹130"])):
+            tab = context.new_page()
+            tab.set_content(page + f"insightsScope='{scope}';" + INSIGHTS + "</script></body></html>")
+            tab.evaluate("document.fonts.ready")
+            card_layout = tab.evaluate("""() => Array.from(document.querySelectorAll('.ed-insight-stats>div'), node => {
+                    const bounds = node.getBoundingClientRect();
+                    return [Math.round(bounds.x), Math.round(bounds.y), Math.round(bounds.width), node.querySelector('b').textContent];
+                })""")
+            if ([card[-1] for card in card_layout] != values or
+                [card[0] for card in card_layout] != [16, 165, 16, 165] or
+                any(card[2] != 139 for card in card_layout) or card_layout[0][1] >= card_layout[2][1]):
+                raise RuntimeError(f"Insights stats did not render as expected for {scope}: {card_layout}")
+            png = tab.screenshot(animations="disabled")
+            tab.close()
+            if struct.unpack(">II", png[16:24]) != (320, 640):
+                raise RuntimeError("Unexpected Insights viewport")
+            (args.directory / f"web-insights-{scope}.png").write_bytes(png)
+            print(f"Rendered synthetic Insights ({scope}) at 320 x 640: {card_layout}")
         browser.close()
 
 
