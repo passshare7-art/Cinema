@@ -346,7 +346,10 @@ class NativeShellUiTest {
         rule.onNodeWithText("Synthetic Earlier Ticket").assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals("503", opened) }
         list.performScrollToNode(hasTestTag("spending-search"))
-        rule.onNodeWithTag("spending-search").performTextInput("No such title")
+        val search = rule.onNodeWithTag("spending-search")
+        search.performTextInput("No such title")
+        search.performImeAction().assertIsNotFocused()
+        rule.waitForIdle()
         list.performScrollToNode(hasText("No tickets match your search"))
         rule.onNodeWithText("No tickets match your search").assertIsDisplayed()
     }

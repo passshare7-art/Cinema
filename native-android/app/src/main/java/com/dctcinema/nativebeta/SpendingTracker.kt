@@ -262,7 +262,9 @@ internal fun SpendingTracker(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpendingHeading("Ticket history", "${periodVisits.size} recorded cinema " + if (periodVisits.size == 1) "visit" else "visits")
                 OutlinedTextField(query, { query = it.take(120) }, singleLine = true, label = { Text("Search movie or cinema") },
-                    modifier = Modifier.fillMaxWidth().testTag("spending-search"), shape = RoundedCornerShape(15.dp))
+                    modifier = Modifier.fillMaxWidth().testTag("spending-search"), shape = RoundedCornerShape(15.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
                 Box {
                     OutlinedButton(onClick = { sortMenu = true }, modifier = Modifier.testTag("spending-sort")) { Text("${order.label} ⌄") }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
