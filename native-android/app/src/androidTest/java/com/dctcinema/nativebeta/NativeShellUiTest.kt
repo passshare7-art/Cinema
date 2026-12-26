@@ -6,12 +6,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import kotlinx.coroutines.runBlocking
+import java.io.ByteArrayOutputStream
 import java.time.YearMonth
 import org.json.JSONObject
 import org.junit.Rule
@@ -474,6 +478,105 @@ class NativeShellUiTest {
             assertEquals(true, data.getJSONObject("foreign").getBoolean("flag"))
             assertEquals(4.5, data.getJSONObject("review").getDouble("overall"), 0.0)
             assertEquals(3, changes)
+        }
+    }
+
+    @Test fun profilePicturePreviewAndSaveStayWithinTheSelectedAccount() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val owner = "synthetic-avatar-owner"
+        val other = "synthetic-avatar-other"
+        val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        val poster = try {
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(0xff272146.toInt())
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            paint.color = 0xffffb057.toInt()
+            canvas.drawCircle(32f, 32f, 21f, paint)
+            val encoded = ByteArrayOutputStream()
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, encoded))
+            "data:image/jpeg;base64," + android.util.Base64.encodeToString(encoded.toByteArray(), android.util.Base64.NO_WRAP)
+        } finally {
+            bitmap.recycle()
+        }
+        val film = Screening("501", "Synthetic Matinee", "2026-12-12", "Synthetic Cinema", "2D", poster,
+            false, 100.0, 0.0, false, null, "", "", "", "", "", "{}", "")
+        runBlocking {
+            ProfilePhoto.save(context, owner, null)
+            ProfilePhoto.save(context, other, poster)
+        }
+        val editing = mutableStateOf(true)
+        var current by mutableStateOf<String?>(null)
+        try {
+            rule.setContent {
+                MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                    Box(Modifier.fillMaxSize().dctBackdrop(false)) {
+                        if (editing.value) ProfilePictureEditor(
+                            owner, current, listOf(film, film.copy(id = "502", title = "Duplicate artwork"),
+                                film.copy(id = "503", title = "Unsupported artwork", poster = "file:///synthetic.jpg")), false,
+                            close = { editing.value = false }, saved = { current = it; editing.value = false }
+                        )
+                    }
+                }
+            }
+            val editor = rule.onNodeWithTag("profile-picture-editor")
+            val tile = rule.onNodeWithContentDescription("Choose Synthetic Matinee")
+            rule.onNodeWithText("From your diary").assertIsDisplayed()
+            rule.onNodeWithContentDescription("Choose Duplicate artwork").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Choose Unsupported artwork").assertDoesNotExist()
+            tile.performClick().assertIsSelected()
+            rule.onNodeWithContentDescription("Selected picture").assertIsDisplayed()
+            rule.runOnIdle {
+                assertNull(ProfilePhoto.load(context, owner))
+                assertEquals(poster, ProfilePhoto.load(context, other))
+            }
+            // Wait for the synthetic JPEG to decode in the preview before capturing it.
+            rule.waitUntil(timeoutMillis = 5000) {
+                val captured = rule.onNodeWithContentDescription("Selected picture", useUnmergedTree = true)
+                    .captureToImage().asAndroidBitmap()
+                val bmp = if (captured.config == android.graphics.Bitmap.Config.HARDWARE)
+                    checkNotNull(captured.copy(android.graphics.Bitmap.Config.ARGB_8888, false)) else captured
+                try {
+                    val pixel = bmp.getPixel(bmp.width / 2, bmp.height / 2)
+                    android.graphics.Color.red(pixel) > 220 && android.graphics.Color.blue(pixel) < 135
+                } finally {
+                    if (bmp !== captured) bmp.recycle()
+                    captured.recycle()
+                }
+            }
+            VisualEvidence.capture("profile-library", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+            rule.onNodeWithText("Upload").performClick().assertIsSelected()
+            editor.performScrollToNode(hasText("Choose from gallery"))
+            rule.onNodeWithText("Choose from gallery").assertIsDisplayed()
+            rule.onNodeWithContentDescription("Close profile picture").performClick()
+            rule.runOnIdle {
+                assertNull(ProfilePhoto.load(context, owner))
+                editing.value = true
+            }
+            tile.assertIsNotSelected().performClick()
+            editor.performScrollToNode(hasText("Save picture"))
+            rule.onNodeWithText("Save picture").performClick()
+            rule.waitUntil(timeoutMillis = 5000) { !editing.value }
+            rule.runOnIdle {
+                assertEquals(poster, current)
+                assertEquals(poster, ProfilePhoto.load(context, owner))
+                assertEquals(poster, ProfilePhoto.load(context, other))
+                editing.value = true
+            }
+            tile.assertIsSelected()
+            editor.performScrollToNode(hasText("Default logo"))
+            rule.onNodeWithText("Default logo").performClick()
+            rule.onNodeWithText("Save picture").performClick()
+            rule.waitUntil(timeoutMillis = 5000) { !editing.value }
+            rule.runOnIdle {
+                assertNull(current)
+                assertNull(ProfilePhoto.load(context, owner))
+                assertEquals(poster, ProfilePhoto.load(context, other))
+            }
+        } finally {
+            runBlocking {
+                ProfilePhoto.save(context, owner, null)
+                ProfilePhoto.save(context, other, null)
+            }
         }
     }
 

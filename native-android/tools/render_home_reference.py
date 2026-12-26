@@ -247,6 +247,10 @@ def fixture(raw, apk):
     js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "syntheticSpendingGoal(goalKey)") + "\n"
     # Keep the Memories page and editor template, stopping before the editor's event handlers.
     js += "\n".join(lines[4306:4333]) + "\n}\n"
+    # Use only the profile dialog template. Provide one synthetic diary poster.
+    # The original controller contains service calls and local storage writes.
+    avatar_markup = lines[1578].split("md.innerHTML='", 1)[1].rsplit("';", 1)[0]
+    js += "const avatarMarkup=" + json.dumps(avatar_markup) + ";\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -322,6 +326,53 @@ def capture_hub(tab, directory):
     (directory / "web-cinema-hub-opening.png").write_bytes(frame)
     (directory / "web-cinema-hub.png").write_bytes(final)
     print("Verified Cinema Hub at 90 ms and after settling:", opening, settled)
+
+
+def capture_profile_library(tab, directory):
+    tab.evaluate("""() => {
+        const overlay = document.createElement('div');
+        overlay.className = 'mod dct-avatar-modal';
+        overlay.innerHTML = avatarMarkup;
+        document.body.append(overlay);
+        overlay.querySelector('[data-av-tab="library"]').setAttribute('aria-pressed', 'true');
+        const art = document.createElement('canvas');
+        art.width = art.height = 64;
+        const ctx = art.getContext('2d');
+        ctx.fillStyle = '#272146';
+        ctx.fillRect(0, 0, 64, 64);
+        ctx.fillStyle = '#ffb057';
+        ctx.beginPath();
+        ctx.arc(32, 32, 21, 0, Math.PI * 2);
+        ctx.fill();
+        const poster = art.toDataURL('image/jpeg', .9);
+        const body = overlay.querySelector('.dct-avatar-body');
+        body.innerHTML = '<h3>From your diary</h3><div class="dct-avatar-grid"><button type="button" class="dct-avatar-tile" aria-pressed="true"><img alt=""><span>Synthetic Matinee</span></button></div>';
+        body.querySelector('img').src = poster;
+        const preview = overlay.querySelector('.dct-avatar-large');
+        preview.classList.add('dct-has-avatar');
+        const img = document.createElement('img');
+        img.src = poster;
+        img.alt = 'Selected picture';
+        img.className = 'dct-avatar-image';
+        preview.append(img);
+        overlay.querySelector('.dct-avatar-choice-label').textContent = 'Synthetic Matinee';
+    }""")
+    tab.wait_for_function("""() => {
+        const panel = document.querySelector('.dct-avatar-modal .sheet');
+        const preview = panel.querySelector('.dct-avatar-large img');
+        const tile = panel.querySelector('.dct-avatar-tile img');
+        const save = panel.querySelector('.dct-avatar-save').getBoundingClientRect();
+        return preview.complete && preview.naturalWidth === 64 && tile.complete && tile.naturalWidth === 64 &&
+            Math.abs(preview.getBoundingClientRect().width - 86) < 2 &&
+            getComputedStyle(panel.querySelector('.dct-avatar-grid')).gridTemplateColumns.split(' ').length === 3 &&
+            panel.querySelector('.dct-avatar-tile').getAttribute('aria-pressed') === 'true' &&
+            save.height >= 44 && save.bottom <= innerHeight;
+    }""", timeout=5000)
+    frame = tab.screenshot(animations="disabled")
+    if struct.unpack(">II", frame[16:24]) != (320, 640):
+        raise RuntimeError("Unexpected profile reference viewport")
+    (directory / "web-profile-library.png").write_bytes(frame)
+    print("Rendered the synthetic profile preview and selected diary poster")
 
 
 def capture_tab_transition(tab, destination, origin, target):
@@ -468,6 +519,11 @@ def main():
         tab.set_content(page + RENDER + controller + "</script></body></html>")
         tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
         capture_hub(tab, args.directory)
+        tab.close()
+        tab = context.new_page()
+        tab.set_content(page + RENDER + "</script></body></html>")
+        tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
+        capture_profile_library(tab, args.directory)
         tab.close()
         tab = context.new_page()
         tab.set_content(page + MASTERPIECE + "</script></body></html>")

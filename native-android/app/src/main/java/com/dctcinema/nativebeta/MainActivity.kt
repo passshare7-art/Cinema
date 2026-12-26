@@ -333,7 +333,7 @@ class MainActivity : FragmentActivity() {
         }
     }
     LaunchedEffect(current.id){profilePhoto=ProfilePhoto.load(thisContext,current.id);profileOwner=current.id}
-    if(settingsOpen)key(current.id){NativeSettings(current,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{refresh(current)},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true})}
+    if(settingsOpen)key(current.id){NativeSettings(current,amoled,onAppearance,profilePhoto.takeIf{profileOwner==current.id},{profilePhoto=it;profileOwner=current.id},{refresh(current)},{settingsOpen=false},{settingsOpen=false;signoutConfirm=true},diary=if(loaded)films else emptyList())}
     if(signoutConfirm)AlertDialog(onDismissRequest={signoutConfirm=false},title={Text("Sign out?")},text={Text("Your cloud records remain saved. Local reminders on this device will be cancelled.")},confirmButton={TextButton(enabled=!busy&&!mutationBusy,onClick={signoutConfirm=false;settingsOpen=false;CalendarAlerts.cancelAccount(thisContext,current.id);store.clear();details=null;editor=false;deleteTarget=null;reviewTarget=null;calendarDestination=null;consumeReminder();session=null;films=emptyList();loaded=false;status="";tab="Home";scope.launch{try{Backend.logout(current.token)}catch(e:CancellationException){throw e}catch(_:Exception){}}}){Text("Sign out")}},dismissButton={TextButton(onClick={signoutConfirm=false}){Text("Cancel")}})
     val now=YearMonth.now(ZoneId.of("Asia/Kolkata"))
     fun openEditor(f:Screening?,scan:Boolean=false){if(busy||mutationBusy)return;details=null;addMenu=false;editTarget=f;scanOnOpen=scan;mutationError="";editor=true}
