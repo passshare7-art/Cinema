@@ -38,7 +38,7 @@ class TicketScannerUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val fixture = File(context.cacheDir, "synthetic-ticket-scanner").apply { mkdirs() }
         val header = listOf(
-            "BookMyShow", "YOUR TICKET", "Movie: Synthetic Feature", "PVR Fixture Hall",
+            "BookMyShow", "YOUR TICKET", "Movie: Synthetic Feature", "PVR Cedar House",
             "Reference printed 2026-12-01", "Show Date: 16 Dec 2026", "Show Time: 7:30 PM",
             "Format: IMAX", "Seats: C12, C13", "Booking ID: REF40925"
         )
@@ -74,17 +74,17 @@ class TicketScannerUiTest {
             pdf.delete()
             fixture.delete()
         }
-        listOf(imageTicket, pdfTicket).forEach { ticket ->
-            assertEquals("Synthetic Feature", ticket.title)
-            assertEquals("PVR Fixture Hall", ticket.cinema)
-            assertEquals("2026-12-16", ticket.date)
-            assertEquals("19:30", ticket.time)
-            assertEquals("IMAX", ticket.format)
-            assertEquals("C12, C13", ticket.seats)
-            assertEquals("REF40925", ticket.bookingId)
-            assertEquals("BookMyShow", ticket.platform)
-            assertEquals("250.00", ticket.original?.setScale(2)?.toPlainString())
-            assertEquals("175.00", ticket.paid?.setScale(2)?.toPlainString())
+        mapOf("PNG" to imageTicket, "PDF" to pdfTicket).forEach { (format, ticket) ->
+            assertEquals(format, "Synthetic Feature", ticket.title)
+            assertEquals(format, "PVR Cedar House", ticket.cinema)
+            assertEquals(format, "2026-12-16", ticket.date)
+            assertEquals(format, "19:30", ticket.time)
+            assertEquals(format, "IMAX", ticket.format)
+            assertEquals(format, "C12, C13", ticket.seats)
+            assertEquals(format, "REF40925", ticket.bookingId)
+            assertEquals(format, "BookMyShow", ticket.platform)
+            assertEquals(format, "250.00", ticket.original?.setScale(2)?.toPlainString())
+            assertEquals(format, "175.00", ticket.paid?.setScale(2)?.toPlainString())
         }
         assertNull(TicketParser.parse("Amount Paid\nINR 99999999.00").paid)
         rule.setContent {
