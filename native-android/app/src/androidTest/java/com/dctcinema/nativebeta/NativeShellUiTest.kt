@@ -348,8 +348,9 @@ class NativeShellUiTest {
         list.performScrollToNode(hasTestTag("spending-search"))
         val search = rule.onNodeWithTag("spending-search")
         search.performTextInput("No such title")
-        search.performImeAction().assertIsNotFocused()
+        search.performImeAction()
         rule.waitForIdle()
+        search.assertIsNotFocused()
         list.performScrollToNode(hasText("No tickets match your search"))
         rule.onNodeWithText("No tickets match your search").assertIsDisplayed()
     }
