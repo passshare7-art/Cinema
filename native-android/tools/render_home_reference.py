@@ -302,6 +302,46 @@ def main():
             (args.directory / ("web-" + label + ".png")).write_bytes(png)
             print("Rendered synthetic", label, "at 320 x 640 using", REVISION)
         tab = context.new_page()
+        tab.set_content(page + "dctEditorialSummary=1;" + RENDER + "</script></body></html>")
+        tab.wait_for_function("document.title === 'DCT_REFERENCE_READY' && document.querySelector('.ed-carousel').scrollLeft > 295")
+        search = tab.locator(".ed-search").bounding_box()
+        # Confirm the actual website dot handler drives a smooth scroll and settles on Monthly.
+        tab.evaluate("""() => {
+            const carousel = document.querySelector('.ed-carousel');
+            const start = carousel.scrollLeft;
+            document.querySelector('[data-ed-summary="0"]').click();
+            return new Promise((resolve, reject) => {
+                let sawBoth = false;
+                const limit = performance.now() + 2500;
+                function sample() {
+                    const offset = carousel.scrollLeft;
+                    if (offset > carousel.clientWidth * .15 && offset < start - carousel.clientWidth * .15) sawBoth = true;
+                    if (offset < 1 && sawBoth) resolve();
+                    else if (performance.now() >= limit) reject(new Error("Home did not show both cards during a smooth scroll"));
+                    else requestAnimationFrame(sample);
+                }
+                requestAnimationFrame(sample);
+            });
+        }""")
+        if tab.locator('[data-ed-summary="0"]').get_attribute("aria-pressed") != "true":
+            raise RuntimeError("Home did not select Monthly after scrolling")
+        # Hold both cards in view for a repeatable frame after checking the real motion above.
+        visible = tab.evaluate("""() => {
+            const carousel = document.querySelector('.ed-carousel');
+            carousel.style.scrollSnapType = 'none';
+            carousel.scrollTo({left: (carousel.scrollWidth - carousel.clientWidth) / 2, behavior: "instant"});
+            const viewport = carousel.getBoundingClientRect();
+            return Array.from(carousel.children, card => {
+                const rect = card.getBoundingClientRect();
+                return Math.min(rect.right, viewport.right) - Math.max(rect.left, viewport.left);
+            });
+        }""")
+        if not all(120 < width < 160 for width in visible) or tab.locator(".ed-search").bounding_box() != search:
+            raise RuntimeError(f"Unexpected Home transition geometry: {visible}")
+        (args.directory / "web-summary-midpoint.png").write_bytes(tab.screenshot(animations="disabled"))
+        tab.close()
+        print("Verified smooth Home navigation and rendered both cards at the midpoint")
+        tab = context.new_page()
         tab.set_content(page + MASTERPIECE + "</script></body></html>")
         tab.evaluate("document.fonts.ready")
         geometry = tab.evaluate("""() => {

@@ -170,7 +170,7 @@ jobs:
             sleep 2
           done
           files=()
-          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-visits diary-wide-amoled masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation add-screening screening-editor screening-formats screening-receipt screening-rating screening-details personal-review personal-review-options review-library review-library-reviewed spending-month spending-year spending-limit settings-account; do
+          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-summary-midpoint diary-visits diary-wide-amoled masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation add-screening screening-editor screening-formats screening-receipt screening-rating screening-details personal-review personal-review-options review-library review-library-reviewed spending-month spending-year spending-limit settings-account; do
             files+=("visual-evidence/$name.png")
           done
           tar -xf "$archive" -C native-visual-evidence --strip-components=1 "${files[@]}"

@@ -1,7 +1,7 @@
 package com.dctcinema.nativebeta
 
 import android.os.Build
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -351,17 +351,20 @@ private fun SummaryCarousel(
         modifier = Modifier.fillMaxWidth().testTag("summary-carousel")
     ) { index ->
         SummaryCard(index == 1, period, month, year, priorMonth, priorYear,
-            Modifier.heightIn(min = height).wrapContentHeight(Alignment.Top)
+            Modifier.testTag("summary-card-$index").heightIn(min = height).wrapContentHeight(Alignment.Top)
                 .onSizeChanged { if (heights[index] != it.height) heights[index] = it.height })
     }
-    // Keep the visual marks at 20/6dp with a 6dp gap and give both a wider tap area.
-    val first by animateDpAsState(if (pager.currentPage == 0) 20.dp else 6.dp, tween(180), label = "Summary page")
+    // The website switches the 20/6px marks at the midpoint without animating their widths.
     Row(Modifier.fillMaxWidth().testTag("summary-controls"), horizontalArrangement = Arrangement.Center) {
         listOf("Monthly summary", "Yearly summary").forEachIndexed { index, title ->
             val active = pager.currentPage == index
-            val width = if (index == 0) first else 26.dp - first
+            val width = if (active) 20.dp else 6.dp
             Box(Modifier.width(26.dp + width).height(30.dp).clickable(role = Role.Tab) {
-                scope.launch { pager.animateScrollToPage(index) }
+                scope.launch {
+                    pager.animateScrollToPage(index, animationSpec = tween(
+                        durationMillis = 320, easing = CubicBezierEasing(.4f, 0f, .6f, 1f)
+                    ))
+                }
             }.semantics { selected = active; contentDescription = title },
                 contentAlignment = if (index == 0) Alignment.CenterEnd else Alignment.CenterStart) {
                 Box(Modifier.padding(horizontal = 3.dp).width(width).height(6.dp).clip(CircleShape)

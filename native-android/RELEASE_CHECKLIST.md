@@ -169,3 +169,9 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 - Added device-local spending limits for each signed-in account and selected month or year. Saving updates usage from the diary, and saving zero or a blank amount clears the limit. Android limits are stored separately from website limits. Synthetic checks exercise validation, the saved amount, account and period separation, and matching browser and emulator progress for a ₹200 December limit. Physical-device and account-backed acceptance remain open.
 
 - 3376f16 passed all 19 synthetic Android tests on the second attempt of 51927475010 after Maven Central rate-limited the first attempt. Signing and clean Android 15 upgrade passed in 51927474983. The browser screenshot shows 68% used and ₹64.5 left. The native artifact contained only two auth screenshots after ADB interrupted the transfer. The collection step now transfers the synthetic screenshots in a single archive with bounded retry and checks that each expected image is present.
+
+- 39a1c9a passed all 19 tests in 51928882981 and uploaded the complete set of 26 synthetic native screenshots. The native and website Spending Tracker limits both show 68% used and ₹64.5 left. App signing and clean emulator upgrade were checked on 3376f16; 39a1c9a changed only the workflow and this checklist.
+
+## Home motion verification, 26 December 2026
+
+- The native summary dots now switch width at the page crossover, as in website source a8217b9. Tapping a dot scrolls smoothly with a 320 ms native animation, while the month strip, search and visits remain outside the pager. The native test inspects both partly visible cards and the stationary search during the transition. The offline website fixture checks the pinned click handler for intermediate positions and its final selection, then holds a repeatable midpoint for visual comparison. Animation timing on a physical device remains open.

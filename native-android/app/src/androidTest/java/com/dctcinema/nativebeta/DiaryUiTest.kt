@@ -76,7 +76,25 @@ class DiaryUiTest {
         val yearlySavings = rule.onAllNodesWithText("25%").onLast().fetchSemanticsNode().boundsInRoot
         assertTrue("Annual savings must be above navigation", yearlySavings.bottom < lensTop)
         VisualEvidence.capture("diary-yearly", rule.onRoot().captureToImage())
-        rule.onNodeWithContentDescription("Monthly summary").performClick().assertIsSelected()
+        val carousel = rule.onNodeWithTag("summary-carousel")
+        val carouselWidth = carousel.fetchSemanticsNode().boundsInRoot.width
+        val searchAtRest = rule.onNodeWithTag("diary-search").fetchSemanticsNode().boundsInRoot
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.onNodeWithContentDescription("Monthly summary").performClick()
+            rule.mainClock.advanceTimeBy(176L)
+            for (index in 0..1) {
+                val visible = rule.onNodeWithTag("summary-card-$index").fetchSemanticsNode().boundsInRoot.width
+                assertTrue("Card $index must be partly visible during the transition: $visible",
+                    visible in (carouselWidth * .15f)..(carouselWidth * .85f))
+            }
+            assertEquals(searchAtRest, rule.onNodeWithTag("diary-search").fetchSemanticsNode().boundsInRoot)
+            assertTrue("Page controls moved under navigation", controls.fetchSemanticsNode().boundsInRoot.bottom <= lensTop)
+            VisualEvidence.capture("diary-summary-midpoint", rule.onRoot().captureToImage())
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+        rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
         rule.onNodeWithText("Movies in December").assertIsDisplayed()
         rule.onNodeWithTag("home-diary").performScrollToNode(hasText("Synthetic December Film"))
         rule.onNodeWithText("Synthetic December Film").assertIsDisplayed()
