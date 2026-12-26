@@ -60,20 +60,20 @@ internal fun SpendingTracker(
     }
     val prefix = if (yearly) "$year-" else "$month-"
     val priorPrefix = if (yearly) "${year - 1}-" else "${month.minusMonths(1)}-"
-    val selected = remember(expenses, prefix) {
+    val periodVisits = remember(expenses, prefix) {
         expenses.filter { it.date.startsWith(prefix) }.sortedByDescending { it.date }
     }
-    val paid = selected.paidTotal()
-    val saved = selected.savedTotal()
+    val paid = periodVisits.paidTotal()
+    val saved = periodVisits.savedTotal()
     val original = paid + saved
-    val average = if (selected.isEmpty()) BigDecimal.ZERO else paid.divide(BigDecimal(selected.size), 2, RoundingMode.HALF_UP)
+    val average = if (periodVisits.isEmpty()) BigDecimal.ZERO else paid.divide(BigDecimal(periodVisits.size), 2, RoundingMode.HALF_UP)
     val rate = if (original.signum() == 0) BigDecimal.ZERO else saved.multiply(BigDecimal(100)).divide(original, 1, RoundingMode.HALF_UP)
     val difference = paid - expenses.filter { it.date.startsWith(priorPrefix) }.paidTotal()
     val trend = if (yearly) (1..12).map { YearMonth.of(year, it) } else (5 downTo 0).map { month.minusMonths(it.toLong()) }
     val amounts = trend.map { period -> expenses.filter { it.date.startsWith("$period-") }.paidTotal() }
     val maximum = amounts.maxOrNull()?.coerceAtLeast(BigDecimal.ONE) ?: BigDecimal.ONE
-    val tickets = remember(selected, query, order) {
-        val filtered = selected.filter { (it.title + " " + it.cinema).contains(query.trim(), ignoreCase = true) }
+    val tickets = remember(periodVisits, query, order) {
+        val filtered = periodVisits.filter { (it.title + " " + it.cinema).contains(query.trim(), ignoreCase = true) }
         when (order) {
             SpendingOrder.Newest -> filtered
             SpendingOrder.Oldest -> filtered.asReversed()
@@ -81,7 +81,7 @@ internal fun SpendingTracker(
             SpendingOrder.Lowest -> filtered.sortedBy { money(it.paid) }
         }
     }
-    val cinemas = selected.groupBy { it.cinema.trim().ifBlank { "Not specified" } }
+    val cinemas = periodVisits.groupBy { it.cinema.trim().ifBlank { "Not specified" } }
         .map { (name, rows) -> name to rows.paidTotal() }.sortedByDescending { it.second }.take(5)
     LazyColumn(Modifier.fillMaxSize().testTag("spending-tracker"),
         contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
@@ -131,7 +131,7 @@ internal fun SpendingTracker(
                 }
                 Text(paid.formatted(), Modifier.testTag("spending-total-paid"), fontFamily = DctSerif, fontSize = 42.sp, lineHeight = 46.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${selected.size} cinema " + if (selected.size == 1) "visit" else "visits", Modifier.weight(1f),
+                    Text("${periodVisits.size} cinema " + if (periodVisits.size == 1) "visit" else "visits", Modifier.weight(1f),
                         fontSize = 11.sp, lineHeight = 15.sp, color = spendingMuted)
                     Text(when (difference.signum()) {
                         0 -> "Same as previous period"
@@ -193,7 +193,7 @@ internal fun SpendingTracker(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpendingHeading("Ticket history", "${selected.size} recorded cinema " + if (selected.size == 1) "visit" else "visits")
+                SpendingHeading("Ticket history", "${periodVisits.size} recorded cinema " + if (periodVisits.size == 1) "visit" else "visits")
                 OutlinedTextField(query, { query = it.take(120) }, singleLine = true, label = { Text("Search movie or cinema") },
                     modifier = Modifier.fillMaxWidth().testTag("spending-search"), shape = RoundedCornerShape(15.dp))
                 Box {
@@ -207,7 +207,7 @@ internal fun SpendingTracker(
             }
         }
         if (tickets.isEmpty()) item {
-            SpendingPanel { Text(if (selected.isEmpty()) "No ticket expenses in this period" else "No tickets match your search",
+            SpendingPanel { Text(if (periodVisits.isEmpty()) "No ticket expenses in this period" else "No tickets match your search",
                 fontSize = 13.sp, lineHeight = 17.sp, color = spendingMuted) }
         } else items(tickets, key = { it.id }) { visit ->
             FilmCard(visit) { onVisit(visit) }
