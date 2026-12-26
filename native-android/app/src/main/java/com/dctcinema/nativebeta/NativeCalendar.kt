@@ -11,19 +11,25 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -80,7 +86,6 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
     var month by remember{mutableStateOf(YearMonth.from(today))}
     var day by remember{mutableStateOf(today)}
     var lang by remember{mutableStateOf("all")}
-    var dropdown by remember{mutableStateOf(false)}
     var releases by remember{mutableStateOf<List<Release>>(emptyList())}
     var next by remember{mutableStateOf<Int?>(null)}
     var busy by remember{mutableStateOf(false)}
@@ -133,11 +138,6 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
         else notice=target.title+" · "+target.date+" (reminder's saved date; refresh to check current listing)"
         onDestinationConsumed()
     }
-    val upcoming=releases.filter{it.date>=today.toString()&&(lang=="all"||it.language==lang)}
-    val byDate=upcoming.groupBy{it.date}
-    val nearest=upcoming.firstOrNull()?.date
-    val watched=films.filter{!it.legacy&&it.date<=today.toString()}.map{it.date}.toSet()
-    val selected=byDate[day.toString()].orEmpty()
     if(manage)AlertDialog(onDismissRequest={manage=false},title={Text("My movie alerts")},text={
         Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Reminder one day before release · IST · approximate delivery",color=soft,fontSize=12.sp)
@@ -147,31 +147,226 @@ private suspend fun loadReleases(s:Session,page:Int):CalendarPage{
         }
     },confirmButton={TextButton(onClick={val h=hour.toIntOrNull();val m=minute.toIntOrNull();if(h!=null&&m!=null&&h in 0..23&&m in 0..59){CalendarAlerts.setTime(context,session.id,h,m);alerts=CalendarAlerts.list(context,session.id);manage=false;notice="Reminder time updated."}else notice="Enter a valid time (00–23 and 00–59)."} ){Text("Save time")}},dismissButton={TextButton(onClick={manage=false}){Text("Close")}})
     detail?.let{r->AlertDialog(onDismissRequest={detail=null},title={Text(r.title)},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){if(r.poster.isNotBlank())AsyncImage(model=r.poster,contentDescription=null,modifier=Modifier.width(110.dp).height(165.dp).align(Alignment.CenterHorizontally),contentScale=ContentScale.Crop);Text(r.date+" · India theatrical release");Text(language(r.language),color=soft);Text(r.overview.ifBlank{"No synopsis available."});Text("Source: TMDB. Dates may change.",fontSize=10.sp,color=soft)}},confirmButton={TextButton(onClick={detail=null}){Text("Close")}})}
-    LazyColumn(verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(bottom=24.dp)){
-        item{Row(verticalAlignment=Alignment.CenterVertically){Text("Calendar",fontSize=30.sp,fontWeight=FontWeight.ExtraBold);Spacer(Modifier.weight(1f));TextButton(enabled=!busy,onClick={fetch(1)}){Text("↻ Refresh")}}}
-        item{Row(verticalAlignment=Alignment.CenterVertically){Box{TextButton(onClick={dropdown=true}){Text(language(lang)+" ▾",fontSize=12.sp)};DropdownMenu(dropdown,{dropdown=false}){languageNames.forEach{(k,v)->DropdownMenuItem(text={Text(v)},onClick={lang=k;dropdown=false})}}};Spacer(Modifier.weight(1f));TextButton(onClick={manage=true}){Text("My alerts · "+alerts.size,fontSize=12.sp)}}}
-        item{Surface(shape=RoundedCornerShape(19.dp),color=MaterialTheme.colorScheme.surface){Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("NEXT RELEASE DAY",fontSize=10.sp,color=soft);Text(nearest?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("EEE, d MMM",Locale.ENGLISH))}?:"No releases found",fontWeight=FontWeight.Bold,fontSize=18.sp);if(nearest!=null)Text(byDate[nearest].orEmpty().size.toString()+" films releasing",fontSize=12.sp,color=soft)};if(nearest!=null)Column(horizontalAlignment=Alignment.CenterHorizontally){Text(ChronoUnit.DAYS.between(today,LocalDate.parse(nearest)).toString(),fontSize=30.sp,color=gold,fontWeight=FontWeight.Bold);Text("DAYS LEFT",fontSize=9.sp,color=soft)}}}}
-        item{Surface(shape=RoundedCornerShape(19.dp),color=MaterialTheme.colorScheme.surface){Column(Modifier.padding(10.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick={month=month.minusMonths(1);day=month.atDay(1)}){Text("‹")};Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy",Locale.ENGLISH)),modifier=Modifier.weight(1f),fontWeight=FontWeight.Bold,fontSize=14.sp);TextButton(onClick={month=month.plusMonths(1);day=month.atDay(1)}){Text("›")};TextButton(onClick={month=YearMonth.from(today);day=today}){Text("Today",fontSize=11.sp)}}
-            Row{listOf("M","T","W","T","F","S","S").forEach{Text(it,Modifier.weight(1f),fontSize=10.sp,color=soft,textAlign=androidx.compose.ui.text.style.TextAlign.Center)}}
-            val offset=month.atDay(1).dayOfWeek.value-1
-            val weeks=(offset+month.lengthOfMonth()+6)/7
-            repeat(weeks){w->Row{repeat(7){col->val d=w*7+col-offset+1
-                if(d !in 1..month.lengthOfMonth())Spacer(Modifier.weight(1f).height(42.dp))
-                else{val dt=month.atDay(d);val count=byDate[dt.toString()].orEmpty().size
-                    Column(Modifier.weight(1f).height(42.dp).clip(RoundedCornerShape(10.dp)).background(if(dt==day)Color(0xFF51436D)else Color.Transparent).clickable{day=dt},horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Text(d.toString(),fontSize=12.sp);Row(horizontalArrangement=Arrangement.spacedBy(3.dp)){if(count>0)Text(count.toString(),color=gold,fontSize=9.sp);if(dt.toString() in watched)Text("•",color=Color(0xFF8BDEAD),fontSize=10.sp)}}
+    val syncedAt = cacheTime?.let {
+        Instant.ofEpochMilli(it).atZone(indianZone).format(DateTimeFormatter.ofPattern("d MMM, h:mm a", Locale.ENGLISH))
+    }
+    val cacheNotice = if (cached) "Saved release information · " + (syncedAt ?: "previously loaded") +
+        ". Tap Refresh for current dates." else ""
+    CalendarContent(
+        CalendarView(today, month, day, lang, releases, films.filter { !it.legacy && it.date <= today.toString() }.map { it.date }.toSet(),
+            alerts.map { it.id }.toSet(), busy, loaded, syncedAt, cacheNotice, error, notice, next != null),
+        onMonth = { month = it; day = it.atDay(1) },
+        onDay = { day = it },
+        onToday = { month = YearMonth.from(today); day = today },
+        onLanguage = { lang = it },
+        onRefresh = { fetch(1) },
+        onManage = { manage = true },
+        onRelease = { detail = it },
+        onAlert = ::toggle,
+        onMore = { next?.let { fetch(it) } }
+    )
+}
+
+internal data class CalendarView(
+    val today: LocalDate, val month: YearMonth, val day: LocalDate, val language: String,
+    val releases: List<Release>, val watched: Set<String>, val reminders: Set<String>,
+    val busy: Boolean = false, val loaded: Boolean = true, val syncedAt: String? = null,
+    val cacheNotice: String = "", val error: String = "", val notice: String = "", val hasMore: Boolean = false
+)
+
+private val calendarLilac = Color(0xFFC7C5FF)
+private val calendarEdge = Color(0x29BEBEFF)
+private val calendarDate = DateTimeFormatter.ofPattern("EEE, d MMMM yyyy", Locale.ENGLISH)
+private val calendarMonth = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val selectedCalendarDate = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
+
+@Composable
+internal fun CalendarContent(
+    view: CalendarView, onMonth: (YearMonth) -> Unit, onDay: (LocalDate) -> Unit, onToday: () -> Unit,
+    onLanguage: (String) -> Unit, onRefresh: () -> Unit, onManage: () -> Unit, onRelease: (Release) -> Unit,
+    onAlert: (Release) -> Unit, onMore: () -> Unit
+) {
+    var dropdown by remember { mutableStateOf(false) }
+    val upcoming = remember(view.releases, view.today, view.language) {
+        view.releases.filter { it.date >= view.today.toString() && (view.language == "all" || it.language == view.language) }
+    }
+    val byDate = remember(upcoming) { upcoming.groupBy(Release::date) }
+    val nearest = byDate.keys.minOrNull()?.let(LocalDate::parse)
+    val selected = byDate[view.day.toString()].orEmpty()
+    LazyColumn(Modifier.fillMaxSize().testTag("release-calendar"), verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xB80E0E16))
+                .border(1.dp, calendarEdge, RoundedCornerShape(16.dp)).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Calendar", fontSize = 23.sp, lineHeight = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.7).sp)
+                    Text(view.syncedAt?.let { "Updated $it" } ?: "Not synced yet", color = soft, fontSize = 9.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            }}}
-            Text("Gold: releases · Green: watched",fontSize=10.sp,color=soft,modifier=Modifier.padding(5.dp))
-        }}}
-        item{Text(day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",Locale.ENGLISH)),fontSize=18.sp,fontWeight=FontWeight.Bold)}
-        if(cached)item{Text("Saved release information · "+(cacheTime?.let{Instant.ofEpochMilli(it).atZone(indianZone).format(DateTimeFormatter.ofPattern("d MMM, h:mm a",Locale.ENGLISH))}?:"previously loaded")+". Tap Refresh for current dates.",fontSize=11.sp,color=soft)}
-        if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
-        if(error.isNotBlank())item{Text(error,color=Color(0xFFFF97AD))}
-        if(notice.isNotBlank())item{Text(notice,color=soft,fontSize=12.sp)}
-        if(loaded&&selected.isEmpty())item{Text("No upcoming releases loaded for this date.",fontSize=13.sp,color=soft)}
-        items(selected,key={it.id}){r->Surface(shape=RoundedCornerShape(18.dp),color=MaterialTheme.colorScheme.surface){Row(Modifier.fillMaxWidth().padding(9.dp),verticalAlignment=Alignment.CenterVertically){if(r.poster.isNotBlank())AsyncImage(model=r.poster,contentDescription=null,modifier=Modifier.width(51.dp).height(76.dp).clip(RoundedCornerShape(8.dp)),contentScale=ContentScale.Crop);Column(Modifier.weight(1f).clickable{detail=r}.padding(9.dp)){Text(r.title,fontWeight=FontWeight.Bold);Text(language(r.language),fontSize=11.sp,color=soft);Text(r.date,fontSize=10.sp,color=soft)};IconButton(onClick={toggle(r)}){val enabled=alerts.any{it.id==r.id};Icon(Icons.Filled.Notifications,contentDescription=if(enabled)"Turn off reminder for "+r.title else "Set reminder for "+r.title,tint=if(enabled)gold else soft.copy(alpha=.55f))}}}}
-        if(next!=null)item{Button(enabled=!busy,onClick={next?.let{fetch(it)}},modifier=Modifier.fillMaxWidth()){Text("Load more releases")}}
-        item{Text("Hindi releases and high-anticipation South Indian/global titles, using the existing India theatrical feed. Release dates are not confirmed local showtimes. Alerts are stored on this device.",fontSize=11.sp,color=soft)}
+                Box(Modifier.widthIn(max = 119.dp)) {
+                    CalendarControl(language(view.language) + " ▾", "Filter releases by language") { dropdown = true }
+                    DropdownMenu(dropdown, { dropdown = false }) {
+                        languageNames.forEach { (code, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { dropdown = false; onLanguage(code) })
+                        }
+                    }
+                }
+                CalendarControl("↻", "Refresh releases", enabled = !view.busy, onClick = onRefresh)
+            }
+        }
+        item {
+            val shape = RoundedCornerShape(16.dp)
+            Row(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(
+                Color(0x30756FDC), Color(0x1A485BAA), Color(0x09FFFFFF)))).border(1.dp, calendarEdge, shape)
+                .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("NEXT RELEASE DAY", color = calendarLilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
+                    Text(nearest?.format(calendarDate) ?: "No upcoming releases found", fontSize = 13.sp,
+                        lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    val count = nearest?.let { byDate[it.toString()]?.size } ?: 0
+                    Text(if (nearest == null) "Try refreshing to check for updates" else "$count ${if (count == 1) "film" else "films"} releasing",
+                        color = soft, fontSize = 9.sp)
+                }
+                val days = nearest?.let { ChronoUnit.DAYS.between(view.today, it) }
+                Column(Modifier.widthIn(min = 53.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x219791FF))
+                    .border(1.dp, calendarEdge, RoundedCornerShape(14.dp)).padding(horizontal = 7.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(days?.toString() ?: "—", color = calendarLilac, fontSize = 20.sp, lineHeight = 21.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(when (days) { null -> "days"; 0L -> "TODAY"; 1L -> "DAY LEFT"; else -> "DAYS LEFT" },
+                        color = calendarLilac, fontSize = 7.sp, letterSpacing = .6.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item { CalendarMonthGrid(view, byDate.mapValues { it.value.size }, onMonth, onDay, onToday) }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("SELECTED DATE", color = calendarLilac, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = .6.sp)
+                    Text(view.day.format(selectedCalendarDate), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                CalendarControl("My alerts · " + view.reminders.size, "My movie alerts", onClick = onManage)
+            }
+        }
+        if (view.cacheNotice.isNotBlank()) item { Text(view.cacheNotice, fontSize = 11.sp, color = soft) }
+        if (view.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (view.error.isNotBlank()) item { Text(view.error, color = Color(0xFFFF97AD)) }
+        if (view.notice.isNotBlank()) item { Text(view.notice, color = soft, fontSize = 12.sp) }
+        if (view.loaded && selected.isEmpty()) item { Text("No upcoming releases on this date", fontSize = 13.sp, color = soft) }
+        if (selected.isNotEmpty()) item {
+            Text("India theatrical releases · ${selected.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(selected, key = Release::id) { release ->
+            val shape = RoundedCornerShape(14.dp)
+            Row(Modifier.fillMaxWidth().clip(shape).background(Color(0x0DFFFFFF)).border(1.dp, calendarEdge, shape).padding(7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clickable(role = Role.Button) { onRelease(release) },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(44.dp).height(62.dp).clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x219791FF)), contentAlignment = Alignment.Center) {
+                        if (release.poster.isNotBlank()) AsyncImage(release.poster, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Text("🎬", fontSize = 16.sp)
+                    }
+                    Column(Modifier.padding(horizontal = 9.dp)) {
+                        Text(release.title, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(language(release.language), fontSize = 10.sp, color = soft)
+                        Text(release.date, fontSize = 9.sp, color = soft)
+                    }
+                }
+                val enabled = release.id in view.reminders
+                IconButton(onClick = { onAlert(release) }) {
+                    Icon(Icons.Filled.Notifications,
+                        contentDescription = if (enabled) "Turn off reminder for ${release.title}" else "Set reminder for ${release.title}",
+                        tint = if (enabled) gold else soft.copy(alpha = .55f))
+                }
+            }
+        }
+        if (view.hasMore) item { Button(enabled = !view.busy, onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Load more releases") } }
+        item {
+            Text("Hindi releases and high-anticipation South Indian/global titles, using the existing India theatrical feed. Release dates are not confirmed local showtimes. Alerts are stored on this device.",
+                fontSize = 11.sp, color = soft)
+        }
+    }
+}
+
+@Composable
+private fun CalendarControl(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(9.dp)
+    Box(Modifier.heightIn(min = 32.dp).widthIn(min = 30.dp).clip(shape).background(Color(0x13FFFFFF))
+        .border(1.dp, calendarEdge, shape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = description }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+        Text(label, fontSize = 11.sp, color = if (enabled) calendarLilac else soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CalendarMonthGrid(view: CalendarView, counts: Map<String, Int>, onMonth: (YearMonth) -> Unit,
+    onDay: (LocalDate) -> Unit, onToday: () -> Unit) {
+    val shape = RoundedCornerShape(17.dp)
+    Column(Modifier.fillMaxWidth().testTag("release-calendar-month").clip(shape).background(Brush.linearGradient(listOf(
+        Color(0x16FFFFFF), Color(0x06FFFFFF), Color(0x0E716FCA)))).border(1.dp, calendarEdge, shape)
+        .padding(horizontal = 10.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            CalendarControl("‹", "Previous month") { onMonth(view.month.minusMonths(1)) }
+            Text(view.month.format(calendarMonth), Modifier.weight(1f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            CalendarControl("›", "Next month") { onMonth(view.month.plusMonths(1)) }
+            CalendarControl("Today", "Today", onClick = onToday)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Text(it, fontSize = 8.sp, color = soft) }
+            }
+        }
+        val offset = view.month.atDay(1).dayOfWeek.value - 1
+        val weeks = (offset + view.month.lengthOfMonth() + 6) / 7
+        repeat(weeks) { week ->
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                repeat(7) { col ->
+                    val n = week * 7 + col - offset + 1
+                    if (n !in 1..view.month.lengthOfMonth()) Spacer(Modifier.weight(1f).height(31.dp))
+                    else {
+                        val date = view.month.atDay(n)
+                        val count = counts[date.toString()] ?: 0
+                        val watched = date.toString() in view.watched
+                        val selected = view.day == date
+                        val tile = RoundedCornerShape(8.dp)
+                        val fill = when {
+                            selected -> Color(0x61938FFF)
+                            count > 0 -> Color(0x217F7DE8)
+                            else -> Color(0x09FFFFFF)
+                        }
+                        val edge = when {
+                            selected -> Color(0xB8BEBCFF)
+                            count > 0 -> calendarEdge
+                            watched -> Color(0x2580D9B0)
+                            else -> Color.Transparent
+                        }
+                        Column(Modifier.weight(1f).height(31.dp).clip(tile).background(fill).border(1.dp, edge, tile)
+                            .selectable(selected, role = Role.Button) { onDay(date) }
+                            .semantics { contentDescription = "$date, $count upcoming releases" + if (watched) ", watched" else "" },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(n.toString(), fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.height(9.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                                if (count > 0) Text(count.toString(), fontSize = 8.sp, lineHeight = 9.sp, color = calendarLilac)
+                                if (watched) Box(Modifier.size(4.dp).background(Color(0xFF80D9B0), CircleShape))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            CalendarLegend("Upcoming releases", calendarLilac)
+            CalendarLegend("Watched", Color(0xFF80D9B0))
+        }
+    }
+}
+
+@Composable
+private fun CalendarLegend(label: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.size(5.dp).background(color, CircleShape))
+        Text(label, fontSize = 9.sp, color = soft)
     }
 }

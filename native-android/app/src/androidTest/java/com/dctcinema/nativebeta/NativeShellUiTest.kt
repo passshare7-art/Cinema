@@ -32,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.YearMonth
+import java.time.LocalDate
 import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
@@ -736,6 +737,71 @@ class NativeShellUiTest {
             photo.delete()
             invalid.delete()
             runBlocking { ProfilePhoto.save(context, owner, null) }
+        }
+    }
+
+    @Test fun releaseCalendarShowsCountdownAndFiltersSyntheticReleases() {
+        val today = LocalDate.of(2026, 12, 20)
+        val date = today.plusDays(4)
+        val films = listOf(
+            Release("701", "Synthetic Hindi Release", date.toString(), "hi", "", ""),
+            Release("702", "Synthetic English Release", date.toString(), "en", "", ""),
+            Release("703", "Synthetic Late Release", date.plusDays(3).toString(), "hi", "", "")
+        )
+        var opened = ""
+        var alerted = ""
+        var refreshed = false
+        var managed = false
+        rule.setContent {
+            var view by remember {
+                mutableStateOf(CalendarView(today, YearMonth.from(today), date, "all", films, setOf(today.toString()),
+                    setOf("701"), syncedAt = "20 Dec, 10:00 am"))
+            }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                CinemaPageLayout("Calendar", true, false, {}, "synthetic-calendar", {}) { insets ->
+                    Column(Modifier.fillMaxSize().padding(insets)) {
+                        CinemaHeader("Calendar", false, null, {}, {}, {}, {}, {}, false)
+                        Box(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                            CalendarContent(view,
+                                onMonth = { view = view.copy(month = it, day = it.atDay(1)) },
+                                onDay = { view = view.copy(day = it) },
+                                onToday = { view = view.copy(month = YearMonth.from(today), day = today) },
+                                onLanguage = { view = view.copy(language = it) },
+                                onRefresh = { refreshed = true }, onManage = { managed = true },
+                                onRelease = { opened = it.id }, onAlert = { alerted = it.id }, onMore = {})
+                        }
+                    }
+                }
+            }
+        }
+        val calendar = rule.onNodeWithTag("release-calendar")
+        val releaseDay = rule.onNodeWithContentDescription("$date, 2 upcoming releases")
+        rule.onNodeWithText("2 films releasing").assertIsDisplayed()
+        rule.onNodeWithText("DAYS LEFT").assertIsDisplayed()
+        releaseDay.assertIsSelected().assertIsDisplayed()
+        rule.onNodeWithContentDescription("$today, 0 upcoming releases, watched").assertIsDisplayed()
+        VisualEvidence.capture("release-calendar", rule.onRoot().captureToImage())
+        rule.onNodeWithContentDescription("Next month").performClick()
+        rule.onNodeWithText("January 2027").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Today").performClick()
+        rule.onNodeWithContentDescription("$today, 0 upcoming releases, watched").assertIsSelected()
+        releaseDay.performClick().assertIsSelected()
+        rule.onNodeWithContentDescription("Refresh releases").performClick()
+        rule.onNodeWithContentDescription("Filter releases by language").performClick()
+        rule.onNodeWithText("English").performClick()
+        rule.onNodeWithText("1 film releasing").assertIsDisplayed()
+        rule.onNodeWithContentDescription("$date, 1 upcoming releases").assertIsSelected()
+        calendar.performScrollToNode(hasContentDescription("My movie alerts"))
+        rule.onNodeWithContentDescription("My movie alerts").performClick()
+        calendar.performScrollToNode(hasText("Synthetic English Release"))
+        rule.onNodeWithText("Synthetic English Release").performClick()
+        rule.onNodeWithContentDescription("Set reminder for Synthetic English Release").performClick()
+        rule.onNodeWithText("Synthetic Hindi Release").assertDoesNotExist()
+        rule.runOnIdle {
+            assertEquals("702", opened)
+            assertEquals("702", alerted)
+            assertEquals(true, refreshed)
+            assertEquals(true, managed)
         }
     }
 

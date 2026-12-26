@@ -22,7 +22,11 @@ from playwright.sync_api import sync_playwright
 
 REVISION = "a8217b98babd50f0c97b5581051f98fbaf9bfd04"
 DIGEST = "a4e78c7a89753392df7592218812c31a8c662449941678eba3bed009ae56c086"
-URL = f"https://raw.githubusercontent.com/DCT-CINEMA/dct-cinema.github.io/{REVISION}/index.html"
+SOURCES = {
+    "index.html": ("5f7febc3c770f9bb9ac166018b356b964c3a0930", DIGEST),
+    "calendar.js": ("7e8abc340629bd52e778f22b62e5cf64be52ff5b", "9320f7fed9241228c506172e7e529114a7593ca55f597144f0b4f853c4ae9abc"),
+    "calendar.css": ("07843ffa1f4e4fdf07056bdadd0449fcf2cdefaf", "c7ba924bd0997b4a33b3a678bb9c9222013b2abc782a1532a80f1733f27b811b"),
+}
 
 
 class Styles(HTMLParser):
@@ -262,18 +266,80 @@ def fixture(raw, apk):
     return start + "</style>\n<style>".join(css) + body + shell + '<script nonce="c3ludGhldGlj">' + js
 
 
-def read_pinned_source():
-    # GitHub's raw endpoint can briefly reject a renderer even after the APK builds.
-    for attempt, delay in enumerate((0, 5, 15)):
+def read_pinned_source(name):
+    blob, digest = SOURCES[name]
+    repository = "DCT-CINEMA/dct-cinema.github.io"
+    raw_url = f"https://raw.githubusercontent.com/{repository}/{REVISION}/{name}"
+    blob_url = f"https://api.github.com/repos/{repository}/git/blobs/{blob}"
+    # The raw endpoint intermittently rate-limits CI. A Git blob is an independent
+    # representation of the same pinned bytes, verified by the same SHA-256.
+    for url, delay in ((raw_url, 0), (raw_url, 5), (blob_url, 0), (raw_url, 15)):
         if delay:
             time.sleep(delay)
         try:
-            with urllib.request.urlopen(URL, timeout=25) as response:
-                return response.read(1_000_000)
-        except urllib.error.HTTPError as error:
-            if error.code not in (429, 502, 503, 504) or attempt == 2:
-                raise
-            print(f"Pinned website source returned HTTP {error.code}. Retrying.", flush=True)
+            with urllib.request.urlopen(url, timeout=25) as response:
+                data = response.read(1_500_000)
+            if url == blob_url:
+                payload = json.loads(data)
+                if payload.get("encoding") != "base64" or payload.get("sha") != blob:
+                    raise ValueError(f"Unexpected GitHub blob for {name}")
+                data = base64.b64decode("".join(payload["content"].splitlines()), validate=True)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise ValueError(f"Unexpected bytes for pinned website source {name}")
+            return data
+        except (urllib.error.URLError, TimeoutError) as error:
+            last_error = error
+            print(f"Pinned {name} source is temporarily unavailable: {error}", flush=True)
+    raise RuntimeError(f"Could not read verified website source {name}") from last_error
+
+
+def capture_calendar(tab, page, directory, source, css):
+    lines = source.decode().splitlines()
+    # Use the pure website renderer and formatting helpers. Its network, cache,
+    # account lookups and alert setup are outside these pinned slices.
+    pure = "\n".join(lines[16:34] + lines[71:177])
+    tab.set_content(page + pure + """
+        function today() { return "2026-12-20"; }
+        const dctCalendarMonth = new Date(2026, 11, 1);
+        const dctCalendarSelected = "2026-12-24";
+        const dctCalendarFilter = "all";
+        const dctCalendarLastSync = "2026-12-20T10:00:00";
+        const dctCalendarLoading = false, dctCalendarHasMore = false, dctCalendarError = "";
+        const dctCalendarItems = [
+            {title: "Synthetic Hindi Release", release_date: "2026-12-24", original_language: "hi"},
+            {title: "Synthetic English Release", release_date: "2026-12-24", original_language: "en"},
+            {title: "Synthetic Late Release", release_date: "2026-12-27", original_language: "hi"}
+        ];
+        document.body.dataset.edView = 'calendar';
+        document.body.classList.remove('dct-home-view');
+        document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+        document.getElementById('ed-nav-pill').style.opacity = '0';
+        document.getElementById('ed-header-title').textContent = 'Calendar';
+        document.querySelectorAll('#ed-header .month-control, #ed-header-wallet')
+          .forEach(node => node.style.setProperty('display', 'none', 'important'));
+        const settingsIcon = document.querySelector('#st .material-symbols-outlined');
+        if (settingsIcon) settingsIcon.textContent = '⚙';
+        document.getElementById('main').innerHTML = dctCalendarPage();
+        </script></body></html>
+    """)
+    tab.add_style_tag(content=css.decode())
+    tab.evaluate("document.fonts.ready")
+    grid = tab.locator(".cal-grid")
+    day = grid.locator(".cal-day.is-selected")
+    update = tab.locator(".cal-days-left strong")
+    if (grid.locator(".cal-day").count() != 31 or day.get_attribute("data-cal-date") != "2026-12-24" or
+            day.locator(".cal-day-count").inner_text() != "2" or update.inner_text() != "4" or
+            len(grid.evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ')")) != 7 or
+            tab.locator(".cal-release").count() != 2):
+        raise RuntimeError("Website calendar did not render the expected synthetic month")
+    bounds = grid.bounding_box()
+    if not bounds or bounds["height"] < 140 or bounds["y"] + bounds["height"] > 560:
+        raise RuntimeError(f"Calendar grid obscured or unstyled: {bounds}")
+    image = tab.screenshot(animations="disabled")
+    if struct.unpack(">II", image[16:24]) != (320, 640):
+        raise RuntimeError("Unexpected calendar reference viewport")
+    (directory / "web-release-calendar.png").write_bytes(image)
+    print("Rendered the pinned calendar, release countdown and selected-date cards")
 
 
 
@@ -489,12 +555,19 @@ def main():
     parser.add_argument("apk", type=Path)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--source", type=Path, help="Local copy of the pinned index.html")
+    parser.add_argument("--calendar-source-dir", type=Path, help="Directory containing the pinned calendar.js and calendar.css")
     args = parser.parse_args()
     if args.source:
         raw = args.source.read_bytes()
     else:
-        raw = read_pinned_source()
+        raw = read_pinned_source("index.html")
     page = fixture(raw, args.apk)
+    calendar_sources = []
+    for name in ("calendar.js", "calendar.css"):
+        data = (args.calendar_source_dir / name).read_bytes() if args.calendar_source_dir else read_pinned_source(name)
+        if hashlib.sha256(data).hexdigest() != SOURCES[name][1]:
+            raise ValueError(f"Unexpected bytes for {name}")
+        calendar_sources.append(data)
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     if not chrome:
         raise RuntimeError("Chrome is required for the Home layout comparison")
@@ -591,6 +664,9 @@ def main():
         tab.set_content(page + RENDER + "</script></body></html>")
         tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
         capture_profile_library(tab, args.directory)
+        tab.close()
+        tab = context.new_page()
+        capture_calendar(tab, page, args.directory, *calendar_sources)
         tab.close()
         tab = context.new_page()
         tab.set_content(page + MASTERPIECE + "</script></body></html>")
