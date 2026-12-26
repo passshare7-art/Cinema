@@ -482,6 +482,14 @@ class NativeShellUiTest {
     }
 
     @Test fun profilePicturePreviewAndSaveStayWithinTheSelectedAccount() {
+        val parsed = parseProfileArtwork(JSONObject(
+            """{"cast":[{"name":"Synthetic performer","character":"Synthetic guide","profile_path":"/portrait.jpg"}],
+                "posters":["/poster.jpg","/poster.jpg","//untrusted.invalid/image.jpg"],"backdrops":["/scene.webp"]}"""
+        ), "Synthetic Matinee")
+        assertEquals(listOf("Character & cast portraits", "Movie posters", "Movie scenes"), parsed.map(AvatarGroup::label))
+        assertEquals(listOf(1, 1, 1), parsed.map { it.choices.size })
+        assertEquals("Synthetic guide · Synthetic performer", parsed.first().choices.single().label)
+        assertEquals("https://image.tmdb.org/t/p/w342/poster.jpg", parsed[1].choices.single().image)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val owner = "synthetic-avatar-owner"
         val other = "synthetic-avatar-other"
@@ -506,6 +514,8 @@ class NativeShellUiTest {
         }
         val editing = mutableStateOf(true)
         var current by mutableStateOf<String?>(null)
+        var searched = ""
+        var requestedId: Long? = null
         try {
             rule.setContent {
                 MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
@@ -513,6 +523,14 @@ class NativeShellUiTest {
                         if (editing.value) ProfilePictureEditor(
                             owner, current, listOf(film, film.copy(id = "502", title = "Duplicate artwork"),
                                 film.copy(id = "503", title = "Unsupported artwork", poster = "file:///synthetic.jpg")), false,
+                            searchMovies = { query ->
+                                searched = query
+                                listOf(MovieHit("Synthetic Matinee", "2026", "", "", tmdbId = 501))
+                            },
+                            loadArtwork = { hit ->
+                                requestedId = hit.tmdbId
+                                listOf(AvatarGroup("Character & cast portraits", listOf(AvatarChoice(poster, "Synthetic portrait"))))
+                            },
                             close = { editing.value = false }, saved = { current = it; editing.value = false }
                         )
                     }
@@ -553,6 +571,25 @@ class NativeShellUiTest {
                 editing.value = true
             }
             tile.assertIsNotSelected().performClick()
+            rule.onNodeWithText("Movie artwork").performClick().assertIsSelected()
+            editor.performScrollToNode(hasTestTag("profile-artwork-search"))
+            val search = rule.onNodeWithTag("profile-artwork-search")
+            search.performTextInput("Synthetic Matinee")
+            search.performImeAction()
+            rule.waitForIdle()
+            search.assertIsNotFocused()
+            editor.performScrollToNode(hasText("Synthetic Matinee (2026)"))
+            rule.onNodeWithText("Synthetic Matinee (2026)").performClick()
+            editor.performScrollToNode(hasContentDescription("Choose Synthetic portrait"))
+            rule.onNodeWithContentDescription("Choose Synthetic portrait").performClick().assertIsSelected()
+            editor.performScrollToIndex(0)
+            rule.onNodeWithText("Character & cast portraits").assertIsDisplayed()
+            rule.runOnIdle {
+                assertEquals("Synthetic Matinee", searched)
+                assertEquals(501L, requestedId)
+                assertNull(ProfilePhoto.load(context, owner))
+            }
+            VisualEvidence.capture("profile-artwork", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
             editor.performScrollToNode(hasText("Save picture"))
             rule.onNodeWithText("Save picture").performClick()
             rule.waitUntil(timeoutMillis = 5000) { !editing.value }

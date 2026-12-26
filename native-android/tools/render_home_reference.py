@@ -373,6 +373,33 @@ def capture_profile_library(tab, directory):
         raise RuntimeError("Unexpected profile reference viewport")
     (directory / "web-profile-library.png").write_bytes(frame)
     print("Rendered the synthetic profile preview and selected diary poster")
+    tab.evaluate("""() => {
+        const overlay = document.querySelector('.dct-avatar-modal');
+        overlay.querySelector('[data-av-tab="library"]').setAttribute('aria-pressed', 'false');
+        overlay.querySelector('[data-av-tab="search"]').setAttribute('aria-pressed', 'true');
+        const body = overlay.querySelector('.dct-avatar-body');
+        const tile = body.querySelector('.dct-avatar-grid');
+        tile.querySelector('button span').textContent = 'Synthetic portrait';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Character & cast portraits';
+        const back = document.createElement('button');
+        back.className = 'dct-avatar-back';
+        back.textContent = '‹ Back to movie search';
+        body.replaceChildren(back, heading, tile);
+        overlay.querySelector('.dct-avatar-choice-label').textContent = 'Synthetic portrait';
+    }""")
+    tab.wait_for_function("""() => {
+        const panel = document.querySelector('.dct-avatar-modal .sheet');
+        const heading = panel.querySelector('.dct-avatar-body h3');
+        const tile = panel.querySelector('.dct-avatar-tile img');
+        return heading.textContent === 'Character & cast portraits' && heading.getBoundingClientRect().height > 0 &&
+            tile.complete && tile.naturalWidth === 64 && tile.getBoundingClientRect().bottom <= innerHeight;
+    }""", timeout=5000)
+    artwork_frame = tab.screenshot(animations="disabled")
+    if artwork_frame == frame or struct.unpack(">II", artwork_frame[16:24]) != (320, 640):
+        raise RuntimeError("Movie artwork reference did not render")
+    (directory / "web-profile-artwork.png").write_bytes(artwork_frame)
+    print("Rendered the synthetic movie artwork tab and selected portrait")
 
 
 def capture_tab_transition(tab, destination, origin, target):

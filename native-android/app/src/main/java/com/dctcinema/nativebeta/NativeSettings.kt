@@ -47,7 +47,10 @@ import java.time.LocalDate
         scope.launch{try{status=block()}catch(e:CancellationException){throw e}catch(e:Exception){status="Operation could not be confirmed. Please retry."}finally{working=false}}
     }
     if (profileEditor) key(session.id) {
-        ProfilePictureEditor(session.id, profilePhoto, diary, amoled, close = { profileEditor = false }) { photo ->
+        ProfilePictureEditor(session.id, profilePhoto, diary, amoled,
+            searchMovies = { query -> Backend.search(session, query) },
+            loadArtwork = { movie -> Backend.profileArtwork(session, movie) },
+            close = { profileEditor = false }) { photo ->
             onPhoto(photo)
             profileEditor = false
             status = "Profile picture saved on this device."

@@ -143,8 +143,15 @@ internal object Backend {
             val p=m.string("poster_path")
             val ids=m.optJSONArray("genre_ids")?:JSONArray()
             val g=(0 until ids.length()).mapNotNull{genres[ids.optInt(it)]}.firstOrNull().orEmpty()
-            MovieHit(title,m.string("release_date").take(4),if(p.startsWith("/")&&!p.startsWith("//"))"https://image.tmdb.org/t/p/w342"+p else "",g)
+            MovieHit(title,m.string("release_date").take(4),if(p.startsWith("/")&&!p.startsWith("//"))"https://image.tmdb.org/t/p/w342"+p else "",g,
+                m.optLong("id").takeIf { it > 0 }, ProfilePhoto.tmdbImage(m.string("backdrop_path"), "w780").orEmpty())
         }
+    }
+    suspend fun profileArtwork(session: Session, movie: MovieHit): List<AvatarGroup> {
+        val id = movie.tmdbId ?: return emptyList()
+        val response = JSONObject(call("/functions/v1/tmdb-profile-artwork", session.token, JSONObject().put("movie_id", id)))
+        check(response.isNull("error")) { "Movie artwork unavailable" }
+        return parseProfileArtwork(response, movie.title)
     }
     suspend fun save(s:Session,previous:Screening?,id:Long,draft:MovieDraft){
         val m=if(previous==null)JSONObject().put("id",id) else JSONObject(previous.raw)
@@ -994,7 +1001,8 @@ private fun MiniStat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String)
+internal data class MovieHit(val title:String,val year:String,val poster:String,val genre:String,
+    val tmdbId:Long? = null,val backdrop:String = "")
 internal data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
 private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
 private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
