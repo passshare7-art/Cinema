@@ -1280,7 +1280,6 @@ private fun ScreeningGenre(genre: String, busy: Boolean, onGenre: (String) -> Un
 
 @Composable
 private fun ScreeningRating(rating: Double?, busy: Boolean, onRating: (Double?) -> Unit) {
-    val updateRating by rememberUpdatedState(onRating)
     val shape = RoundedCornerShape(19.dp)
     Column(Modifier.fillMaxWidth().testTag("screening-rating").clip(shape)
         .border(1.dp, Color.White.copy(alpha = .085f), shape).padding(12.dp),
@@ -1294,49 +1293,7 @@ private fun ScreeningRating(rating: Double?, busy: Boolean, onRating: (Double?) 
                     .border(1.dp, DctAmber.copy(alpha = .25f), CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
                 fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = DctAmber)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            (1..5).forEach { star ->
-                val coverage = ((rating ?: 0.0) - (star - 1)).coerceIn(0.0, 1.0).toFloat()
-                val fill by animateFloatAsState(coverage, animationSpec = androidx.compose.animation.core.tween(160),
-                    label = "personal rating")
-                Box(Modifier.weight(1f).heightIn(min = 48.dp).testTag("rating-star-$star")
-                    .pointerInput(star, busy) {
-                        if (!busy) detectTapGestures { point ->
-                            updateRating(if (point.x < size.width / 2f) star - .5 else star.toDouble())
-                        }
-                    }.semantics {
-                        role = Role.Button
-                        contentDescription = "Rate $star stars"
-                        stateDescription = when {
-                            coverage >= 1f -> "Filled"
-                            coverage > 0f -> "Half filled"
-                            else -> "Empty"
-                        }
-                        if (busy) disabled() else {
-                            onClick { updateRating(star.toDouble()); true }
-                            customActions = listOf(CustomAccessibilityAction("Rate ${star - .5} stars") {
-                                updateRating(star - .5)
-                                true
-                            })
-                        }
-                    }, contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.size(28.dp)) {
-                        val path = androidx.compose.ui.graphics.Path()
-                        val radius = size.minDimension / 2
-                        repeat(10) { index ->
-                            val angle = index * Math.PI / 5 - Math.PI / 2
-                            val distance = if (index % 2 == 0) radius else radius * .44f
-                            val x = center.x + kotlin.math.cos(angle).toFloat() * distance
-                            val y = center.y + kotlin.math.sin(angle).toFloat() * distance
-                            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        }
-                        path.close()
-                        drawPath(path, Color.White.copy(alpha = .27f))
-                        if (fill > 0f) clipRect(right = size.width * fill) { drawPath(path, DctAmber) }
-                    }
-                }
-            }
-        }
+        DctRatingStars(rating, busy, { onRating(it) })
         if (rating != null) TextButton(enabled = !busy, onClick = { onRating(null) },
             modifier = Modifier.align(Alignment.End), contentPadding = PaddingValues(horizontal = 6.dp)) {
             Text("Clear rating", color = if (busy) Muted else DctAmber, fontSize = 11.sp)
@@ -1344,6 +1301,58 @@ private fun ScreeningRating(rating: Double?, busy: Boolean, onRating: (Double?) 
     }
 }
 
+@Composable
+internal fun DctRatingStars(
+    rating: Double?, busy: Boolean, onRating: (Double) -> Unit, modifier: Modifier = Modifier.fillMaxWidth(),
+    tagPrefix: String = "rating-star", accessibilityLabel: String = "Rate", iconSize: androidx.compose.ui.unit.Dp = 28.dp,
+    selectedColor: Color = DctAmber
+) {
+    val updateRating by rememberUpdatedState(onRating)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        (1..5).forEach { star ->
+            val coverage = ((rating ?: 0.0) - (star - 1)).coerceIn(0.0, 1.0).toFloat()
+            val fill by animateFloatAsState(coverage, animationSpec = androidx.compose.animation.core.tween(160),
+                label = "personal rating")
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).testTag("$tagPrefix-$star")
+                .pointerInput(star, busy) {
+                    if (!busy) detectTapGestures { point ->
+                        updateRating(if (point.x < size.width / 2f) star - .5 else star.toDouble())
+                    }
+                }.semantics {
+                    role = Role.Button
+                    contentDescription = "$accessibilityLabel $star stars"
+                    stateDescription = when {
+                        coverage >= 1f -> "Filled"
+                        coverage > 0f -> "Half filled"
+                        else -> "Empty"
+                    }
+                    if (busy) disabled() else {
+                        onClick { updateRating(star.toDouble()); true }
+                        customActions = listOf(CustomAccessibilityAction("Rate ${star - .5} stars") {
+                            updateRating(star - .5)
+                            true
+                        })
+                    }
+                }, contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(iconSize)) {
+                    val path = androidx.compose.ui.graphics.Path()
+                    val radius = size.minDimension / 2
+                    repeat(10) { index ->
+                        val angle = index * Math.PI / 5 - Math.PI / 2
+                        val distance = if (index % 2 == 0) radius else radius * .44f
+                        val x = center.x + kotlin.math.cos(angle).toFloat() * distance
+                        val y = center.y + kotlin.math.sin(angle).toFloat() * distance
+                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, Color.White.copy(alpha = .27f))
+                    if (fill > 0f) clipRect(right = size.width * fill) { drawPath(path, selectedColor) }
+                }
+            }
+        }
+    }
+}
+ 
 @Composable
 private fun ScreeningMasterpiece(masterpiece: Boolean, busy: Boolean, onMasterpiece: (Boolean) -> Unit) {
     val shape = RoundedCornerShape(18.dp)

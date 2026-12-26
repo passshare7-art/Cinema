@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import java.time.YearMonth
+import org.json.JSONObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -167,6 +168,49 @@ class NativeShellUiTest {
         rule.runOnIdle { assertEquals("delete", choice) }
         rule.onNodeWithContentDescription("Close screening details").performClick()
         rule.onNodeWithText(visit.title).assertDoesNotExist()
+    }
+
+    @Test fun personalReviewUsesHalfStarsAndKeepsDiaryRatingIndependent() {
+        val prior = JSONObject().put("review", JSONObject()
+            .put("story", 3.5).put("text", "A synthetic review").put("highlight", "Synthetic highlight"))
+        val visit = Screening("501", "Synthetic Matinee", "2025-11-14", "Synthetic Auditorium", "IMAX",
+            "", true, 135.50, 64.50, false, 3.5, "Action", "15:30", "A12", "TEST-501", "Synthetic Desk", prior.toString(), "")
+        var saved: JSONObject? = null
+        val visible = mutableStateOf(true)
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                if (visible.value) NativeReview(visit, false, "", { visible.value = false }) { saved = it }
+            }
+        }
+        rule.onNodeWithText("YOUR PERSONAL REVIEW").assertIsDisplayed()
+        rule.onNodeWithText("Save review").performClick()
+        rule.onNodeWithText("Please choose your overall rating before saving.").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(null, saved) }
+        rule.onNodeWithContentDescription("Clear Story rating").performScrollTo().performClick()
+        rule.onNodeWithTag("review-story-4").performTouchInput { click(center.copy(x = center.x / 2f)) }
+        rule.onNodeWithTag("review-score-story").assert(hasText("3.5/5 ×"))
+        rule.onNodeWithTag("review-overall-5").performScrollTo()
+            .performTouchInput { click(center.copy(x = center.x / 2f)) }
+        rule.onNodeWithTag("review-score-overall").assert(hasText("4.5/5 ×"))
+        rule.onNodeWithTag("review-spoilers").performScrollTo().performClick().assertIsOn()
+        rule.onNodeWithTag("review-rewatch").performScrollTo().performClick()
+        rule.onNodeWithText("Maybe").performClick()
+        rule.onNodeWithTag("review-overall-5").performScrollTo().assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("personal-review", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        rule.onNodeWithText("Save review").performClick()
+        rule.runOnIdle {
+            val review = checkNotNull(saved)
+            assertEquals(4.5, review.getDouble("overall"), 0.0)
+            assertEquals(3.5, review.getDouble("story"), 0.0)
+            assertEquals(3.5, checkNotNull(visit.rating), 0.0)
+            assertEquals("A synthetic review", review.getString("text"))
+            assertEquals("Synthetic highlight", review.getString("highlight"))
+            assertEquals(true, review.getBoolean("spoilers"))
+            assertEquals("maybe", review.getString("rewatch"))
+        }
+        rule.onNodeWithContentDescription("Close review").performClick()
+        rule.onNodeWithText("YOUR PERSONAL REVIEW").assertDoesNotExist()
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

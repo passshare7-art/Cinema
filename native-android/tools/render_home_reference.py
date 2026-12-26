@@ -219,6 +219,8 @@ def fixture(raw, apk):
     js += "const v=null, cin=[]; const screeningEditorMarkup=" + chr(96) + editor_markup + chr(96) + ";\n"
     # Use the details builder up to the listener registration so the fixture cannot edit or delete.
     js += "\n".join(lines[1963:1969]) + "\n}\n"
+    # Isolate the review template and its star markup from all event handlers.
+    js += "\n".join(lines[1866:1873]) + "\n}\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -437,6 +439,28 @@ def main():
             raise RuntimeError(f"Screening details did not render as expected: {size}")
         (args.directory / "web-screening-details.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic screening details at 320 x 640:", size)
+        tab = context.new_page()
+        tab.set_content(page + RENDER + """
+            movies.push({id:501,title:'Synthetic Matinee',date:'2025-11-14',review:{
+               story:3.5,overall:4.5,text:'A synthetic review',highlight:'Synthetic highlight',spoilers:true,rewatch:'maybe'
+            }});
+            dctOpenReview(501);
+            const review = document.querySelector('.dct-review-sheet');
+            const icons={close:'×',rate_review:'✦',auto_stories:'▣',flare:'✦',graphic_eq:'▥',videocamera:'▣',movie_filter:'▣',
+                         star:'★',bookmark:'▣'};
+            review.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textContent=icons[e.textContent.trim()]||''});
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        tab.emulate_media(reduced_motion="reduce")
+        review = tab.locator('.dct-review-sheet')
+        review.wait_for(state="visible")
+        overall = review.locator('[data-review-group="overall"]')
+        if (review.locator(".dct-review-rating-row").count() != 5 or
+            overall.get_attribute("data-value") != "4.5" or overall.locator("button.selected").count() != 9 or
+            review.locator("#dct-review-rewatch").input_value() != "maybe"):
+            raise RuntimeError("Synthetic review did not render its rating and options")
+        (args.directory / "web-personal-review.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic personal review at 320 x 640")
         browser.close()
 
 
