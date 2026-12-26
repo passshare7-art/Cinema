@@ -3,6 +3,8 @@ package com.dctcinema.nativebeta
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +47,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import org.json.JSONObject
 
 internal object ProfilePhoto {
@@ -67,30 +71,70 @@ internal object ProfilePhoto {
         check(edit.commit())
     }
 
-    suspend fun read(c:Context,uri:Uri):String=withContext(Dispatchers.IO){
-        val raw=c.contentResolver.openInputStream(uri)?.use{input->
-            val out=ByteArrayOutputStream();val b=ByteArray(8192);var total=0
-            while(true){val n=input.read(b);if(n<0)break;total+=n;require(total<=10*1024*1024);out.write(b,0,n)}
+    suspend fun read(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        val raw = context.contentResolver.openInputStream(uri)?.use { input ->
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= 10 * 1024 * 1024)
+                out.write(buffer, 0, count)
+            }
             out.toByteArray()
-        }?:error("Cannot open image")
-        val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
-        BitmapFactory.decodeByteArray(raw,0,raw.size,bounds)
-        require(bounds.outWidth>0&&bounds.outHeight>0)
-        var sample=1
-        while(maxOf(bounds.outWidth,bounds.outHeight)/sample>2048)sample*=2
-        val bm=BitmapFactory.decodeByteArray(raw,0,raw.size,BitmapFactory.Options().apply{inSampleSize=sample})?:error("Image unavailable")
-        try{
-            val side=minOf(bm.width,bm.height)
-            val crop=Bitmap.createBitmap(bm,(bm.width-side)/2,(bm.height-side)/2,side,side)
-            try{
-                val small=Bitmap.createScaledBitmap(crop,256,256,true)
-                try{
-                    val out=ByteArrayOutputStream();check(small.compress(Bitmap.CompressFormat.JPEG,85,out))
-                    val photo="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                    photo
-                }finally{if(small!==crop)small.recycle()}
-            }finally{if(crop!==bm)crop.recycle()}
-        }finally{bm.recycle();raw.fill(0)}
+        } ?: error("Cannot open image")
+        try {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+            require(bounds.outWidth > 0 && bounds.outHeight > 0)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
+            val decoded = BitmapFactory.decodeByteArray(raw, 0, raw.size,
+                BitmapFactory.Options().apply { inSampleSize = sample }) ?: error("Image unavailable")
+            try {
+                val matrix = if (bounds.outMimeType == "image/jpeg") jpegOrientation(raw) else Matrix()
+                val side = minOf(decoded.width, decoded.height)
+                val crop = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2,
+                    side, side, matrix, true)
+                try {
+                    val small = Bitmap.createScaledBitmap(crop, 256, 256, true)
+                    try {
+                        val jpeg = ByteArrayOutputStream()
+                        check(small.compress(Bitmap.CompressFormat.JPEG, 85, jpeg))
+                        "data:image/jpeg;base64," + Base64.encodeToString(jpeg.toByteArray(), Base64.NO_WRAP)
+                    } finally {
+                        if (small !== crop) small.recycle()
+                    }
+                } finally {
+                    if (crop !== decoded) crop.recycle()
+                }
+            } finally {
+                decoded.recycle()
+            }
+        } finally {
+            raw.fill(0)
+        }
+    }
+
+    private fun jpegOrientation(raw: ByteArray): Matrix {
+        val orientation = try {
+            ExifInterface(ByteArrayInputStream(raw)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        return Matrix().apply {
+            when (orientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> { setRotate(90f); postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
+                ExifInterface.ORIENTATION_TRANSVERSE -> { setRotate(-90f); postScale(-1f, 1f) }
+                ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
+            }
+        }
     }
 }
 

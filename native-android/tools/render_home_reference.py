@@ -400,6 +400,35 @@ def capture_profile_library(tab, directory):
         raise RuntimeError("Movie artwork reference did not render")
     (directory / "web-profile-artwork.png").write_bytes(artwork_frame)
     print("Rendered the synthetic movie artwork tab and selected portrait")
+    tab.evaluate("""() => {
+        const overlay = document.querySelector('.dct-avatar-modal');
+        overlay.querySelector('[data-av-tab="search"]').setAttribute('aria-pressed', 'false');
+        overlay.querySelector('[data-av-tab="upload"]').setAttribute('aria-pressed', 'true');
+        const body = overlay.querySelector('.dct-avatar-body');
+        body.innerHTML = '<label class="dct-avatar-upload"><span class="material-symbols-outlined" aria-hidden="true">▧</span><b>Choose from gallery</b><small>Personal photos, fan art or character screenshots</small><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-label="Upload profile picture"></label><p class="dct-avatar-hint">Your image is cropped to a square and stored locally. Maximum 10 MB.</p>';
+        const thumbnail = document.createElement('canvas');
+        thumbnail.width = thumbnail.height = 256;
+        const colors = thumbnail.getContext('2d');
+        colors.fillStyle = '#65d6a7';
+        colors.fillRect(0, 0, 256, 128);
+        colors.fillStyle = '#e878b0';
+        colors.fillRect(0, 128, 256, 128);
+        overlay.querySelector('.dct-avatar-image').src = thumbnail.toDataURL('image/jpeg', .85);
+        overlay.querySelector('.dct-avatar-choice-label').textContent = 'Uploaded picture';
+    }""")
+    tab.wait_for_function("""() => {
+        const panel = document.querySelector('.dct-avatar-modal .sheet');
+        const image = panel.querySelector('.dct-avatar-image');
+        const upload = panel.querySelector('.dct-avatar-upload').getBoundingClientRect();
+        const save = panel.querySelector('.dct-avatar-save').getBoundingClientRect();
+        return image.complete && image.naturalWidth === 256 && image.naturalHeight === 256 &&
+            upload.height > 60 && save.height >= 44 && save.bottom <= innerHeight;
+    }""", timeout=5000)
+    upload_frame = tab.screenshot(animations="disabled")
+    if upload_frame in (frame, artwork_frame) or struct.unpack(">II", upload_frame[16:24]) != (320, 640):
+        raise RuntimeError("Gallery upload reference did not render")
+    (directory / "web-profile-upload.png").write_bytes(upload_frame)
+    print("Rendered a synthetic uploaded picture and the website gallery controls")
 
 
 def capture_tab_transition(tab, destination, origin, target):

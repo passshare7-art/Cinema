@@ -1,5 +1,19 @@
 package com.dctcinema.nativebeta
 
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.media.ExifInterface
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.time.YearMonth
 import org.json.JSONObject
 import org.junit.Rule
@@ -614,6 +629,113 @@ class NativeShellUiTest {
                 ProfilePhoto.save(context, owner, null)
                 ProfilePhoto.save(context, other, null)
             }
+        }
+    }
+
+    @Test fun profileGalleryRotatesAndCropsBeforeExplicitSave() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val owner = "synthetic-gallery-owner"
+        val photo = File.createTempFile("profile-synthetic", ".jpg", context.cacheDir)
+        val invalid = File.createTempFile("profile-invalid", ".jpg", context.cacheDir)
+        invalid.writeText("Synthetic invalid image")
+        val original = Bitmap.createBitmap(160, 100, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(original)
+            canvas.drawColor(0xff172043.toInt())
+            val paint = Paint()
+            paint.color = 0xff65d6a7.toInt()
+            canvas.drawRect(30f, 0f, 80f, 100f, paint)
+            paint.color = 0xffe878b0.toInt()
+            canvas.drawRect(80f, 0f, 130f, 100f, paint)
+            photo.outputStream().use { check(original.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+        } finally {
+            original.recycle()
+        }
+        ExifInterface(photo.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString())
+            saveAttributes()
+        }
+        runBlocking { ProfilePhoto.save(context, owner, null) }
+        var launches = 0
+        val documents = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+                ) {
+                    val intent = contract.createIntent(context, input)
+                    assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+                    assertEquals("image/*", intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.single())
+                    when (++launches) {
+                        1 -> dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+                        2 -> dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(invalid)))
+                        else -> dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(photo)))
+                    }
+                }
+            }
+        }
+        val saved = mutableStateOf(false)
+        try {
+            rule.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides documents) {
+                    MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                        Box(Modifier.fillMaxSize().dctBackdrop(false)) {
+                            if (!saved.value) ProfilePictureEditor(owner, null, emptyList(), false,
+                                searchMovies = { error("Unexpected search") },
+                                loadArtwork = { error("Unexpected artwork lookup") },
+                                close = {}, saved = { saved.value = true })
+                        }
+                    }
+                }
+            }
+            rule.onNodeWithText("Upload").performClick().assertIsSelected()
+            val editor = rule.onNodeWithTag("profile-picture-editor")
+            val gallery = rule.onNodeWithText("Choose from gallery")
+            gallery.performClick()
+            rule.onNodeWithContentDescription("Selected picture").assertDoesNotExist()
+            gallery.performClick()
+            val message = rule.onNodeWithText("Choose a supported image under 10 MB.")
+            rule.waitUntil(timeoutMillis = 5000) { message.isDisplayed() }
+            rule.onNodeWithContentDescription("Selected picture").assertDoesNotExist()
+            gallery.performClick()
+            rule.waitUntil(timeoutMillis = 5000) { rule.onNodeWithText("Uploaded picture").isDisplayed() }
+            rule.runOnIdle { assertNull(ProfilePhoto.load(context, owner)) }
+            editor.performScrollToIndex(0)
+            rule.waitUntil(timeoutMillis = 5000) {
+                val bitmap = rule.onNodeWithContentDescription("Selected picture", useUnmergedTree = true)
+                    .captureToImage().asAndroidBitmap()
+                val sample = if (bitmap.config == Bitmap.Config.HARDWARE)
+                    checkNotNull(bitmap.copy(Bitmap.Config.ARGB_8888, false)) else bitmap
+                try {
+                    val top = sample.getPixel(sample.width / 2, sample.height / 4)
+                    val bottom = sample.getPixel(sample.width / 2, 3 * sample.height / 4)
+                    android.graphics.Color.green(top) > 185 && android.graphics.Color.red(bottom) > 205
+                } finally {
+                    if (sample !== bitmap) sample.recycle()
+                    bitmap.recycle()
+                }
+            }
+            VisualEvidence.capture("profile-upload", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+            editor.performScrollToNode(hasText("Save picture"))
+            rule.onNodeWithText("Save picture").performClick()
+            rule.waitUntil(timeoutMillis = 5000) { saved.value }
+            rule.runOnIdle {
+                assertEquals(3, launches)
+                val bytes = Base64.decode(checkNotNull(ProfilePhoto.load(context, owner)).substringAfter(','), Base64.DEFAULT)
+                val decoded = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+                try {
+                    assertEquals(256, decoded.width)
+                    assertEquals(256, decoded.height)
+                    val top = decoded.getPixel(15, 64)
+                    val bottom = decoded.getPixel(240, 192)
+                    check(android.graphics.Color.green(top) > 185 && android.graphics.Color.red(bottom) > 205)
+                } finally {
+                    decoded.recycle()
+                }
+            }
+        } finally {
+            photo.delete()
+            invalid.delete()
+            runBlocking { ProfilePhoto.save(context, owner, null) }
         }
     }
 
