@@ -70,7 +70,7 @@ internal fun CinemaHeader(
     var menu by remember { mutableStateOf(false) }
     val home = tab == "Home"
     val hideSubtitle = (home && LocalCompactHomeHeader.current) ||
-        ((tab == "Masterpiece" || tab == "Insights") && LocalConfiguration.current.screenWidthDp <= 340)
+        ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews") && LocalConfiguration.current.screenWidthDp <= 340)
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(

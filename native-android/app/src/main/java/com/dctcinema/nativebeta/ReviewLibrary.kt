@@ -12,6 +12,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -163,7 +165,14 @@ private fun JournalHero(written: Int, average: String, total: Int) {
     val amoled = MaterialTheme.colorScheme.background == Color.Black
     val fill = if (amoled) listOf(Color(0xFF111111), Color(0xFF111111))
         else listOf(Color(0xFF382B55), Color(0xFF191D33), Color(0xFF202744))
-    Column(Modifier.fillMaxWidth().clip(heroShape).background(Brush.linearGradient(fill))
+    val glow = if (amoled) Modifier else Modifier.drawWithCache {
+        val upper = Brush.radialGradient(
+            listOf(Color(0x47E582FF), Color.Transparent), Offset(size.width * .85f, 0f), size.width * .58f)
+        val lower = Brush.radialGradient(
+            listOf(Color(0x385596FF), Color.Transparent), Offset(0f, size.height), size.width * .58f)
+        onDrawBehind { drawRect(upper); drawRect(lower) }
+    }
+    Column(Modifier.fillMaxWidth().clip(heroShape).background(Brush.linearGradient(fill)).then(glow)
         .border(1.dp, journalPurple.copy(alpha = .25f), heroShape).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("✦  YOUR PERSONAL CRITIC’S CUT", color = journalPurple, fontSize = 9.sp, lineHeight = 13.sp,

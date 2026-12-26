@@ -500,8 +500,11 @@ def main():
             ];
             function renderJournal(){
                 main.innerHTML=dctReviewsPage();
-                const icons={movie_edit:'✦',auto_awesome:'✦',lock:'•',star:'★',star_half:'◐',star_border:'☆',edit_note:'✎'};
-                main.querySelectorAll('.material-symbols-outlined').forEach(e=>e.textContent=icons[e.textContent.trim()]||'');
+                const icons={movie_edit:'✦',auto_awesome:'✦',lock:'•',star:'★',star_half:'◐',star_border:'☆',
+                             edit_note:'✎',account_balance_wallet:'▣',settings:'⚙',expand_more:'⌄'};
+                document.getElementById('month-label').textContent='December 2026';
+                document.querySelectorAll('#main .material-symbols-outlined, #ed-header .material-symbols-outlined')
+                    .forEach(e=>e.textContent=icons[e.textContent.trim()]||e.textContent);
             }
             renderJournal();
             </script></body></html>""")
@@ -510,7 +513,7 @@ def main():
             tab.locator(".dct-review-card").count() != 2):
             raise RuntimeError("Synthetic film journal totals did not render")
         (args.directory / "web-review-library.png").write_bytes(tab.screenshot(animations="disabled"))
-        tab.evaluate("dctReviewFilter='reviewed'; renderJournal()")
+        tab.evaluate("dctReviewFilter='reviewed'; dctReviewSort='highest'; renderJournal()")
         card = tab.locator(".dct-review-card")
         if card.count() != 1 or card.get_attribute("data-review-card") != "501":
             raise RuntimeError("Synthetic Reviewed filter did not render the expected film")
