@@ -231,3 +231,5 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 ## Profile picture, 27 December 2026
 
 - Settings now opens a profile preview with diary artwork and gallery upload. Upload still crops locally. A preview, cancellation or selection of the default logo leaves the stored picture alone until Save picture. The existing per-account preference key and previous values are retained. Tests use two synthetic owners to check saving and reset, and the offline reference renders the pinned website dialog with a generated image. Website movie artwork search, the system gallery flow on physical devices and acceptance with test accounts remain open.
+
+- [32bb305](https://github.com/passshare7-art/Cinema/commit/32bb305ea8cd1222ed1d63820673f743021cbf22) stopped during Kotlin compilation in [beta CI](https://github.com/passshare7-art/Cinema/actions/runs/52005639230) and [upgrade CI](https://github.com/passshare7-art/Cinema/actions/runs/52005639248). The profile tabs and poster tiles used the Compose selection extension without its import. The follow-up imports it explicitly. Runtime and the profile comparison still require CI verification.
