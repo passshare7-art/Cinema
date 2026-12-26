@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -87,7 +88,8 @@ internal fun CinemaMemories(films: List<Screening>) {
             MemoryPanel(featured = true) {
                 Text("YOUR PERSONAL CINEMA SCRAPBOOK", color = memoryLilac, fontSize = 9.sp, lineHeight = 14.sp,
                     letterSpacing = .8.sp, fontWeight = FontWeight.Bold)
-                Text("Some films end.\nThe memories stay.", fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Some films end.\nThe memories stay.", fontSize = 26.sp, lineHeight = 28.sp,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = (-.7).sp)
                 Text("Keep the moments that made a screening yours — the feeling, the scene, the people and everything you want to remember.",
                     color = memoryMuted, fontSize = 11.sp, lineHeight = 17.sp)
             }
@@ -120,7 +122,10 @@ internal fun CinemaMemories(films: List<Screening>) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(memoryMoods) { option ->
                         FilterChip(selected = mood == option, onClick = { focus.clearFocus(); mood = option },
-                            label = { Text(option) }, modifier = Modifier.testTag("memory-mood-$option"))
+                            label = { Text(option) }, modifier = Modifier.testTag("memory-mood-$option"), shape = CircleShape,
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = memoryLilac.copy(alpha = .16f), selectedLabelColor = memoryLilac
+                            ))
                     }
                 }
             }

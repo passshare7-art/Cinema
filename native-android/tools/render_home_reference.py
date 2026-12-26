@@ -210,7 +210,10 @@ def fixture(raw, apk):
     lines = source.splitlines()
     styles = Styles()
     styles.feed(source)
-    css = [BASE, MASTERPIECE_UTILITIES, INSIGHTS_UTILITIES] + styles.css + [REVIEW_UTILITIES]
+    # Legacy markup before this late stylesheet is malformed. Keep the reviewed
+    # Memories rules in a separate sheet so the browser receives the full layout.
+    memory_css = "\n".join(lines[4233:4304])
+    css = [BASE, MASTERPIECE_UTILITIES, INSIGHTS_UTILITIES] + styles.css + [REVIEW_UTILITIES, memory_css]
     with zipfile.ZipFile(apk) as z:
         for name, font, weights in (("Instrument Serif", "instrument_serif", "400"), ("Inter", "inter", "100 900")):
             encoded = base64.b64encode(z.read("res/font/dct_" + font + ".ttf")).decode()
@@ -610,7 +613,9 @@ def main():
             document.body.classList.remove('dct-home-view');
             document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
             document.getElementById('ed-nav-pill').style.opacity='0';
-            document.getElementById('month-label').parentElement.hidden = true;
+            // Use the compact comparison shell around the original scrapbook layout.
+            document.querySelectorAll('#ed-header .month-control, #ed-header-wallet, #ed-header-title')
+                .forEach(node => node.style.setProperty('display','none','important'));
             const first = {id:601,title:'Synthetic November Screening',date:'2026-11-10',cin:'Synthetic Cinema',
                 memories:[{id:'memory-a',title:'The first applause',story:'The audience applauded together.',
                     highlight:'The last scene',mood:'Magical',createdAt:'2026-11-11T10:00:00Z'}]};
@@ -629,6 +634,17 @@ def main():
             renderMemories();
             </script></body></html>""")
         tab.evaluate("document.fonts.ready")
+        styled = tab.evaluate("""() => {
+            const hero = document.querySelector('.dct-memory-hero');
+            const stats = document.querySelector('.dct-memory-stats');
+            const tiles = Array.from(stats.children, tile => tile.getBoundingClientRect());
+            const row = document.querySelector('.dct-memory-featured-row');
+            return hero.clientWidth > 250 && getComputedStyle(hero).borderRadius === '27px' &&
+                getComputedStyle(stats).display === 'grid' && tiles.length === 3 &&
+                tiles.every(tile => tile.y === tiles[0].y) && getComputedStyle(row).display === 'flex';
+        }""")
+        if not styled:
+            raise RuntimeError("Website Memories styles did not produce the expected mobile layout")
         if (tab.locator(".dct-memory-stat b").all_text_contents() != ["2", "2", "2"] or
             tab.locator(".dct-memory-featured h3").text_content() != "A night with friends" or
             tab.locator(".dct-memory-card").count() != 2):
