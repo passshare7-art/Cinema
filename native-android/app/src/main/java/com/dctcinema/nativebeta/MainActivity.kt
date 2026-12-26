@@ -368,7 +368,7 @@ class MainActivity : FragmentActivity() {
             onCalendar = { tab = "Calendar" }, onVault = { tab = "Gift Cards" },
             onSettings = { settingsOpen = true }, onChooseMonth = { monthPicker = true },
             onRefresh = { refresh(current) }, refreshing = busy || mutationBusy,
-            onReviews = { tab = "Reviews" }, onSpending = { tab = "Spending" }
+            onReviews = { tab = "Reviews" }, onSpending = { tab = "Spending" }, onMemories = { tab = "Memories" }
         )
     }
     val messages: @Composable () -> Unit = {
@@ -408,6 +408,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
+                    "Memories" -> key(current.id) { CinemaMemories(films) }
                     "Spending" -> {
                         val limits = remember(thisContext, current.id) {
                             SpendingLimits(thisContext.getSharedPreferences("dct_spending_limits", android.content.Context.MODE_PRIVATE), current.id)

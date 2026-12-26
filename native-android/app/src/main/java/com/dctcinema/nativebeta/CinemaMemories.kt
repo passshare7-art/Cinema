@@ -1,0 +1,197 @@
+package com.dctcinema.nativebeta
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val memoryMuted = Color(0xFFADB8D0)
+private val memoryLilac = Color(0xFFD9C7FF)
+private val memoryEdge = Color.White.copy(alpha = .12f)
+private val memoryMoods = listOf("All", "Magical", "Exciting", "Emotional", "Mind-blown", "Nostalgic", "Fun", "Other")
+private val memoryDate = DateTimeFormatter.ofPattern("d MMM uuuu", Locale.ENGLISH)
+
+private data class CinemaMemory(
+    val film: Screening, val id: String, val title: String, val story: String,
+    val highlight: String, val mood: String, val createdAt: String
+) {
+    val dateLabel: String get() = runCatching { LocalDate.parse(film.date).format(memoryDate) }.getOrDefault(film.date)
+    val movieLabel: String get() = listOf(film.title, film.cinema).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
+private fun memoriesFrom(films: List<Screening>): List<CinemaMemory> = films.flatMap { film ->
+    val records = runCatching { JSONObject(film.raw).optJSONArray("memories") }.getOrNull()
+        ?: return@flatMap emptyList()
+    buildList {
+        for (index in 0 until records.length()) {
+            val record = records.optJSONObject(index) ?: continue
+            val id = record.optString("id").takeIf { !record.isNull("id") && it.isNotBlank() } ?: continue
+            fun field(name: String) = if (record.isNull(name)) "" else record.optString(name)
+            add(CinemaMemory(film, id, field("title").ifBlank { film.title }, field("story"),
+                field("highlight"), field("mood"), field("createdAt").ifBlank { film.date }))
+        }
+    }.distinctBy { it.id }
+}.sortedByDescending { it.createdAt }
+
+@Composable
+internal fun CinemaMemories(films: List<Screening>) {
+    val diary = remember(films) { films.filterNot { it.legacy } }
+    val memories = remember(diary) { memoriesFrom(diary) }
+    val months = remember(memories) { memories.mapNotNull { SpendingReport.period(it.createdAt.take(7), false) }.distinct().size }
+    var query by remember { mutableStateOf("") }
+    var mood by remember { mutableStateOf("All") }
+    var selected by remember { mutableStateOf<CinemaMemory?>(null) }
+    val focus = LocalFocusManager.current
+    val visible = remember(memories, query, mood) {
+        val search = query.trim()
+        memories.filter {
+            (mood == "All" || it.mood == mood) &&
+                listOf(it.film.title, it.film.cinema, it.title, it.story, it.highlight)
+                    .joinToString(" ").contains(search, ignoreCase = true)
+        }
+    }
+    LazyVerticalGrid(columns = GridCells.Adaptive(305.dp), modifier = Modifier.fillMaxSize().testTag("cinema-memories"),
+        verticalArrangement = Arrangement.spacedBy(11.dp), horizontalArrangement = Arrangement.spacedBy(9.dp),
+        contentPadding = PaddingValues(bottom = 24.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            MemoryPanel(featured = true) {
+                Text("YOUR PERSONAL CINEMA SCRAPBOOK", color = memoryLilac, fontSize = 9.sp, lineHeight = 14.sp,
+                    letterSpacing = .8.sp, fontWeight = FontWeight.Bold)
+                Text("Some films end.\nThe memories stay.", fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Keep the moments that made a screening yours — the feeling, the scene, the people and everything you want to remember.",
+                    color = memoryMuted, fontSize = 11.sp, lineHeight = 17.sp)
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("MEMORIES SAVED" to memories.size, "MONTHS CAPTURED" to months, "SCREENINGS IN DIARY" to diary.size)
+                    .forEach { (label, count) ->
+                        MemoryPanel(Modifier.weight(1f).heightIn(min = 63.dp)) {
+                            Text(count.toString(), fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.testTag("memory-stat-$label"))
+                            Text(label, color = memoryMuted, fontSize = 8.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+            }
+        }
+        memories.firstOrNull()?.let { latest ->
+            item(span = { GridItemSpan(maxLineSpan) }) { MemorySection("Recently remembered", "Your latest entry") }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                MemoryCard(latest, featured = true) { selected = latest }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MemorySection("Your memory journal", "${visible.size} " + if (visible.size == 1) "entry" else "entries")
+                OutlinedTextField(query, { query = it.take(120) }, label = { Text("Search memories") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    modifier = Modifier.fillMaxWidth().testTag("memory-search"), shape = RoundedCornerShape(14.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(memoryMoods) { option ->
+                        FilterChip(selected = mood == option, onClick = { focus.clearFocus(); mood = option },
+                            label = { Text(option) }, modifier = Modifier.testTag("memory-mood-$option"))
+                    }
+                }
+            }
+        }
+        if (visible.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            MemoryPanel {
+                Text(if (memories.isEmpty()) "Your scrapbook is waiting for its first story" else "No memories match this filter",
+                    fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+                Text(if (memories.isEmpty()) "Saved screening memories appear here." else "Try another search or mood.",
+                    fontSize = 11.sp, lineHeight = 16.sp, color = memoryMuted)
+            }
+        }
+        items(visible, key = { "${it.film.id.length}:${it.film.id}${it.id}" }) { memory ->
+            MemoryCard(memory) { selected = memory }
+        }
+    }
+    selected?.let { memory ->
+        AlertDialog(onDismissRequest = { selected = null }, title = { Text(memory.title, fontFamily = DctSerif) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(listOf(memory.dateLabel, memory.movieLabel, memory.mood).filter { it.isNotBlank() }.joinToString(" · "),
+                        color = memoryMuted, fontSize = 12.sp)
+                    if (memory.story.isNotBlank()) Text(memory.story)
+                    if (memory.highlight.isNotBlank() && memory.highlight != memory.story) Text(memory.highlight, color = memoryLilac)
+                }
+            }, confirmButton = { TextButton(onClick = { selected = null }) { Text("Close") } })
+    }
+}
+
+@Composable
+private fun MemorySection(title: String, detail: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold)
+        Text(detail, color = memoryMuted, fontSize = 10.sp, lineHeight = 14.sp)
+    }
+}
+
+@Composable
+private fun MemoryCard(memory: CinemaMemory, featured: Boolean = false, onOpen: () -> Unit) {
+    MemoryPanel(Modifier.clickable(role = Role.Button, onClick = onOpen)
+        .testTag(if (featured) "memory-featured" else "memory-entry-${memory.id}"), featured) {
+        if (featured) Text("✦  A MOMENT TO REMEMBER", color = memoryLilac, letterSpacing = .9.sp, fontSize = 9.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.width(if (featured) 68.dp else 51.dp).aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .08f)), contentAlignment = Alignment.Center) {
+                if (memory.film.poster.isBlank()) Text("▣", color = memoryLilac, fontSize = 19.sp)
+                else NativePosterImage(memory.film.poster, "", Modifier.fillMaxSize())
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(memory.dateLabel, color = memoryMuted, fontSize = 10.sp, lineHeight = 14.sp)
+                Text(memory.title, fontSize = if (featured) 15.sp else 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                Text(memory.movieLabel, color = memoryLilac, fontSize = 10.sp, lineHeight = 14.sp)
+                val excerpt = if (featured) memory.story.ifBlank { memory.highlight } else memory.highlight.ifBlank { memory.story }
+                if (excerpt.isNotBlank()) Text(excerpt, color = memoryMuted, fontSize = 11.sp, lineHeight = 15.sp,
+                    maxLines = if (featured) 4 else 3, overflow = TextOverflow.Ellipsis)
+                if (memory.mood.isNotBlank()) Text(memory.mood, color = memoryLilac, fontSize = 10.sp, lineHeight = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MemoryPanel(modifier: Modifier = Modifier, featured: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(if (featured) 22.dp else 17.dp)
+    val amoled = MaterialTheme.colorScheme.background == Color.Black
+    val colors = when {
+        amoled -> listOf(Color(0xFF151515), Color(0xFF101010))
+        featured -> listOf(Color(0xFF302747), Color(0xFF171D30))
+        else -> listOf(Color(0xFF20263A), Color(0xFF171D2C))
+    }
+    Column(modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(colors))
+        .border(1.dp, memoryEdge, shape).padding(if (featured) 15.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}

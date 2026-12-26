@@ -355,6 +355,57 @@ class NativeShellUiTest {
         rule.onNodeWithText("No tickets match your search").assertIsDisplayed()
     }
 
+    @Test fun memoriesLoadsSavedEntriesAndFiltersByMood() {
+        val november = Screening("601", "Synthetic November Screening", "2026-11-10", "Synthetic Cinema", "2D",
+            "", false, 100.0, 0.0, false, null, "", "", "", "", "", """
+                {"memories":[{"id":"memory-a","title":"The first applause","story":"The audience applauded together.",
+                "highlight":"The last scene","mood":"Magical","createdAt":"2026-11-11T10:00:00Z"}]}
+                """.trimIndent(), "")
+        val december = november.copy(id = "602", title = "Synthetic December Screening", date = "2026-12-15", raw = """
+                {"memories":[null,{},{"id":"memory-b","title":"A night with friends","story":"We stayed to watch the credits.",
+                "highlight":"The lobby after the film","mood":"Fun","createdAt":"2026-12-16T10:00:00Z"}]}
+                """.trimIndent())
+        val imported = november.copy(id = "603", legacy = true, title = "Imported screening")
+        rule.setContent {
+            var tab by remember { mutableStateOf("Home") }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().dctBackdrop(false), color = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = DctForeground) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false, onMemories = { tab = "Memories" })
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            if (tab == "Memories") CinemaMemories(listOf(november, december, imported))
+                        }
+                        CinemaTabBar(tab, false) { tab = it }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Open Cinema Hub").performClick()
+        rule.onNodeWithText("Cinema Memories").performClick()
+        rule.onNodeWithTag("memory-stat-MEMORIES SAVED").assertTextEquals("2")
+        rule.onNodeWithTag("memory-stat-MONTHS CAPTURED").assertTextEquals("2")
+        rule.onNodeWithTag("memory-stat-SCREENINGS IN DIARY").assertTextEquals("2")
+        val scrapbook = rule.onNodeWithTag("cinema-memories")
+        rule.onNodeWithTag("memory-featured").assertIsDisplayed()
+        VisualEvidence.capture("memories-journal", rule.onRoot().captureToImage())
+        scrapbook.performScrollToNode(hasTestTag("memory-mood-Magical"))
+        rule.onNodeWithTag("memory-mood-Magical").performClick().assertIsSelected()
+        scrapbook.performScrollToNode(hasTestTag("memory-entry-memory-a"))
+        rule.onNodeWithTag("memory-entry-memory-b").assertDoesNotExist()
+        rule.onNodeWithTag("memory-entry-memory-a").assertIsDisplayed()
+        VisualEvidence.capture("memories-filtered", rule.onRoot().captureToImage())
+        rule.onNodeWithTag("memory-entry-memory-a").performClick()
+        rule.onNodeWithText("The audience applauded together.").assertIsDisplayed()
+        rule.onNodeWithText("Close").performClick()
+        scrapbook.performScrollToNode(hasTestTag("memory-search"))
+        val search = rule.onNodeWithTag("memory-search")
+        search.performTextInput("missing memory")
+        search.performImeAction()
+        scrapbook.performScrollToNode(hasText("No memories match this filter"))
+        rule.onNodeWithText("No memories match this filter").assertIsDisplayed()
+    }
+
     @Test fun settingsAppearanceAndAccountScreen() {
         val fake=Session("00000000-0000-0000-0000-000000000000","synthetic@example.invalid","","",0L)
         var chosen=false

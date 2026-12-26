@@ -181,3 +181,9 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 - 1cc4754 rendered the corrected dot in the native midpoint capture, matching the browser's yearly indicator at the centered frame. Signing and clean Android 15 upgrade passed on retry in 51934767130 after an HTTP 503. Emulator run 51934767139 passed the Home motion test but failed the last Spending Tracker visibility assertion after text input. The Spending Tracker search now has a keyboard Search action that clears focus. The test submits the search and waits for layout before checking the empty result.
 
 - a45820d passed signing and the clean upgrade in 51935631497. Android test compilation in 51935631495 rejected chaining a focus assertion after the Compose IME action because the action returns Unit. The test now invokes the IME action, waits for layout and asserts focus separately.
+
+- 0e1b885 passed all 19 emulator tests and produced 27 native screenshots in 51936124630. The midpoint references render both cards and select Yearly. The Spending Tracker search test passed. Signing and the clean Android 15 upgrade passed in 51936124624.
+
+## Cinema Memories verification, 26 December 2026
+
+- Cinema Hub now opens a read-only scrapbook using the signed-in account's loaded screenings and the website's embedded memory records. It excludes imported release entries and shows journal counts, the latest memory, search, mood filters and a full-text reader. The synthetic tests cover invalid records, exclusions, counts, mood filtering and opening the saved story. The browser fixture renders the same records without live handlers. Creating, editing and deleting memories in the native app remain pending. Physical-device and account-backed acceptance remain open.

@@ -233,6 +233,8 @@ def fixture(raw, apk):
     js += "\n".join(lines[1866:1873]) + "\n}\n"
     js += "\n".join(lines[1856:1866]) + "\n"
     js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "syntheticSpendingGoal(goalKey)") + "\n"
+    # Read-only Memories markup and formatting. No editor or write handlers are loaded.
+    js += "\n".join(lines[4306:4323]) + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -601,6 +603,44 @@ def main():
             raise RuntimeError("Synthetic Spending Tracker limit did not render")
         (args.directory / "web-spending-limit.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic spending tracker and local limit at 320 x 640")
+        tab = context.new_page()
+        tab.set_content(page + """
+            const main = document.getElementById('main');
+            document.body.dataset.edView = 'memories';
+            document.body.classList.remove('dct-home-view');
+            document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+            document.getElementById('ed-nav-pill').style.opacity='0';
+            document.getElementById('month-label').parentElement.hidden = true;
+            const first = {id:601,title:'Synthetic November Screening',date:'2026-11-10',cin:'Synthetic Cinema',
+                memories:[{id:'memory-a',title:'The first applause',story:'The audience applauded together.',
+                    highlight:'The last scene',mood:'Magical',createdAt:'2026-11-11T10:00:00Z'}]};
+            movies = [first,
+                {id:602,title:'Synthetic December Screening',date:'2026-12-15',cin:'Synthetic Cinema',
+                    memories:[null,{}, {id:'memory-b',title:'A night with friends',story:'We stayed to watch the credits.',
+                        highlight:'The lobby after the film',mood:'Fun',createdAt:'2026-12-16T10:00:00Z'}]},
+                {...first,id:603,title:'Imported screening',releaseEntry:true}
+            ];
+            function renderMemories(){
+                main.innerHTML = dctMemoriesPage();
+                const glyphs={photo_library:'▣',auto_awesome:'✦',movie:'▣',more_horiz:'⋯',add:'+',settings:'⚙'};
+                document.querySelectorAll('#main .material-symbols-outlined, #ed-header .material-symbols-outlined')
+                    .forEach(e=>e.textContent=glyphs[e.textContent.trim()]||e.textContent);
+            }
+            renderMemories();
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        if (tab.locator(".dct-memory-stat b").all_text_contents() != ["2", "2", "2"] or
+            tab.locator(".dct-memory-featured h3").text_content() != "A night with friends" or
+            tab.locator(".dct-memory-card").count() != 2):
+            raise RuntimeError("Synthetic memories journal did not render")
+        (args.directory / "web-memories-journal.png").write_bytes(tab.screenshot(animations="disabled"))
+        tab.evaluate("dctMemoryMood='Magical'; renderMemories()")
+        entries = tab.locator(".dct-memory-card")
+        if entries.count() != 1 or entries.locator("h3").text_content() != "The first applause":
+            raise RuntimeError("Synthetic memory mood filter did not render")
+        entries.evaluate("node => node.scrollIntoView({block: 'center'})")
+        (args.directory / "web-memories-filtered.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic cinema memories and Magical filter")
         browser.close()
 
 
