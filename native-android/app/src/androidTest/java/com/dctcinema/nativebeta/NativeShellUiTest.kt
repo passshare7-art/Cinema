@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -247,6 +248,10 @@ class NativeShellUiTest {
         rule.onNodeWithTag("journal-stat-AVG DIARY RATING", useUnmergedTree = true).assert(hasAnyDescendant(hasText("4.0")))
         VisualEvidence.capture("review-library", rule.onRoot().captureToImage())
         val list = rule.onNodeWithTag("review-library")
+        list.performScrollToNode(hasTestTag("review-library-sort"))
+        rule.onNodeWithTag("review-library-sort").performClick()
+        rule.onNodeWithText("Highest rated").performClick()
+        rule.onNodeWithTag("review-library-sort").assert(hasText("Highest rated ⌄"))
         list.performScrollToNode(hasText("Reviewed 1"))
         rule.onNodeWithText("Reviewed 1").performClick().assertIsSelected()
         list.performScrollToNode(hasTestTag("journal-film-501"))
@@ -263,6 +268,10 @@ class NativeShellUiTest {
         rule.runOnIdle { assertEquals("502", opened) }
         rule.onNodeWithTag("journal-film-503").assertDoesNotExist()
         rule.onNodeWithTag("journal-film-504").assertDoesNotExist()
+        list.performScrollToNode(hasTestTag("review-library-search"))
+        rule.onNodeWithTag("review-library-search").performTextInput("No such genre")
+        list.performScrollToNode(hasText("No films match this view"))
+        rule.onNodeWithText("No films match this view").assertIsDisplayed()
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {
