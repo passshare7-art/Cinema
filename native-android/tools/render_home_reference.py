@@ -416,14 +416,25 @@ def capture_profile_library(tab, directory):
         overlay.querySelector('.dct-avatar-image').src = thumbnail.toDataURL('image/jpeg', .85);
         overlay.querySelector('.dct-avatar-choice-label').textContent = 'Uploaded picture';
     }""")
-    tab.wait_for_function("""() => {
+    upload_geometry = tab.evaluate("""async () => {
         const panel = document.querySelector('.dct-avatar-modal .sheet');
         const image = panel.querySelector('.dct-avatar-image');
+        await image.decode();
+        const action = panel.querySelector('.dct-avatar-save');
+        // The pinned dialog is scrollable. Bring its save row into the 640px viewport.
+        action.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'instant'});
+        const preview = image.getBoundingClientRect();
         const upload = panel.querySelector('.dct-avatar-upload').getBoundingClientRect();
-        const save = panel.querySelector('.dct-avatar-save').getBoundingClientRect();
-        return image.complete && image.naturalWidth === 256 && image.naturalHeight === 256 &&
-            upload.height > 60 && save.height >= 44 && save.bottom <= innerHeight;
-    }""", timeout=5000)
+        const save = action.getBoundingClientRect();
+        const viewport = panel.getBoundingClientRect();
+        return { width: image.naturalWidth, height: image.naturalHeight,
+            previewTop: preview.top, sheetTop: viewport.top, uploadHeight: upload.height,
+            saveBottom: save.bottom, saveHeight: save.height, visibleBottom: Math.min(innerHeight, viewport.bottom) };
+    }""")
+    if (upload_geometry["width"] != 256 or upload_geometry["height"] != 256 or
+            upload_geometry["previewTop"] < upload_geometry["sheetTop"] or upload_geometry["uploadHeight"] <= 60 or
+            upload_geometry["saveHeight"] < 44 or upload_geometry["saveBottom"] > upload_geometry["visibleBottom"] + 1):
+        raise RuntimeError(f"Upload reference did not show the preview and controls: {upload_geometry}")
     upload_frame = tab.screenshot(animations="disabled")
     if upload_frame in (frame, artwork_frame) or struct.unpack(">II", upload_frame[16:24]) != (320, 640):
         raise RuntimeError("Gallery upload reference did not render")
