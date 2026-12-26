@@ -108,6 +108,20 @@ class NativeShellUiTest {
         rule.onNodeWithText("YOUR SAVINGS").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("₹64.5").assertIsDisplayed()
         VisualEvidence.capture("screening-receipt", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        rule.onNodeWithTag("screening-genre").performScrollTo().performClick()
+        rule.onNodeWithText("Action").performClick()
+        rule.onNodeWithTag("screening-genre").assert(hasText("Action"))
+        rule.onNodeWithText("Clear rating").performScrollTo().performClick()
+        rule.onNodeWithText("Not rated").assertExists()
+        val fourthStar = rule.onNodeWithTag("rating-star-4")
+        fourthStar.performScrollTo().performTouchInput { click(center.copy(x = center.x + center.x / 2f)) }
+        rule.onNodeWithText("4.0 / 5.0").assertIsDisplayed()
+        fourthStar.performTouchInput { click(center.copy(x = center.x / 2f)) }
+        rule.onNodeWithText("3.5 / 5.0").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Masterpiece Vault").performScrollTo().assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithContentDescription("Masterpiece Vault").performClick().assertIsOn()
+        rule.onNodeWithTag("screening-rating").performScrollTo()
+        VisualEvidence.capture("screening-rating", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
         rule.onNodeWithTag("save-screening").performClick()
         rule.runOnIdle {
             val (draft, id) = checkNotNull(result)
@@ -118,7 +132,8 @@ class NativeShellUiTest {
             assertEquals("200.00", draft.original.toPlainString())
             assertEquals("135.50", draft.paid.toPlainString())
             assertEquals(visit.bookingId, draft.bookingId)
-            assertEquals(visit.rating, draft.rating)
+            assertEquals("Action", draft.genre)
+            assertEquals(3.5, checkNotNull(draft.rating), 0.0)
             assertEquals(true, draft.masterpiece)
             assertEquals(false, draft.posterChanged)
         }

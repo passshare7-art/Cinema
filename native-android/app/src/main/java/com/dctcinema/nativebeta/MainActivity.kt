@@ -8,10 +8,19 @@ import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -1019,11 +1028,9 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                     originalText, paidText, if (o != null && p != null) o.subtract(p) else null, busy,
                     onOriginal = { originalText = it.take(14) }, onPaid = { paidText = it.take(14) }
                 )
-                Text("GENRE",fontSize=10.sp,color=Lilac)
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((listOf("")+genresList+genre).distinct()){g->FilterChip(selected=g==genre,enabled=!busy,onClick={genre=g},label={Text(g.ifBlank{"Auto / unset"},fontSize=11.sp)})}}
-                Text("PERSONAL RATING · "+(rating?.let{String.format(Locale.US,"%.1f / 5.0",it)}?:"Not rated"),fontSize=10.sp,color=Lilac)
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((0..10).toList()){n->FilterChip(selected=if(n==0)rating==null else rating==n/2.0,enabled=!busy,onClick={rating=if(n==0)null else n/2.0},label={Text(if(n==0)"None"else (n/2.0).toString(),fontSize=11.sp)})}}
-                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Masterpiece Vault",fontWeight=FontWeight.Bold);Text("Pin to your personal collection",fontSize=11.sp,color=Muted)};Switch(checked=masterpiece,onCheckedChange={masterpiece=it},enabled=!busy)}
+                ScreeningGenre(genre, busy) { genre = it }
+                ScreeningRating(rating, busy) { rating = it }
+                ScreeningMasterpiece(masterpiece, busy) { masterpiece = it }
                 Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
             }
             Spacer(Modifier.height(8.dp))
@@ -1143,6 +1150,121 @@ private fun ScreeningReceipt(
             Text(difference?.let { compactMoney(it.toDouble()) } ?: "—", fontSize = 16.sp,
                 fontWeight = FontWeight.Bold, color = if (difference != null && difference.signum() >= 0) DctSuccess else Muted)
         }
+    }
+}
+
+@Composable
+private fun ScreeningGenre(genre: String, busy: Boolean, onGenre: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(24.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("GENRE", fontSize = 10.sp, lineHeight = 14.sp, color = DctAmber,
+            letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(shape)
+                .background(Color.White.copy(alpha = .06f))
+                .border(1.dp, Color.White.copy(alpha = .16f), shape)
+                .clickable(enabled = !busy, role = Role.Button) { expanded = true }.testTag("screening-genre")
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(genre.ifBlank { "Auto-detect category" }, Modifier.weight(1f), fontSize = 14.sp)
+                Text("⌄", color = DctAmber)
+            }
+            DropdownMenu(expanded = expanded && !busy, onDismissRequest = { expanded = false }) {
+                (listOf("") + genresList + genre).distinct().forEach { choice ->
+                    DropdownMenuItem(
+                        text = { Text(choice.ifBlank { "Auto-detect category" }) },
+                        modifier = Modifier.semantics { selected = genre == choice },
+                        onClick = { expanded = false; onGenre(choice) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreeningRating(rating: Double?, busy: Boolean, onRating: (Double?) -> Unit) {
+    val updateRating by rememberUpdatedState(onRating)
+    val shape = RoundedCornerShape(19.dp)
+    Column(Modifier.fillMaxWidth().testTag("screening-rating").clip(shape)
+        .border(1.dp, Color.White.copy(alpha = .085f), shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("PERSONAL RATING", Modifier.weight(1f), fontSize = 11.sp, lineHeight = 16.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = .8.sp)
+            Text(rating?.let { String.format(Locale.US, "%.1f / 5.0", it) } ?: "Not rated",
+                Modifier.clip(CircleShape).background(DctAmber.copy(alpha = .13f))
+                    .border(1.dp, DctAmber.copy(alpha = .25f), CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
+                fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, color = DctAmber)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (1..5).forEach { star ->
+                val coverage = ((rating ?: 0.0) - (star - 1)).coerceIn(0.0, 1.0).toFloat()
+                val fill by animateFloatAsState(coverage, animationSpec = androidx.compose.animation.core.tween(160),
+                    label = "personal rating")
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).testTag("rating-star-$star")
+                    .pointerInput(star, busy) {
+                        if (!busy) detectTapGestures { point ->
+                            updateRating(if (point.x < size.width / 2f) star - .5 else star.toDouble())
+                        }
+                    }.semantics {
+                        role = Role.Button
+                        contentDescription = "Rate $star stars"
+                        stateDescription = when {
+                            coverage >= 1f -> "Filled"
+                            coverage > 0f -> "Half filled"
+                            else -> "Empty"
+                        }
+                        if (busy) disabled() else {
+                            onClick { updateRating(star.toDouble()); true }
+                            customActions = listOf(CustomAccessibilityAction("Rate ${star - .5} stars") {
+                                updateRating(star - .5)
+                                true
+                            })
+                        }
+                    }, contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(28.dp)) {
+                        val path = androidx.compose.ui.graphics.Path()
+                        val radius = size.minDimension / 2
+                        repeat(10) { index ->
+                            val angle = index * Math.PI / 5 - Math.PI / 2
+                            val distance = if (index % 2 == 0) radius else radius * .44f
+                            val x = center.x + kotlin.math.cos(angle).toFloat() * distance
+                            val y = center.y + kotlin.math.sin(angle).toFloat() * distance
+                            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        path.close()
+                        drawPath(path, Color.White.copy(alpha = .27f))
+                        if (fill > 0f) clipRect(right = size.width * fill) { drawPath(path, DctAmber) }
+                    }
+                }
+            }
+        }
+        if (rating != null) TextButton(enabled = !busy, onClick = { onRating(null) },
+            modifier = Modifier.align(Alignment.End), contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text("Clear rating", color = if (busy) Muted else DctAmber, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun ScreeningMasterpiece(masterpiece: Boolean, busy: Boolean, onMasterpiece: (Boolean) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(DctAmber.copy(alpha = .055f))
+        .border(1.dp, DctAmber.copy(alpha = .20f), shape).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(DctAmber.copy(alpha = .13f)), contentAlignment = Alignment.Center) {
+            CinemaTabIcon("Masterpiece", DctAmber, Modifier.size(21.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Masterpiece Vault", fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Pin this film to your all-time collection", fontSize = 10.sp, lineHeight = 13.sp, color = Muted)
+        }
+        Switch(checked = masterpiece, onCheckedChange = onMasterpiece, enabled = !busy,
+            modifier = Modifier.semantics { contentDescription = "Masterpiece Vault" },
+            colors = SwitchDefaults.colors(checkedTrackColor = DctAmber, checkedThumbColor = Night))
     }
 }
 

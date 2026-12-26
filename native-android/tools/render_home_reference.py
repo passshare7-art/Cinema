@@ -395,6 +395,26 @@ def main():
             raise RuntimeError("Unexpected savings in synthetic receipt")
         (args.directory / "web-screening-receipt.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic screening formats and receipt at 320 x 640")
+        form.locator("#gn").select_option("Action")
+        form.locator("#star-container").evaluate("""stars => {
+            const form = stars.closest('form'), rating = 3.5;
+            [...stars.querySelectorAll('[data-rating]')].forEach(star => {
+                const value = Number(star.dataset.rating);
+                star.classList.toggle('selected', rating >= value);
+                star.classList.toggle('half-selected', rating === value - .5);
+            });
+            form.querySelector('#rt').value = String(rating);
+            form.querySelector('#rating-val').textContent = rating.toFixed(1) + ' / 5.0';
+            form.querySelector('#mp').value = '1';
+            form.querySelector('#masterpiece-switch').classList.add('on');
+            stars.scrollIntoView({block: 'center'});
+        }""")
+        if (form.locator('#star-container .selected').count() != 3 or
+            form.locator('#star-container .half-selected').count() != 1 or
+            form.locator('#rating-val').text_content() != '3.5 / 5.0'):
+            raise RuntimeError("Synthetic editor half-star state is missing")
+        (args.directory / "web-screening-rating.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic screening genre, rating, and Masterpiece controls")
         browser.close()
 
 
