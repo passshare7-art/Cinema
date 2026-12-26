@@ -217,3 +217,8 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 ## Cinema Hub, 26 December 2026
 
 - The header opens a scrollable panel with Cinema Calendar and disabled Cinema Wrapped, matching the two destinations and 180 ms entrance in website source a8217b9. The native app retains its extra shortcuts for reviews, memories, spending, month selection and refresh. The new Android test uses in-memory callbacks, checks the two tiles, dismissal, refresh availability and routing, and captures the dialog while opening and at rest. The offline browser test runs the pinned Hub controller and checks its animation, layout and dismissal. Browser icons are local substitutes. Exact backdrop rendering and physical-device interaction remain open.
+
+## Cinema Hub evidence, 27 December 2026
+
+- [c2fc92c](https://github.com/passshare7-art/Cinema/commit/c2fc92c0ea05c50d1feabb6993e43b076c32b615) compiled and rendered 28 browser references. The Hub opens at 90 ms and reaches its expected width at rest. [Android CI](https://github.com/passshare7-art/Cinema/actions/runs/51963576672) ran 25 tests and failed one because the opening capture of the transparent dialog was blank. The expected Hub images were missing from the uploaded evidence. The [clean Android 15 upgrade](https://github.com/passshare7-art/Cinema/actions/runs/51963576650) launched successfully.
+- The follow-up waits for the dialog to be laid out and captures it over the synthetic diary. The test checks for different pixels inside the panel before opening, during motion and after it settles. The browser midpoint capture now waits for the website's scroll handler to select and widen the Yearly dot. These changes require fresh Android and browser CI evidence.

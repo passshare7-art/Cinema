@@ -1,5 +1,6 @@
 package com.dctcinema.nativebeta
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
@@ -14,12 +15,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import java.time.YearMonth
 import org.junit.Assert.*
 import org.junit.Rule
@@ -178,13 +181,60 @@ class DiaryUiTest {
         val trigger = rule.onNodeWithContentDescription("Open Cinema Hub")
         val panel = rule.onNodeWithTag("cinema-hub")
         trigger.assertIsDisplayed()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun composedFrame(): Bitmap {
+            val frame = checkNotNull(automation.takeScreenshot())
+            if (frame.config != Bitmap.Config.HARDWARE) return frame
+            return try {
+                checkNotNull(frame.copy(Bitmap.Config.ARGB_8888, false))
+            } finally {
+                frame.recycle()
+            }
+        }
+        fun panelPixels(frame: Bitmap): IntArray {
+            // Sample inside the Hub, away from both system bars and rounded corners.
+            val step = frame.width / 32
+            return IntArray(16 * 8) { index ->
+                frame.getPixel((8 + index % 16) * step, (12 + index / 16) * step)
+            }
+        }
+        fun differs(first: IntArray, second: IntArray): Boolean =
+            first.indices.count { index ->
+                val a = first[index]
+                val b = second[index]
+                kotlin.math.abs(android.graphics.Color.blue(a) - android.graphics.Color.blue(b)) >= 6
+            } >= first.size / 8
+        val closedPixels = composedFrame().let { frame ->
+            try { panelPixels(frame) } finally { frame.recycle() }
+        }
+        var openingPixels = closedPixels
+        var rendered: Bitmap? = null
         rule.mainClock.autoAdvance = false
         try {
             trigger.performClick()
-            rule.mainClock.advanceTimeBy(96L)
+            // Give Android time to attach and lay out the dialog before sampling its Compose clock.
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            panel.assertIsDisplayed()
+            rule.mainClock.advanceTimeBy(80L)
             val opening = panel.fetchSemanticsNode().boundsInRoot
             assertTrue("Opening panel must have a measured width", opening.width > 0f)
-            VisualEvidence.capture("cinema-hub-opening", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+            // Read the composited screen so the capture includes the translucent dialog and diary.
+            rule.waitUntil(timeoutMillis = 4000) {
+                val frame = composedFrame()
+                val pixels = panelPixels(frame)
+                if (differs(closedPixels, pixels)) {
+                    openingPixels = pixels
+                    rendered = frame
+                    true
+                } else {
+                    frame.recycle()
+                    false
+                }
+            }
+            val openingFrame = checkNotNull(rendered)
+            rendered = null
+            VisualEvidence.capture("cinema-hub-opening", openingFrame.asImageBitmap())
             rule.mainClock.advanceTimeBy(240L)
             val settled = panel.fetchSemanticsNode().boundsInRoot
             assertTrue("Hub should slide down and expand: $opening to $settled",
@@ -193,6 +243,7 @@ class DiaryUiTest {
             val expectedInset = 16f * rule.density.density + (dialogWidth - 560f * rule.density.density).coerceAtLeast(0f) / 2f
             assertEquals(expectedInset, settled.left, 2f)
         } finally {
+            rendered?.recycle()
             rule.mainClock.autoAdvance = true
         }
         val calendar = rule.onNodeWithText("Cinema Calendar").assertIsDisplayed().assertIsEnabled()
@@ -209,7 +260,17 @@ class DiaryUiTest {
         rule.onNodeWithText("Refresh diary").assertIsNotEnabled()
         rule.runOnIdle { refreshing.value = false }
         rule.onNodeWithText("Refresh diary").assertIsDisplayed().assertIsEnabled()
-        VisualEvidence.capture("cinema-hub", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        rule.waitUntil(timeoutMillis = 4000) {
+            val frame = composedFrame()
+            val pixels = panelPixels(frame)
+            if (differs(closedPixels, pixels) && differs(openingPixels, pixels)) {
+                VisualEvidence.capture("cinema-hub", frame.asImageBitmap())
+                true
+            } else {
+                frame.recycle()
+                false
+            }
+        }
         wrapped.performTouchInput { click() }
         panel.assertIsDisplayed()
         rule.onNodeWithContentDescription("Close Cinema Hub").performClick()

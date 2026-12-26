@@ -445,6 +445,14 @@ def main():
         }""")
         if not all(120 < width < 160 for width in visible) or tab.locator(".ed-search").bounding_box() != search:
             raise RuntimeError(f"Unexpected Home transition geometry: {visible}")
+        # The scroll listener updates the selected dot on a later frame.
+        tab.wait_for_function("""() => {
+            const carousel = document.querySelector('.ed-carousel');
+            const selected = document.querySelector('[data-ed-summary="1"]');
+            return carousel.scrollLeft > carousel.clientWidth / 2 &&
+                selected.getAttribute('aria-pressed') === 'true' &&
+                selected.getBoundingClientRect().width === 20;
+        }""", timeout=4000)
         (args.directory / "web-summary-midpoint.png").write_bytes(tab.screenshot(animations="disabled"))
         tab.close()
         tab = context.new_page()
