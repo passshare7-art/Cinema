@@ -217,6 +217,8 @@ def fixture(raw, apk):
     # Include only the inert form template, never its live search or submission handlers.
     editor_markup = "\n".join(lines[2010:2106]).removesuffix("`;")
     js += "const v=null, cin=[]; const screeningEditorMarkup=" + chr(96) + editor_markup + chr(96) + ";\n"
+    # Use the details builder up to the listener registration so the fixture cannot edit or delete.
+    js += "\n".join(lines[1963:1969]) + "\n}\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -415,6 +417,26 @@ def main():
             raise RuntimeError("Synthetic editor half-star state is missing")
         (args.directory / "web-screening-rating.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic screening genre, rating, and Masterpiece controls")
+        tab = context.new_page()
+        tab.set_content(page + RENDER + """
+            showMovieDetails({id:501,title:'Synthetic Matinee',date:'2025-11-14',rating:3.5,
+                fmt:'IMAX',cin:'Synthetic Auditorium',price:135.5,disc:64.5,g:'Action',
+                masterpiece:true,time:'15:30',seats:'A12',bookingId:'TEST-501',ticketPlatform:'Synthetic Desk'});
+            const detail = document.querySelector('.movie-detail-panel');
+            const icons = {close:'×',edit:'✎',hotel_class:'☆',rate_review:'▤',delete_outline:'×',star:'★',star_half:'◐',star_border:'☆'};
+            detail.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textContent=icons[e.textContent.trim()]||''});
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        tab.emulate_media(reduced_motion="reduce")
+        detail = tab.locator('.movie-detail-panel')
+        detail.wait_for(state="visible")
+        size = detail.bounding_box()
+        if (not size or round(size['width']) != 288 or
+            detail.locator('.movie-detail-facts b').all_text_contents()[:3] != ['₹135.5', '₹200', '₹64.5'] or
+            detail.locator('.movie-detail-actions button').count() != 4):
+            raise RuntimeError(f"Screening details did not render as expected: {size}")
+        (args.directory / "web-screening-details.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic screening details at 320 x 640:", size)
         browser.close()
 
 

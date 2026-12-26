@@ -646,18 +646,113 @@ private sealed interface MasterpieceFilter {
         }}
     }
 }
-@Composable private fun MovieDetails(f:Screening,onClose:()->Unit,onEdit:()->Unit,onDelete:()->Unit,onReview:()->Unit){
-    AlertDialog(onDismissRequest=onClose,title={Text(f.title)},text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){Poster(f,Modifier.width(77.dp).height(115.dp));Column(Modifier.padding(start=12.dp)){Text(readableDate(f.date));Text(f.cinema,color=Muted);Text(listOf(f.genre,f.format).filter{it.isNotBlank()}.joinToString(" · "),fontSize=12.sp,color=Lilac);Rating(f)}}
-            HorizontalDivider()
-            listOf("Booking Paid" to compactMoney(f.paid?:0.0),"Original Ticket" to compactMoney((f.paid?:0.0)+(f.saved?:0.0)),"You saved" to compactMoney(f.saved?:0.0),"Show time" to f.time,"Seat(s)" to f.seats,"Platform" to f.platform,"Booking ID" to f.bookingId).filter{it.second.isNotBlank()}.forEach{(k,v)->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(k,color=Muted,fontSize=12.sp);Text(v,fontSize=12.sp,modifier=Modifier.padding(start=10.dp))}}
-            OutlinedButton(onClick=onEdit,modifier=Modifier.fillMaxWidth()){Text("Edit movie / Masterpiece")}
-            OutlinedButton(onClick=onReview,modifier=Modifier.fillMaxWidth()){Text(if((JSONObject(f.raw).optJSONObject("review")?.optDouble("overall",0.0)?:0.0)>0)"Open / edit review" else "Write a review")}
-            TextButton(onClick=onDelete,modifier=Modifier.fillMaxWidth()){Text("Delete movie",color=DctDestructive)}
+@Composable
+internal fun MovieDetails(
+    f: Screening, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onReview: () -> Unit
+) {
+    val reviewed = remember(f.raw) {
+        runCatching { (JSONObject(f.raw).optJSONObject("review")?.optDouble("overall", 0.0) ?: 0.0) > 0.0 }
+            .getOrDefault(false)
+    }
+    val financial = listOf(
+        "Booking Paid" to compactMoney(f.paid ?: 0.0),
+        "Original Ticket" to compactMoney((f.paid ?: 0.0) + (f.saved ?: 0.0))
+    ) + listOfNotNull(f.saved?.takeIf { it != 0.0 }?.let { "You saved" to compactMoney(it) })
+    val ticket = listOf("Show time" to f.time, "Seat(s)" to f.seats, "Platform" to f.platform, "Booking ID" to f.bookingId)
+        .filter { it.second.isNotBlank() }
+    val amoled = MaterialTheme.colorScheme.background == Color.Black
+    val surface = if (amoled) listOf(Color(0xFF111111), Color(0xFF111111))
+        else listOf(Color(0xFF232433), Color(0xFF0D111E))
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            val panelHeight = maxHeight * .85f
+            val compact = maxWidth < 382.dp
+            val shape = RoundedCornerShape(26.dp)
+            Box(Modifier.matchParentSize().clickable(indication = null, interactionSource = null, onClick = onClose)
+                .semantics { contentDescription = "Dismiss screening details" })
+            Column(Modifier.widthIn(max = 552.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .heightIn(max = panelHeight)
+                .clip(shape).background(Brush.linearGradient(surface)).border(1.dp, Color.White.copy(alpha = .17f), shape)
+                .pointerInput(Unit) { detectTapGestures { } }) {
+                Box(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().heightIn(max = panelHeight).verticalScroll(rememberScrollState())
+                        .testTag("screening-details").padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(end = 22.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.Top) {
+                            Poster(f, Modifier.width(if (compact) 88.dp else 104.dp).height(if (compact) 132.dp else 150.dp), corner = 13.dp)
+                            Column(Modifier.weight(1f).padding(top = 5.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text(f.title, color = DctInk, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+                                Text(listOf(readableDate(f.date), f.cinema).filter { it.isNotBlank() }.joinToString(" · "),
+                                    color = Muted, fontSize = 12.sp, lineHeight = 16.sp)
+                                if (f.genre.isNotBlank()) Text(f.genre, Modifier.clip(CircleShape)
+                                    .background(Lilac.copy(alpha = .15f)).padding(horizontal = 9.dp, vertical = 4.dp),
+                                    fontSize = 11.sp, lineHeight = 14.sp, color = DctInk)
+                                if (f.format.isNotBlank()) Text(f.format, color = Muted, fontSize = 11.sp, lineHeight = 15.sp)
+                                if (f.rating != null) {
+                                    Text("★  " + String.format(Locale.US, "%.1f/5", f.rating),
+                                        color = DctAmber, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
+                                } else Text("Not rated", color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        ScreeningDetailFacts(financial)
+                        if (ticket.isNotEmpty()) ScreeningDetailFacts(ticket)
+                        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            DetailAction("Edit movie", DctInk, Color.White.copy(alpha = .09f), onEdit)
+                            DetailAction(
+                                "Manage Masterpiece",
+                                Color(0xFFE5D9FF), Lilac.copy(alpha = if (f.masterpiece) .26f else .17f), onEdit
+                            )
+                            DetailAction(if (reviewed) "Open / edit review" else "Write a review",
+                                Color(0xFFE6DCFF), Color(0xFF8369FF).copy(alpha = .24f), onReview)
+                            DetailAction("Delete movie", Color(0xFFFF9CAD), Color(0xFFFF6982).copy(alpha = .12f), onDelete)
+                        }
+                    }
+                    Box(Modifier.align(Alignment.TopEnd).padding(top = 13.dp, end = 13.dp).size(34.dp)
+                        .clip(CircleShape).background(Color.White.copy(alpha = .10f))
+                        .clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = "Close screening details" },
+                        contentAlignment = Alignment.Center) {
+                        Text("×", color = DctInk, fontSize = 22.sp, lineHeight = 24.sp)
+                    }
+                }
+            }
         }
-    },confirmButton={TextButton(onClick=onClose){Text("Close")}})
+    }
 }
+
+@Composable
+private fun ScreeningDetailFacts(values: List<Pair<String, String>>) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 262.dp) 3 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            values.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (label, value) ->
+                        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(13.dp))
+                            .background(Color.White.copy(alpha = .055f)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(label, fontSize = 10.sp, lineHeight = 14.sp, color = Muted)
+                            Text(value, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, color = DctInk)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailAction(label: String, ink: Color, fill: Color, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(14.dp)).background(fill)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        Text(label, color = ink, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
 @Composable
 internal fun Insights(
     all: List<Screening>,

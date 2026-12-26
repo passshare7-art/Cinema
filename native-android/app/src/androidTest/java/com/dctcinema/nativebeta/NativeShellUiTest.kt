@@ -139,6 +139,36 @@ class NativeShellUiTest {
         }
     }
 
+    @Test fun screeningDetailsShowsTicketAndRoutesActions() {
+        val visit = Screening("501", "Synthetic Matinee", "2025-11-14", "Synthetic Auditorium", "IMAX",
+            "", true, 135.50, 64.50, false, 3.5, "Action", "15:30", "A12", "TEST-501", "Synthetic Desk", "{}", "")
+        val visible = mutableStateOf(true)
+        var choice = ""
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Box(Modifier.fillMaxSize().dctBackdrop(false)) {
+                    if (visible.value) MovieDetails(visit, { visible.value = false },
+                        { choice = "edit" }, { choice = "delete" }, { choice = "review" })
+                }
+            }
+        }
+        rule.onNodeWithText(visit.title).assertIsDisplayed()
+        rule.onNodeWithText("₹135.5").assertIsDisplayed()
+        rule.onNodeWithText("₹200").assertIsDisplayed()
+        rule.onNodeWithText("₹64.5").assertIsDisplayed()
+        rule.waitForIdle()
+        VisualEvidence.capture("screening-details", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        rule.onNodeWithText(visit.bookingId).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Manage Masterpiece").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals("edit", choice) }
+        rule.onNodeWithText("Write a review").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals("review", choice) }
+        rule.onNodeWithText("Delete movie").performScrollTo().performClick()
+        rule.runOnIdle { assertEquals("delete", choice) }
+        rule.onNodeWithContentDescription("Close screening details").performClick()
+        rule.onNodeWithText(visit.title).assertDoesNotExist()
+    }
+
     @Test fun settingsAppearanceAndAccountScreen() {
         val fake=Session("00000000-0000-0000-0000-000000000000","synthetic@example.invalid","","",0L)
         var chosen=false
