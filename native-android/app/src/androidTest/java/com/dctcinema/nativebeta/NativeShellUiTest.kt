@@ -270,7 +270,11 @@ class NativeShellUiTest {
         rule.onNodeWithTag("journal-film-503").assertDoesNotExist()
         rule.onNodeWithTag("journal-film-504").assertDoesNotExist()
         list.performScrollToNode(hasTestTag("review-library-search"))
-        rule.onNodeWithTag("review-library-search").performTextInput("No such genre")
+        val search = rule.onNodeWithTag("review-library-search")
+        search.performTextInput("No such genre")
+        search.performImeAction()
+        rule.waitForIdle()
+        search.assertIsNotFocused()
         list.performScrollToNode(hasText("No films match this view"))
         rule.onNodeWithText("No films match this view").assertIsDisplayed()
     }
