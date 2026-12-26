@@ -11,6 +11,8 @@ import hashlib
 import json
 import shutil
 import struct
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from html.parser import HTMLParser
@@ -223,6 +225,21 @@ def fixture(raw, apk):
     return start + "</style>\n<style>".join(css) + body + shell + '<script nonce="c3ludGhldGlj">' + js
 
 
+def read_pinned_source():
+    # GitHub's raw endpoint can briefly reject a renderer even after the APK builds.
+    for attempt, delay in enumerate((0, 5, 15)):
+        if delay:
+            time.sleep(delay)
+        try:
+            with urllib.request.urlopen(URL, timeout=25) as response:
+                return response.read(1_000_000)
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 502, 503, 504) or attempt == 2:
+                raise
+            print(f"Pinned website source returned HTTP {error.code}. Retrying.", flush=True)
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
@@ -232,8 +249,7 @@ def main():
     if args.source:
         raw = args.source.read_bytes()
     else:
-        with urllib.request.urlopen(URL, timeout=25) as response:
-            raw = response.read(1_000_000)
+        raw = read_pinned_source()
     page = fixture(raw, args.apk)
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     if not chrome:
