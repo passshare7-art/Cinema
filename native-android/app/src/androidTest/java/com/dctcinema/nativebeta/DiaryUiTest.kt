@@ -161,6 +161,70 @@ class DiaryUiTest {
         }
     }
 
+    @Test fun cinemaHubAnimatesAndKeepsNativeShortcutsAvailable() {
+        var destination = ""
+        val refreshing = mutableStateOf(true)
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                HomeSurface(false, {}) {
+                    Diary(films, december, december, {}, {}, {}, {}) {
+                        CinemaHeader("Home", false, null, { destination = "calendar" }, {}, {},
+                            { destination = "month" }, { destination = "refresh" }, refreshing.value,
+                            onReviews = {}, onSpending = {}, onMemories = {})
+                    }
+                }
+            }
+        }
+        val trigger = rule.onNodeWithContentDescription("Open Cinema Hub")
+        val panel = rule.onNodeWithTag("cinema-hub")
+        trigger.assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
+        try {
+            trigger.performClick()
+            rule.mainClock.advanceTimeBy(96L)
+            val opening = panel.fetchSemanticsNode().boundsInRoot
+            assertTrue("Opening panel must have a measured width", opening.width > 0f)
+            VisualEvidence.capture("cinema-hub-opening", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+            rule.mainClock.advanceTimeBy(240L)
+            val settled = panel.fetchSemanticsNode().boundsInRoot
+            assertTrue("Hub should slide down and expand: $opening to $settled",
+                opening.top < settled.top && opening.width < settled.width)
+            val dialogWidth = rule.onNode(isDialog(), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.width
+            val expectedInset = 16f * rule.density.density + (dialogWidth - 560f * rule.density.density).coerceAtLeast(0f) / 2f
+            assertEquals(expectedInset, settled.left, 2f)
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+        val calendar = rule.onNodeWithText("Cinema Calendar").assertIsDisplayed().assertIsEnabled()
+        val wrapped = rule.onNodeWithText("Cinema Wrapped").assertIsDisplayed().assertIsNotEnabled()
+        val first = calendar.fetchSemanticsNode().boundsInRoot
+        val second = wrapped.fetchSemanticsNode().boundsInRoot
+        assertEquals(first.top, second.top, 1f)
+        assertEquals(first.width, second.width, 1f)
+        assertTrue(first.right < second.left)
+        rule.onNodeWithText("Coming soon").assertIsDisplayed()
+        listOf("Personal Reviews", "Cinema Memories", "Spending Tracker", "Choose viewing month").forEach {
+            rule.onNodeWithText(it).assertIsDisplayed().assertIsEnabled()
+        }
+        rule.onNodeWithText("Refresh diary").assertIsNotEnabled()
+        rule.runOnIdle { refreshing.value = false }
+        rule.onNodeWithText("Refresh diary").assertIsDisplayed().assertIsEnabled()
+        VisualEvidence.capture("cinema-hub", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        wrapped.performTouchInput { click() }
+        panel.assertIsDisplayed()
+        rule.onNodeWithContentDescription("Close Cinema Hub").performClick()
+        panel.assertDoesNotExist()
+        rule.runOnIdle { assertEquals("", destination) }
+        trigger.performClick()
+        rule.onNodeWithText("Choose viewing month").performClick()
+        panel.assertDoesNotExist()
+        rule.runOnIdle { assertEquals("month", destination) }
+        trigger.performClick()
+        calendar.performClick()
+        panel.assertDoesNotExist()
+        rule.runOnIdle { assertEquals("calendar", destination) }
+    }
+
     @Test fun wideAmoledHomeRetainsTaglineAndRefresh() {
         var refreshed = false
         rule.setContent {

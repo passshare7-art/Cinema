@@ -143,8 +143,8 @@ jobs:
           import re, pathlib, sys
           output = pathlib.Path("native-test-results/instrumentation.txt").read_text()
           match = re.search(r"(?m)^OK \((\d+) tests?\)\s*$", output)
-          if not match or int(match.group(1)) < 24:
-              sys.exit("::error::Expected at least twenty-four passing instrumentation tests")
+          if not match or int(match.group(1)) < 25:
+              sys.exit("::error::Expected at least twenty-five passing instrumentation tests")
           if not re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", output):
               sys.exit("::error::Instrumentation did not finish normally")
           if re.search(r"(?im)^FAILURES!!!|^INSTRUMENTATION_FAILED:|^INSTRUMENTATION_STATUS_CODE: -[12]\s*$|^INSTRUMENTATION_RESULT: shortMsg=", output):
@@ -170,7 +170,7 @@ jobs:
             sleep 2
           done
           files=()
-          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-summary-midpoint diary-visits diary-wide-amoled masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation navigation-insights add-screening screening-editor screening-scan-review screening-scan-receipt screening-formats screening-receipt screening-rating screening-details personal-review personal-review-options review-library review-library-reviewed spending-month spending-year spending-limit memories-journal memories-filtered memories-editor settings-account; do
+          for name in auth-sign-in auth-sign-up diary-monthly diary-yearly diary-summary-midpoint diary-visits diary-wide-amoled cinema-hub-opening cinema-hub masterpiece-grid masterpiece-filtered insights-year insights-all-time insights-month-chart navigation navigation-insights add-screening screening-editor screening-scan-review screening-scan-receipt screening-formats screening-receipt screening-rating screening-details personal-review personal-review-options review-library review-library-reviewed spending-month spending-year spending-limit memories-journal memories-filtered memories-editor settings-account; do
             files+=("visual-evidence/$name.png")
           done
           tar -xf "$archive" -C native-visual-evidence --strip-components=1 "${files[@]}"

@@ -1,9 +1,11 @@
 package com.dctcinema.nativebeta
 
 import android.os.Build
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,14 +23,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -39,6 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import java.time.YearMonth
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -66,7 +76,7 @@ internal fun CinemaHeader(
     onChooseMonth: () -> Unit, onRefresh: () -> Unit, refreshing: Boolean,
     onReviews: (() -> Unit)? = null, onSpending: (() -> Unit)? = null, onMemories: (() -> Unit)? = null
 ) {
-    var menu by remember { mutableStateOf(false) }
+    var menu by remember(tab) { mutableStateOf(false) }
     val home = tab == "Home"
     // Both page layouts already apply safeDrawing. Only add the gap left by a short status bar.
     val topGap = (12.dp - WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()).coerceAtLeast(0.dp)
@@ -82,7 +92,10 @@ internal fun CinemaHeader(
         Box(Modifier.weight(1f)) {
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button) { menu = true }
-                    .semantics { contentDescription = "Open Cinema Hub" },
+                    .semantics {
+                        contentDescription = "Open Cinema Hub"
+                        stateDescription = if (menu) "Expanded" else "Collapsed"
+                    },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (photo == null) CinemaEmblem(Modifier.size(40.dp))
@@ -100,16 +113,14 @@ internal fun CinemaHeader(
                     }
                 }
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Cinema Calendar") }, onClick = { menu = false; onCalendar() })
-                if (onReviews != null) DropdownMenuItem(text = { Text("Personal Reviews") }, onClick = { menu = false; onReviews() })
-                if (onMemories != null) DropdownMenuItem(text = { Text("Cinema Memories") }, onClick = { menu = false; onMemories() })
-                if (onSpending != null) DropdownMenuItem(text = { Text("Spending Tracker") }, onClick = { menu = false; onSpending() })
+            if (menu) CinemaHub(amoled, close = { menu = false }, calendar = { menu = false; onCalendar() }) {
+                if (onReviews != null) HubShortcut("Personal Reviews") { menu = false; onReviews() }
+                if (onMemories != null) HubShortcut("Cinema Memories") { menu = false; onMemories() }
+                if (onSpending != null) HubShortcut("Spending Tracker") { menu = false; onSpending() }
                 if (home) {
-                    DropdownMenuItem(text = { Text("Choose viewing month") }, onClick = { menu = false; onChooseMonth() })
-                    DropdownMenuItem(text = { Text("Refresh diary") }, enabled = !refreshing, onClick = { menu = false; onRefresh() })
+                    HubShortcut("Choose viewing month") { menu = false; onChooseMonth() }
+                    HubShortcut("Refresh diary", enabled = !refreshing) { menu = false; onRefresh() }
                 }
-                DropdownMenuItem(text = { Text("Cinema Wrapped · Coming soon") }, onClick = {}, enabled = false)
             }
         }
         if (home) Box(control.clickable(role = Role.Button, onClick = onVault)
@@ -120,6 +131,115 @@ internal fun CinemaHeader(
             .semantics { contentDescription = "Settings" }, contentAlignment = Alignment.Center) {
             CinemaSettingsIcon(ink, Modifier.size(20.dp))
         }
+    }
+}
+
+@Composable
+private fun CinemaHub(amoled: Boolean, close: () -> Unit, calendar: () -> Unit, shortcuts: @Composable () -> Unit) {
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        val progress = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            progress.animateTo(1f, tween(180, easing = CubicBezierEasing(0f, 0f, .58f, 1f)))
+        }
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val compact = maxWidth <= 380.dp
+            val top = if (maxHeight < 360.dp) 16.dp else 76.dp
+            val shape = RoundedCornerShape(24.dp)
+            val panel = if (amoled) Modifier.background(Color(0xFF080808))
+                else Modifier.background(Brush.linearGradient(listOf(Color(0xF7232742), Color(0xFA0A0F1E))))
+            Box(Modifier.matchParentSize().clickable(indication = null, interactionSource = null, onClick = close)
+                .semantics { contentDescription = "Close Cinema Hub" })
+            Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = top, bottom = 16.dp)) {
+                Column(Modifier.widthIn(max = 350.dp).fillMaxWidth()
+                    .graphicsLayer {
+                        alpha = progress.value
+                        translationY = -7.dp.toPx() * (1f - progress.value)
+                        scaleX = .985f + .015f * progress.value
+                        scaleY = scaleX
+                    }
+                    .testTag("cinema-hub").semantics { paneTitle = "Cinema Hub" }
+                    .shadow(if (amoled) 0.dp else 18.dp, shape).clip(shape).then(panel)
+                    .border(1.dp, if (amoled) edge else Color(0x3DD3BEFF), shape)
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .verticalScroll(rememberScrollState()).padding(if (compact) 14.dp else 17.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("YOUR PERSONAL THEATRE", color = Color(0xFFAEB8D3), fontSize = 10.sp,
+                                lineHeight = 20.sp, letterSpacing = 1.sp)
+                            Text("Cinema Hub", Modifier.semantics { heading() }, color = ink, fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold, lineHeight = 21.sp, letterSpacing = .7.sp)
+                        }
+                        Canvas(Modifier.size(24.dp)) {
+                            val color = Color(0xFFB9A4DC)
+                            drawRoundRect(color, Offset(2.dp.toPx(), 5.dp.toPx()), Size(20.dp.toPx(), 15.dp.toPx()),
+                                CornerRadius(2.dp.toPx()), style = Stroke(1.6.dp.toPx()))
+                            drawLine(color, Offset(2.dp.toPx(), 10.dp.toPx()), Offset(22.dp.toPx(), 10.dp.toPx()), 1.6.dp.toPx())
+                            for (x in listOf(5, 11, 17)) drawLine(color, Offset(x.dp.toPx(), 5.dp.toPx()),
+                                Offset((x+3).dp.toPx(), 10.dp.toPx()), 1.6.dp.toPx())
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HubTile("Cinema Calendar", compact, amoled, calendar)
+                        HubTile("Cinema Wrapped", compact, amoled, null)
+                    }
+                    // Retain the native diary actions below the website's two destinations.
+                    Spacer(Modifier.height(8.dp))
+                    shortcuts()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.HubTile(label: String, compact: Boolean, amoled: Boolean, action: (() -> Unit)?) {
+    // The website's global button rule overrides the local tile radius.
+    val shape = CircleShape
+    val active = action != null
+    Row(Modifier.weight(1f).fillMaxHeight().heightIn(min = 58.dp).graphicsLayer { alpha = if (active) 1f else .72f }
+        .clip(shape).background(if (amoled) Color(0xFF111111) else Color.White.copy(alpha = .055f))
+        .border(1.dp, Color(0x1FCDD7FF), shape).clickable(enabled = active, role = Role.Button) { action?.invoke() }
+        .padding(if (compact) 9.dp else 11.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 9.dp)) {
+        Canvas(Modifier.size(20.dp)) {
+            val color = Color(0xFFD3A0FF)
+            val stroke = 1.5.dp.toPx()
+            fun line(x: Int, y: Int, toX: Int, toY: Int) = drawLine(color,
+                Offset(x.dp.toPx(), y.dp.toPx()), Offset(toX.dp.toPx(), toY.dp.toPx()), stroke, StrokeCap.Round)
+            if (active) {
+                drawRoundRect(color, Offset(2.dp.toPx(), 4.dp.toPx()), Size(16.dp.toPx(), 14.dp.toPx()),
+                    CornerRadius(2.dp.toPx()), style = Stroke(stroke))
+                line(6, 2, 6, 6)
+                line(14, 2, 14, 6)
+                line(2, 8, 18, 8)
+                for (x in 6..14 step 4) for (y in 11..14 step 3) drawCircle(color, stroke / 2, Offset(x.dp.toPx(), y.dp.toPx()))
+            } else {
+                line(10, 6, 10, 17)
+                for (x in listOf(2, 18)) {
+                    line(x, 4, x, 15)
+                    line(x, 4, 10, 6)
+                    line(x, 15, 10, 17)
+                }
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(label, color = Color(0xFFF4F3FF), fontWeight = FontWeight.SemiBold,
+                fontSize = if (compact) 11.sp else 12.sp, lineHeight = if (compact) 16.5.sp else 18.sp)
+            if (!active) Text("Coming soon", Modifier.padding(top = 4.dp), color = Color(0xCCF4F3FF),
+                fontSize = 10.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun HubShortcut(label: String, enabled: Boolean = true, action: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+        .clickable(enabled = enabled, role = Role.Button, onClick = action).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = if (enabled) ink else muted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text("›", color = muted, fontSize = 18.sp)
     }
 }
 

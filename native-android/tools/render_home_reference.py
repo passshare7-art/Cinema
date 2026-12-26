@@ -273,6 +273,57 @@ def read_pinned_source():
 
 
 
+def capture_hub(tab, directory):
+    # Sample the actual entrance animation before Chrome has a chance to finish it.
+    opening = tab.evaluate("""async () => {
+        document.getElementById('dct-hub-trigger').click();
+        const panel = document.querySelector('.dct-hub-panel');
+        const motion = panel.getAnimations().find(a => a.animationName === 'dctHubIn');
+        if (!motion || motion.effect.getTiming().duration !== 180)
+            throw new Error('Missing Cinema Hub entrance animation');
+        motion.pause();
+        await motion.ready;
+        motion.currentTime = 90;
+        const icons = {movie_filter:'▤', calendar_month:'▦', auto_stories:'◫'};
+        panel.querySelectorAll('.material-symbols-outlined').forEach(el => {
+            el.textContent = icons[el.textContent.trim()] || '';
+            el.style.lineHeight = '1';
+        });
+        const b = panel.getBoundingClientRect();
+        return [b.top, b.width, Number(getComputedStyle(panel).opacity)];
+    }""")
+    frame = tab.screenshot(animations="allow")
+    settled = tab.evaluate("""async () => {
+        const panel = document.querySelector('.dct-hub-panel');
+        const motion = panel.getAnimations().find(a => a.animationName === 'dctHubIn');
+        motion.play();
+        await motion.finished;
+        const tiles = Array.from(panel.querySelectorAll('.dct-hub-item'));
+        const [calendar, wrapped] = tiles;
+        if (tiles.length !== 2 || calendar.dataset.hubView !== 'calendar' || calendar.disabled ||
+            !calendar.innerText.includes('Cinema Calendar') || !wrapped.disabled ||
+            !wrapped.innerText.includes('Cinema Wrapped') || !wrapped.innerText.includes('Coming soon') ||
+            document.getElementById('dct-hub-trigger').getAttribute('aria-expanded') !== 'true')
+            throw new Error('Unexpected Cinema Hub destinations');
+        const b = panel.getBoundingClientRect(), a = calendar.getBoundingClientRect(), z = wrapped.getBoundingClientRect();
+        if (b.left !== 16 || b.top !== 76 || b.width !== 288 || b.bottom > innerHeight ||
+            a.height < 58 || a.top !== z.top || a.right >= z.left || Math.abs(a.width - z.width) > 1 ||
+            document.elementFromPoint(a.left+10, a.top+10)?.closest('button') !== calendar)
+            throw new Error('Cinema Hub grid did not render or was obscured');
+        return [b.top, b.width, Number(getComputedStyle(panel).opacity)];
+    }""")
+    final = tab.screenshot(animations="disabled")
+    if (not (opening[0] < settled[0] and opening[1] < settled[1] and .65 < opening[2] < .72 and settled[2] == 1)
+            or frame == final or any(struct.unpack(">II", p[16:24]) != (320, 640) for p in (frame, final))):
+        raise RuntimeError(f"Cinema Hub motion did not render: {opening}, {settled}")
+    tab.keyboard.press("Escape")
+    if tab.locator('#dct-hub-overlay').count() or tab.locator('#dct-hub-trigger').get_attribute('aria-expanded') != 'false':
+        raise RuntimeError("Cinema Hub did not dismiss")
+    (directory / "web-cinema-hub-opening.png").write_bytes(frame)
+    (directory / "web-cinema-hub.png").write_bytes(final)
+    print("Verified Cinema Hub at 90 ms and after settling:", opening, settled)
+
+
 def capture_tab_transition(tab, destination, origin, target):
     # Use the real CSS transition on the destination screen. Hold its timeline at
     # 100 ms so a slow screenshot encoder cannot accidentally capture the endpoint.
@@ -402,6 +453,14 @@ def main():
         capture_tab_transition(tab, args.directory / "web-navigation.png", "insights", "home")
         tab.close()
         print("Verified smooth Home navigation and rendered both cards at the midpoint")
+        # The pinned Hub controller only creates the panel and dispatches local events.
+        # Isolate it on its own offline page, without the site's navigation listeners.
+        controller = "\n".join(raw.decode("utf-8").splitlines()[3936:3961])
+        tab = context.new_page()
+        tab.set_content(page + RENDER + controller + "</script></body></html>")
+        tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
+        capture_hub(tab, args.directory)
+        tab.close()
         tab = context.new_page()
         tab.set_content(page + MASTERPIECE + "</script></body></html>")
         tab.evaluate("document.fonts.ready")
