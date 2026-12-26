@@ -408,7 +408,12 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
-                    "Spending"->key(current.id) { SpendingTracker(films, period, onVisit = { details = it }) }
+                    "Spending" -> {
+                        val limits = remember(thisContext, current.id) {
+                            SpendingLimits(thisContext.getSharedPreferences("dct_spending_limits", android.content.Context.MODE_PRIVATE), current.id)
+                        }
+                        SpendingTracker(films, period, limits, onVisit = { details = it })
+                    }
                     else->Insights(films,period,{period=it})
                 }}
             }

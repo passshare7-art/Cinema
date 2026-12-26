@@ -232,7 +232,7 @@ def fixture(raw, apk):
     # Isolate the review template and its star markup from all event handlers.
     js += "\n".join(lines[1866:1873]) + "\n}\n"
     js += "\n".join(lines[1856:1866]) + "\n"
-    js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "null") + "\n"
+    js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "syntheticSpendingGoal(goalKey)") + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -525,6 +525,7 @@ def main():
         tab.set_content(page + """
             const main=document.getElementById('main');
             let dctBudgetScope='month',budgetYear='2026',uid='synthetic';
+            const syntheticSpendingGoal=key=>key==='dct_spending_goal_v2_synthetic_m_2026-12' ? 200 : 0;
             document.body.dataset.edView='budget';
             document.body.classList.remove('dct-home-view');
             document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
@@ -552,7 +553,14 @@ def main():
                 tab.locator("#dct-spend-history .dct-spend-ticket").count() != count):
                 raise RuntimeError(f"Synthetic Spending Tracker totals did not render for {mode}")
             (args.directory / f"web-spending-{mode}.png").write_bytes(tab.screenshot(animations="disabled"))
-        print("Rendered synthetic spending tracker in both scopes at 320 x 640")
+        tab.evaluate("dctBudgetScope='month'; renderSpending()")
+        goal = tab.locator(".dct-spend-goal")
+        goal.evaluate("node => node.scrollIntoView({block: 'center'})")
+        if (goal.locator(".dct-spend-progress span").text_content() != "68% used" or
+            goal.locator(".dct-spend-progress b").text_content() != "₹64.5 left"):
+            raise RuntimeError("Synthetic Spending Tracker limit did not render")
+        (args.directory / "web-spending-limit.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic spending tracker and local limit at 320 x 640")
         browser.close()
 
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import java.time.YearMonth
 import org.json.JSONObject
@@ -276,6 +277,10 @@ class NativeShellUiTest {
 
     @Test fun spendingTrackerReconcilesTicketTotalsAndOpensHistory() {
         val december = YearMonth.of(2026, 12)
+        val preferences = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("synthetic_spending_limits", android.content.Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        val limits = SpendingLimits(preferences, "synthetic-a")
         val current = Screening("501", "Synthetic December Ticket", "2026-12-14", "Synthetic Auditorium", "IMAX",
             "", false, 135.50, 64.50, false, 3.5, "Action", "", "", "", "", "{}", "")
         val november = current.copy(id = "502", title = "Synthetic November Ticket", date = "2026-11-12", paid = 90.0, saved = 10.0)
@@ -290,7 +295,7 @@ class NativeShellUiTest {
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false, onSpending = { tab = "Spending" })
                         Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
-                            if (tab == "Spending") SpendingTracker(listOf(current, november, previousYear, legacy), december,
+                            if (tab == "Spending") SpendingTracker(listOf(current, november, previousYear, legacy), december, limits,
                                 onVisit = { opened = it.id }, currentYear = 2026)
                         }
                         CinemaTabBar(tab, false) { tab = it }
@@ -306,6 +311,22 @@ class NativeShellUiTest {
         val list = rule.onNodeWithTag("spending-tracker")
         list.performScrollToNode(hasText("32.3%"))
         rule.onNodeWithText("32.3%").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("spending-limit-card"))
+        val limitInput = rule.onNodeWithTag("spending-limit-input")
+        limitInput.performClick().performTextReplacement("200.001")
+        rule.onNodeWithText("Save").assertIsNotEnabled()
+        limitInput.performTextReplacement("200")
+        limitInput.performImeAction()
+        list.performScrollToNode(hasText("₹64.5 left"))
+        rule.onNodeWithText("68% used").assertIsDisplayed()
+        rule.onNodeWithText("₹64.5 left").assertIsDisplayed()
+        VisualEvidence.capture("spending-limit", rule.onRoot().captureToImage())
+        rule.runOnIdle {
+            assertEquals("200", SpendingLimits(preferences, "synthetic-a").load("m_2026-12")?.toPlainString())
+            assertEquals(null, SpendingLimits(preferences, "synthetic-b").load("m_2026-12"))
+            assertEquals(null, limits.load("m_2026-11"))
+            assertEquals(null, limits.load("y_2026"))
+        }
         list.performScrollToNode(hasText("Yearly"))
         rule.onNodeWithText("Yearly").performClick().assertIsSelected()
         list.performScrollToIndex(0)
@@ -314,6 +335,8 @@ class NativeShellUiTest {
         VisualEvidence.capture("spending-year", rule.onRoot().captureToImage())
         list.performScrollToNode(hasText("24.8%"))
         rule.onNodeWithText("24.8%").assertIsDisplayed()
+        list.performScrollToNode(hasText("Set a limit to track how close you are to your target."))
+        rule.onNodeWithText("Set a limit to track how close you are to your target.").assertIsDisplayed()
         list.performScrollToNode(hasTestTag("spending-year"))
         rule.onNodeWithTag("spending-year").performClick()
         rule.onNodeWithText("2025").performClick()

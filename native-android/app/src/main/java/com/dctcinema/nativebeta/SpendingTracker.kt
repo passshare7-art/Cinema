@@ -2,6 +2,9 @@ package com.dctcinema.nativebeta
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import android.content.SharedPreferences
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -13,12 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,9 +48,25 @@ private fun List<Screening>.savedTotal() = fold(BigDecimal.ZERO) { total, item -
 private fun BigDecimal.formatted() = compactMoney(toDouble())
 private fun monthLabel(period: YearMonth) = period.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
 
+internal class SpendingLimits(private val preferences: SharedPreferences, private val accountId: String) {
+    private fun key(scope: String) = "$accountId:$scope"
+
+    fun load(scope: String): BigDecimal? =
+        preferences.getString(key(scope), null)?.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+
+    fun save(scope: String, limit: BigDecimal?) {
+        val edit = preferences.edit()
+        if (limit == null || limit.signum() == 0) edit.remove(key(scope))
+        else edit.putString(key(scope), limit.toPlainString())
+        edit.apply()
+    }
+}
+
+private val spendingLimitPattern = Regex("[0-9]{1,9}(?:[.,][0-9]{1,2})?")
+
 @Composable
 internal fun SpendingTracker(
-    films: List<Screening>, initialPeriod: YearMonth, onVisit: (Screening) -> Unit,
+    films: List<Screening>, initialPeriod: YearMonth, limits: SpendingLimits, onVisit: (Screening) -> Unit,
     currentYear: Int = YearMonth.now(ZoneId.of("Asia/Kolkata")).year
 ) {
     var month by remember(initialPeriod) { mutableStateOf(initialPeriod) }
@@ -57,6 +79,21 @@ internal fun SpendingTracker(
     val expenses = remember(films) { films.filter { !it.legacy && SpendingReport.period(it.date.take(7), false) != null } }
     val years = remember(expenses, currentYear, month.year, year) {
         (expenses.map { it.date.take(4).toInt() } + listOf(currentYear, month.year, year)).distinct().sortedDescending()
+    }
+    val scope = if (yearly) "y_$year" else "m_$month"
+    var limit by remember(limits, scope) { mutableStateOf(limits.load(scope)) }
+    var limitInput by remember(limits, scope) { mutableStateOf(limit?.stripTrailingZeros()?.toPlainString().orEmpty()) }
+    val limitText = limitInput.trim()
+    val limitError = limitText.isNotEmpty() && !spendingLimitPattern.matches(limitText)
+    val focus = LocalFocusManager.current
+    val saveLimit = {
+        if (!limitError) {
+            val value = limitText.replace(',', '.').toBigDecimalOrNull()?.takeIf { it.signum() > 0 }
+            limits.save(scope, value)
+            limit = value
+            limitInput = value?.stripTrailingZeros()?.toPlainString().orEmpty()
+            focus.clearFocus()
+        }
     }
     val prefix = if (yearly) "$year-" else "$month-"
     val priorPrefix = if (yearly) "${year - 1}-" else "${month.minusMonths(1)}-"
@@ -156,6 +193,36 @@ internal fun SpendingTracker(
                             }
                         }
                     }
+            }
+        }
+        item {
+            SpendingPanel(Modifier.testTag("spending-limit-card")) {
+                SpendingHeading("Spending limit", "Set a personal target for this " + if (yearly) "year" else "month")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(limitInput, { limitInput = it.take(32) },
+                        modifier = Modifier.weight(1f).testTag("spending-limit-input"),
+                        singleLine = true, label = { Text("Your limit (₹)") },
+                        placeholder = { Text("e.g. 1500") }, isError = limitError,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { saveLimit() }),
+                        shape = RoundedCornerShape(15.dp))
+                    OutlinedButton(enabled = !limitError, onClick = saveLimit) { Text("Save") }
+                }
+                if (limitError) Text("Enter a whole amount or up to two decimal places.", color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp, lineHeight = 16.sp)
+                val target = limit
+                if (target == null) {
+                    Text("Set a limit to track how close you are to your target.", color = spendingMuted, fontSize = 12.sp, lineHeight = 16.sp)
+                } else {
+                    val progress = (paid.toDouble() / target.toDouble()).coerceIn(0.0, 1.0).toFloat()
+                    val percent = paid.multiply(BigDecimal(100)).divide(target, 0, RoundingMode.HALF_UP).coerceIn(BigDecimal.ZERO, BigDecimal(100))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${percent.toPlainString()}% used", fontSize = 12.sp)
+                        Text((target - paid).coerceAtLeast(BigDecimal.ZERO).formatted() + " left", color = spendingGreen, fontSize = 12.sp)
+                    }
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
+                        color = Color(0xFFB38DF9), trackColor = spendingEdge)
+                }
             }
         }
         item {
