@@ -367,7 +367,8 @@ class MainActivity : FragmentActivity() {
             tab, amoled, profilePhoto.takeIf { profileOwner == current.id },
             onCalendar = { tab = "Calendar" }, onVault = { tab = "Gift Cards" },
             onSettings = { settingsOpen = true }, onChooseMonth = { monthPicker = true },
-            onRefresh = { refresh(current) }, refreshing = busy || mutationBusy
+            onRefresh = { refresh(current) }, refreshing = busy || mutationBusy,
+            onReviews = { tab = "Reviews" }
         )
     }
     val messages: @Composable () -> Unit = {
@@ -399,6 +400,14 @@ class MainActivity : FragmentActivity() {
                     "Masterpiece"->Masterpieces(films.filter{it.masterpiece},{details=it},{tab="Home"})
                     "Gift Cards"->key(current.id){NativeVault(current)}
                     "Calendar"->key(current.id){NativeCalendar(current,films,calendarDestination){calendarDestination=null}}
+                    "Reviews"->key(current.id) {
+                        ReviewLibrary(films) { film ->
+                            if (!busy && !mutationBusy) {
+                                mutationError = ""
+                                reviewTarget = film
+                            }
+                        }
+                    }
                     else->Insights(films,period,{period=it})
                 }}
             }
@@ -497,7 +506,7 @@ internal fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale(
 @Composable private fun GlassPanel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.09f),RoundedCornerShape(23.dp)).padding(16.dp),content=content)
 }
-@Composable private fun Poster(f:Screening,modifier:Modifier=Modifier,corner:androidx.compose.ui.unit.Dp=11.dp){
+@Composable internal fun Poster(f:Screening,modifier:Modifier=Modifier,corner:androidx.compose.ui.unit.Dp=11.dp){
     Box(modifier.clip(RoundedCornerShape(corner)).background(Color(0xFF30264D)),contentAlignment=Alignment.Center){
         Text("◉",fontSize=24.sp,color=Lilac)
         if(f.poster.isNotBlank())NativePosterImage(f.poster,f.title+" poster",Modifier.fillMaxSize())
@@ -651,8 +660,7 @@ internal fun MovieDetails(
     f: Screening, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onReview: () -> Unit
 ) {
     val reviewed = remember(f.raw) {
-        runCatching { (JSONObject(f.raw).optJSONObject("review")?.optDouble("overall", 0.0) ?: 0.0) > 0.0 }
-            .getOrDefault(false)
+        (writtenReview(f)?.optDouble("overall", 0.0) ?: 0.0) > 0.0
     }
     val financial = listOf(
         "Booking Paid" to compactMoney(f.paid ?: 0.0),

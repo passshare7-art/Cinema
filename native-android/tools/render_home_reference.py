@@ -231,6 +231,7 @@ def fixture(raw, apk):
     js += "\n".join(lines[1963:1969]) + "\n}\n"
     # Isolate the review template and its star markup from all event handlers.
     js += "\n".join(lines[1866:1873]) + "\n}\n"
+    js += "\n".join(lines[1856:1866]) + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -482,6 +483,40 @@ def main():
         review.locator("#dct-review-rewatch").evaluate("node => node.scrollIntoView({block: 'end'})")
         (args.directory / "web-personal-review-options.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic personal review ratings and options at 320 x 640")
+        tab = context.new_page()
+        tab.set_content(page + """
+            const main = document.getElementById('main');
+            let dctReviewFilter='all',dctReviewSort='recent',dctReviewQuery='';
+            document.body.dataset.edView='reviews';
+            document.body.classList.remove('dct-home-view');
+            document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+            document.getElementById('ed-nav-pill').style.opacity='0';
+            movies = [
+                {id:501,title:'Synthetic Matinee',date:'2025-11-14',cin:'Synthetic Auditorium',g:'Action',fmt:'IMAX',
+                 rating:3.5,review:{overall:4.5,text:'A synthetic review'}},
+                {id:502,title:'Synthetic Evening',date:'2026-12-12',cin:'Synthetic Auditorium',g:'Action',fmt:'IMAX',rating:4.5},
+                {id:503,title:'Synthetic Imported Film',date:'2025-11-14',releaseEntry:true,rating:3.5},
+                {id:504,title:'Synthetic Unrated Film',date:'2026-12-12'}
+            ];
+            function renderJournal(){
+                main.innerHTML=dctReviewsPage();
+                const icons={movie_edit:'✦',auto_awesome:'✦',lock:'•',star:'★',star_half:'◐',star_border:'☆',edit_note:'✎'};
+                main.querySelectorAll('.material-symbols-outlined').forEach(e=>e.textContent=icons[e.textContent.trim()]||'');
+            }
+            renderJournal();
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        if (tab.locator(".dct-review-hero-stats strong").all_text_contents() != ['1', '4.0', '2'] or
+            tab.locator(".dct-review-card").count() != 2):
+            raise RuntimeError("Synthetic film journal totals did not render")
+        (args.directory / "web-review-library.png").write_bytes(tab.screenshot(animations="disabled"))
+        tab.evaluate("dctReviewFilter='reviewed'; renderJournal()")
+        card = tab.locator(".dct-review-card")
+        if card.count() != 1 or card.get_attribute("data-review-card") != "501":
+            raise RuntimeError("Synthetic Reviewed filter did not render the expected film")
+        card.evaluate("node => node.scrollIntoView({block: 'center'})")
+        (args.directory / "web-review-library-reviewed.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic review library and reviewed filter at 320 x 640")
         browser.close()
 
 

@@ -3,6 +3,7 @@ package com.dctcinema.nativebeta
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
@@ -214,6 +215,54 @@ class NativeShellUiTest {
         }
         rule.onNodeWithContentDescription("Close review").performClick()
         rule.onNodeWithText("YOUR PERSONAL REVIEW").assertDoesNotExist()
+    }
+
+    @Test fun reviewLibraryFiltersRatedFilmsAndOpensTheSelectedReview() {
+        val reviewed = Screening("501", "Synthetic Matinee", "2025-11-14", "Synthetic Auditorium", "IMAX",
+            "", true, 135.50, 64.50, false, 3.5, "Action", "", "", "", "",
+            JSONObject().put("review", JSONObject().put("overall", 4.5).put("text", "A synthetic review")).toString(), "")
+        val pending = reviewed.copy(id = "502", title = "Synthetic Evening", date = "2026-12-12", rating = 4.5, raw = "{}")
+        val hidden = reviewed.copy(id = "503", title = "Synthetic Imported Film", legacy = true)
+        val unrated = pending.copy(id = "504", title = "Synthetic Unrated Film", rating = null)
+        var opened = ""
+        rule.setContent {
+            var tab by remember { mutableStateOf("Home") }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().dctBackdrop(false), color = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = DctForeground) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false, onReviews = { tab = "Reviews" })
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            if (tab == "Reviews") ReviewLibrary(listOf(reviewed, pending, hidden, unrated)) { opened = it.id }
+                        }
+                        CinemaTabBar(tab, false) { tab = it }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Open Cinema Hub").performClick()
+        rule.onNodeWithText("Personal Reviews").performClick()
+        rule.onNodeWithText("Every film.").assertIsDisplayed()
+        rule.onNodeWithTag("journal-stat-RATED FILMS", useUnmergedTree = true).assert(hasAnyDescendant(hasText("2")))
+        rule.onNodeWithTag("journal-stat-AVG DIARY RATING", useUnmergedTree = true).assert(hasAnyDescendant(hasText("4.0")))
+        VisualEvidence.capture("review-library", rule.onRoot().captureToImage())
+        val list = rule.onNodeWithTag("review-library")
+        list.performScrollToNode(hasText("Reviewed 1"))
+        rule.onNodeWithText("Reviewed 1").performClick().assertIsSelected()
+        list.performScrollToNode(hasTestTag("journal-film-501"))
+        rule.onNodeWithText("Written review · 4.5/5").assertIsDisplayed()
+        rule.onNodeWithText("Diary rating · 3.5/5").assertIsDisplayed()
+        VisualEvidence.capture("review-library-reviewed", rule.onRoot().captureToImage())
+        rule.onNodeWithTag("journal-film-501").performClick()
+        rule.runOnIdle { assertEquals("501", opened) }
+        list.performScrollToNode(hasText("Need a review 1"))
+        rule.onNodeWithText("Need a review 1").performClick().assertIsSelected()
+        list.performScrollToNode(hasTestTag("journal-film-502"))
+        rule.onNodeWithText("Written review not added yet").assertIsDisplayed()
+        rule.onNodeWithTag("journal-film-502").performClick()
+        rule.runOnIdle { assertEquals("502", opened) }
+        rule.onNodeWithTag("journal-film-503").assertDoesNotExist()
+        rule.onNodeWithTag("journal-film-504").assertDoesNotExist()
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

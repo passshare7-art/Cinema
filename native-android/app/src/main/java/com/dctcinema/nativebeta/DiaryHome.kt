@@ -64,7 +64,8 @@ private fun Modifier.homeGlass(radius: Dp): Modifier {
 internal fun CinemaHeader(
     tab: String, amoled: Boolean, photo: String?,
     onCalendar: () -> Unit, onVault: () -> Unit, onSettings: () -> Unit,
-    onChooseMonth: () -> Unit, onRefresh: () -> Unit, refreshing: Boolean
+    onChooseMonth: () -> Unit, onRefresh: () -> Unit, refreshing: Boolean,
+    onReviews: (() -> Unit)? = null
 ) {
     var menu by remember { mutableStateOf(false) }
     val home = tab == "Home"
@@ -100,6 +101,7 @@ internal fun CinemaHeader(
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Cinema Calendar") }, onClick = { menu = false; onCalendar() })
+                if (onReviews != null) DropdownMenuItem(text = { Text("Personal Reviews") }, onClick = { menu = false; onReviews() })
                 if (home) {
                     DropdownMenuItem(text = { Text("Choose viewing month") }, onClick = { menu = false; onChooseMonth() })
                     DropdownMenuItem(text = { Text("Refresh diary") }, enabled = !refreshing, onClick = { menu = false; onRefresh() })

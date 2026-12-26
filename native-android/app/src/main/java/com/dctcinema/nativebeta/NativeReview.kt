@@ -40,7 +40,7 @@ private val reviewAccent = Color(0xFFC5A5FF)
 @Composable
 internal fun NativeReview(f: Screening, busy: Boolean, serverError: String, close: () -> Unit, save: (JSONObject) -> Unit) {
     val previous = remember(f.id) {
-        runCatching { JSONObject(f.raw).optJSONObject("review") }.getOrNull() ?: JSONObject()
+        writtenReview(f) ?: JSONObject()
     }
     val ratings = remember(f.id) {
         mutableStateMapOf<String, Double>().apply {
