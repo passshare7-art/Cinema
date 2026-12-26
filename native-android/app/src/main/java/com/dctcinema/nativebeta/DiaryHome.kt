@@ -354,10 +354,19 @@ private fun SummaryCarousel(
             Modifier.testTag("summary-card-$index").heightIn(min = height).wrapContentHeight(Alignment.Top)
                 .onSizeChanged { if (heights[index] != it.height) heights[index] = it.height })
     }
-    // The website switches the 20/6px marks at the midpoint without animating their widths.
+    // Match the website's half-viewport threshold. Page spacing is part of the
+    // travel distance, but it does not count toward the viewport width.
+    val yearlySelected by remember(pager) {
+        derivedStateOf {
+            val layout = pager.layoutInfo
+            val position = (pager.currentPage + pager.currentPageOffsetFraction) *
+                (layout.pageSize + layout.pageSpacing)
+            position > layout.pageSize / 2f
+        }
+    }
     Row(Modifier.fillMaxWidth().testTag("summary-controls"), horizontalArrangement = Arrangement.Center) {
         listOf("Monthly summary", "Yearly summary").forEachIndexed { index, title ->
-            val active = pager.currentPage == index
+            val active = yearlySelected == (index == 1)
             val width = if (active) 20.dp else 6.dp
             Box(Modifier.width(26.dp + width).height(30.dp).clickable(role = Role.Tab) {
                 scope.launch {

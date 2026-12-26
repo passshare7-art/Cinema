@@ -77,7 +77,8 @@ class DiaryUiTest {
         assertTrue("Annual savings must be above navigation", yearlySavings.bottom < lensTop)
         VisualEvidence.capture("diary-yearly", rule.onRoot().captureToImage())
         val carousel = rule.onNodeWithTag("summary-carousel")
-        val carouselWidth = carousel.fetchSemanticsNode().boundsInRoot.width
+        val viewport = carousel.fetchSemanticsNode().boundsInRoot
+        val carouselWidth = viewport.width
         val searchAtRest = rule.onNodeWithTag("diary-search").fetchSemanticsNode().boundsInRoot
         rule.mainClock.autoAdvance = false
         try {
@@ -88,6 +89,9 @@ class DiaryUiTest {
                 assertTrue("Card $index must be partly visible during the transition: $visible",
                     visible in (carouselWidth * .15f)..(carouselWidth * .85f))
             }
+            val yearLeft = rule.onNodeWithTag("summary-card-1").fetchSemanticsNode().boundsInRoot.left - viewport.left
+            val dot = if (yearLeft < carouselWidth / 2f + 14f * rule.density.density) "Yearly summary" else "Monthly summary"
+            rule.onNodeWithContentDescription(dot).assertIsSelected()
             assertEquals(searchAtRest, rule.onNodeWithTag("diary-search").fetchSemanticsNode().boundsInRoot)
             assertTrue("Page controls moved under navigation", controls.fetchSemanticsNode().boundsInRoot.bottom <= lensTop)
             VisualEvidence.capture("diary-summary-midpoint", rule.onRoot().captureToImage())
