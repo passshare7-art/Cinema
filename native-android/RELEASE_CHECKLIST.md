@@ -198,3 +198,5 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 ## Ticket scanner verification, 26 December 2026
 
 - The scanner prefers a labelled show date across date formats and applies the same fare limit to values on a separate line. Its review banner shows the detected platform and both fares, including messages for missing fares. Android tests generate a synthetic PNG and a two-page PDF and send them through the real device-side OCR and parser, without opening a real account or looking up a poster. The browser fixture shows the same values using the pinned editor status region and synthetic text. The actual Android document picker, physical-device acceptance and real ticket formats remain open.
+
+- d8bfc79 passed signing and the clean Android 15 upgrade in 51953659953. The build in 51953660011 stopped before emulator execution because the test used Kotlin's Closeable helper on Android's PdfDocument. The test now closes its synthetic PDF document explicitly in a finally block.

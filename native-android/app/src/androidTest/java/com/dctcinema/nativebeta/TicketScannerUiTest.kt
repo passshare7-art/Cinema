@@ -53,13 +53,16 @@ class TicketScannerUiTest {
             } finally {
                 bitmap.recycle()
             }
-            PdfDocument().use { document ->
+            val document = PdfDocument()
+            try {
                 listOf(header, prices).forEachIndexed { index, lines ->
                     val page = document.startPage(PdfDocument.PageInfo.Builder(620, 740, index + 1).create())
                     drawTicket(page.canvas, 620, 740, lines, 27f)
                     document.finishPage(page)
                 }
                 pdf.outputStream().use { document.writeTo(it) }
+            } finally {
+                document.close()
             }
             runBlocking {
                 val image = withTimeout(45_000) { NativeTicketScanner.read(context, Uri.fromFile(png)) }
