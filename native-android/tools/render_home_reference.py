@@ -430,6 +430,18 @@ def main():
             raise RuntimeError("Unexpected screening editor viewport")
         (args.directory / "web-screening-editor.png").write_bytes(png)
         print("Rendered synthetic screening editor at 320 x 640:", poster, scanner)
+        status = form.locator("#dct-ticket-status")
+        original_status = status.evaluate("""node => {
+            const original = node.innerHTML;
+            node.textContent = '✦ Detected 10 details from BookMyShow. Original ₹250 · Paid ₹175. Check the movie title and poster, then review and save.';
+            node.style.color = '#b9d9c7';
+            node.scrollIntoView({block: 'center'});
+            return original;
+        }""")
+        if not status.is_visible() or "Original ₹250 · Paid ₹175" not in status.inner_text():
+            raise RuntimeError("Synthetic scan status did not render in the website editor")
+        (args.directory / "web-screening-scan-review.png").write_bytes(tab.screenshot(animations="disabled"))
+        status.evaluate("(node, prior) => {node.innerHTML = prior; node.style.removeProperty('color');}", original_status)
         # Compare the same editor after selecting the synthetic test's projection format.
         format_options = form.locator(".cm-format-choice")
         if format_options.count() != 6:

@@ -43,18 +43,28 @@ internal object TicketParser{
         val cinema=lines.firstOrNull{venue.containsMatchIn(it)&&!rx("""ticket|booking|cinema format|booking id""").containsMatchIn(it)&&it.length<=100}
         val fmtText=all.uppercase(Locale.ROOT).replace(rx("""\bI\s*MAX\b"""),"IMAX").replace(rx("""\b4\s*D\s*X\b"""),"4DX").replace(rx("""\bM\s*X\s*4\s*D\b"""),"MX4D").replace(rx("""\bSCREEN\s*X\b"""),"SCREENX")
         val format=listOf("""\bIMAX\b""" to "IMAX","""\b(?:4DX|MX4D)\b""" to "4DX","""\bDOLBY\b""" to "Dolby","""\b(?:SCREENX|ICE|ONYX|D[- ]?BOX|LASER)\b""" to "Premium","""\b(?:RECLINER|LUXE)\b""" to "Recliner","""\b3D\b""" to "Premium","""\b2D\b""" to "Standard").firstOrNull{rx(it.first).containsMatchIn(fmtText)}?.second
-        // Prefer show/date labels rather than booking date.
-        val dateSource=lines.filter{rx("""\b(?:show\s*date|date\s*watched|screening\s*date|show\s*time)\b""").containsMatchIn(it)}.joinToString("\n")+"\n"+lines.filterNot{rx("""\b(?:booking\s*date|transaction\s*date|order\s*date)\b""").containsMatchIn(it)}.joinToString("\n")
-        val iso=rx("""\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b""").find(dateSource)
-        val numeric=rx("""\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b""").find(dateSource)
-        val monthPattern="Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
-        val named=rx("""\b(\d{1,2})\s+($monthPattern)\s+(20\d{2})\b""").find(dateSource)
-        val reverse=rx("""\b($monthPattern)\s+(\d{1,2}),?\s+(20\d{2})\b""").find(dateSource)
-        fun month(s:String)=listOf("jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec").indexOf(s.take(3).lowercase(Locale.ROOT))+1
-        val date=iso?.let{date(it.groupValues[1].toInt(),it.groupValues[2].toInt(),it.groupValues[3].toInt())}
-            ?:numeric?.let{date(it.groupValues[3].toInt(),it.groupValues[2].toInt(),it.groupValues[1].toInt())}
-            ?:named?.let{date(it.groupValues[3].toInt(),month(it.groupValues[2]),it.groupValues[1].toInt())}
-            ?:reverse?.let{date(it.groupValues[3].toInt(),month(it.groupValues[1]),it.groupValues[2].toInt())}
+        // A labelled show date takes priority over an unlabelled timestamp in any format.
+        val preferredDate = rx("""\b(?:show\s*date|date\s*watched|screening\s*date|show\s*time)\b""")
+        val paymentDate = rx("""\b(?:booking\s*date|transaction\s*date|order\s*date)\b""")
+        val monthPattern = "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?"
+        val iso = rx("""\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b""")
+        val numeric = rx("""\b(\d{1,2})[-/.](\d{1,2})[-/.](20\d{2})\b""")
+        val named = rx("""\b(\d{1,2})\s+($monthPattern)\s+(20\d{2})\b""")
+        val reverse = rx("""\b($monthPattern)\s+(\d{1,2}),?\s+(20\d{2})\b""")
+        fun month(s: String) = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec").indexOf(s.take(3).lowercase(Locale.ROOT)) + 1
+        fun dateIn(line: String): String? {
+            if (paymentDate.containsMatchIn(line)) return null
+            return iso.findAll(line).firstNotNullOfOrNull { date(it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3].toInt()) }
+                ?: numeric.findAll(line).firstNotNullOfOrNull { date(it.groupValues[3].toInt(), it.groupValues[2].toInt(), it.groupValues[1].toInt()) }
+                ?: named.findAll(line).firstNotNullOfOrNull { date(it.groupValues[3].toInt(), month(it.groupValues[2]), it.groupValues[1].toInt()) }
+                ?: reverse.findAll(line).firstNotNullOfOrNull { date(it.groupValues[3].toInt(), month(it.groupValues[1]), it.groupValues[2].toInt()) }
+        }
+        val date = lines.firstNotNullOfOrNull { line -> if (preferredDate.containsMatchIn(line)) dateIn(line) else null }
+            ?: lines.indices.firstNotNullOfOrNull { index ->
+                if (preferredDate.matches(lines[index].trimEnd(':', '-', ' '))) lines.getOrNull(index + 1)?.let(::dateIn)
+                else null
+            }
+            ?: lines.firstNotNullOfOrNull(::dateIn)
         val rawTime=first("""\b(?:show\s*time|start\s*time)\s*[:\-]?\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?)""","""\b(\d{1,2}:\d{2}\s*(?:AM|PM))\b""")
         val tm=rawTime?.let{rx("""^(\d{1,2}):(\d{2})\s*(AM|PM)?$""").matchEntire(it)}
         val time=tm?.let{var h=it.groupValues[1].toInt();val m=it.groupValues[2].toInt();val ampm=it.groupValues[3].uppercase(Locale.ROOT);if(ampm.isNotBlank()){if(h !in 1..12)return@let null;h=h%12+if(ampm=="PM")12 else 0};if(h in 0..23&&m in 0..59)String.format(Locale.ROOT,"%02d:%02d",h,m)else null}
@@ -71,16 +81,18 @@ internal object TicketParser{
         }
         if(seats==null)seats=first("""\b(?:CLASS\s+[A-Z0-9 -]{1,18}|BALCONY|RECLINER|GOLD|PLATINUM|PREMIUM)\s*[-:]\s*((?:[A-Z]{1,3}[- ]?\d{1,3})(?:\s*[,;&/]\s*[A-Z]{1,3}[- ]?\d{1,3})*)\b""")?.let{seatCode.findAll(it).map{m->m.value.replace(rx("""[\s-]+"""),"")}.joinToString(", ")}
         val booking=first("""(?:booking\s*(?:id|no\.?|ref(?:erence)?)|order\s*(?:id|no\.?)|transaction\s*id|confirmation\s*(?:no\.?|number))\s*[:#\-]\s*([A-Z0-9-]{5,40})""")
+        fun verifiedAmount(value: String?) = value?.replace(",", "")?.toBigDecimalOrNull()
+            ?.takeIf { it.signum() >= 0 && it <= BigDecimal("10000000") }
         fun amount(line:String):BigDecimal?{
             val match=rx("""(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)|(?:^|\s)([\d,]+\.\d{2})(?=\s|$)""").find(line)
             val bare=rx("""(?:price|amount|fare|total|paid|payable|value)\D{0,12}([\d,]+(?:\.\d{1,2})?)""").find(line)
-            return (match?.groupValues?.drop(1)?.firstOrNull{it.isNotBlank()}?:bare?.groupValues?.get(1))?.replace(",","")?.toBigDecimalOrNull()?.takeIf{it.signum()>=0&&it<=BigDecimal("10000000")}
+            return verifiedAmount(match?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() } ?: bare?.groupValues?.get(1))
         }
         fun labeled(pattern:String,skip:String?=null):BigDecimal?{
             for((i,l) in lines.withIndex())if(rx(pattern).containsMatchIn(l)&&(skip==null||!rx(skip).containsMatchIn(l))){
                 amount(l)?.let{return it}
                 val next=lines.getOrNull(i+1)
-                if(next!=null&&rx("""^\s*(?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d{1,2})?\s*$""").matches(next))next.replace(rx("""[^\d.]"""),"").toBigDecimalOrNull()?.let{return it}
+                if(next!=null&&rx("""^\s*(?:₹|rs\.?|inr)?\s*[\d,]+(?:\.\d{1,2})?\s*$""").matches(next))verifiedAmount(next.replace(rx("""[^\d.]"""), ""))?.let { return it }
             }
             return null
         }

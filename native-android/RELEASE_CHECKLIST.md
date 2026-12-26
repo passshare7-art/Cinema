@@ -192,3 +192,9 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 
 - 13512b2 passed all 20 emulator tests and produced 29 native screenshots in 51941408508. The styled Android and browser references render the same two memories and the Magical filter. Signing and the clean Android 15 upgrade passed in 51941408462.
 - The native scrapbook now provides a memory editor with screening selection on creation, the website's title, feeling, story and highlight fields, and confirmed deletion of individual memories. Updates reuse the screening row's existing account and timestamp checks, retaining sibling memories and unrelated fields. Moving a saved memory between screenings remains pending because it requires updating two rows safely. The synthetic UI test uses in-memory screenings to exercise creation, editing, deletion and preservation checks. The browser comparison renders the pinned editor markup without its write handlers. Account-backed sync and physical-device acceptance remain open.
+
+- e31c808 passed all 21 emulator tests and produced 30 native screenshots in 51946973171. The native and browser memory editor captures show the same title, mood, story and highlight. Signing and the clean Android 15 emulator upgrade passed in 51946973168.
+
+## Ticket scanner verification, 26 December 2026
+
+- The scanner prefers a labelled show date across date formats and applies the same fare limit to values on a separate line. Its review banner shows the detected platform and both fares, including messages for missing fares. Android tests generate a synthetic PNG and a two-page PDF and send them through the real device-side OCR and parser, without opening a real account or looking up a poster. The browser fixture shows the same values using the pinned editor status region and synthetic text. The actual Android document picker, physical-device acceptance and real ticket formats remain open.

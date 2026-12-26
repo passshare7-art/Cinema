@@ -519,6 +519,22 @@ internal fun yearRows(rows:List<Screening>,year:Int)=rows.filter{it.date.startsW
 private fun readableDate(date:String)=runCatching{LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.ENGLISH))}.getOrDefault(date)
 internal fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("en","IN")).apply{maximumFractionDigits=2}.format(v)
 
+@Composable
+internal fun TicketScanReview(ticket: TicketFields) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).background(DctSuccess.copy(alpha = .08f))
+        .border(1.dp, DctSuccess.copy(alpha = .22f), shape).padding(12.dp).testTag("ticket-scan-review"),
+        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text("Detected ${ticket.fieldsCount()} details from ${ticket.platform ?: "your ticket"}",
+            color = DctSuccess, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+        val original = ticket.original?.let { "Original ${compactMoney(it.toDouble())}" } ?: "Original price not detected"
+        val paid = ticket.paid?.let { "Paid ${compactMoney(it.toDouble())}" } ?: "Paid amount not detected"
+        Text("$original · $paid", fontSize = 12.sp, lineHeight = 17.sp)
+        Text("Check the movie title and poster, then review every field before saving.", color = Muted,
+            fontSize = 11.sp, lineHeight = 15.sp)
+    }
+}
+
 @Composable private fun GlassPanel(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit){
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp,Color.White.copy(alpha=.09f),RoundedCornerShape(23.dp)).padding(16.dp),content=content)
 }
@@ -1023,11 +1039,14 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
         if(uri!=null&&!busy&&!posterLoading){posterLoading=true;scope.launch{try{poster=NativePoster.read(context,uri);posterChanged=true;posterMessage="Custom poster selected."}catch(e:CancellationException){throw e}catch(e:Exception){posterMessage="Could not open the image. Use a supported image under 10 MB."}finally{posterLoading=false}}}
     }
     var scanning by remember{mutableStateOf(false)}
-    var scanMessage by remember{mutableStateOf("")}
+    var scanMessage by remember { mutableStateOf("") }
+    var scanResult by remember { mutableStateOf<TicketFields?>(null) }
     var scanned by remember{mutableStateOf(false)}
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null&&!busy&&!scanning){
-            scanning=true;scanMessage="Reading ticket on your device…"
+            scanning = true
+            scanResult = null
+            scanMessage = "Reading ticket on your device…"
             scope.launch{
                 try{
                     val t=NativeTicketScanner.read(context,uri)
@@ -1044,7 +1063,8 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                         t.platform?.let{platform=it}
                         t.original?.let{originalText=it.toPlainString()}
                         t.paid?.let{paidText=it.toPlainString()}
-                        scanMessage="Read "+t.fieldsCount()+" fields. Verify every field and choose the correct poster before saving."
+                        scanMessage = ""
+                        scanResult = t
                         val q=t.title
                         if(q!=null){
                             searching=true;hits=emptyList()
@@ -1129,6 +1149,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                     }
                 }
                 if (scanMessage.isNotBlank()) Text(scanMessage, fontSize = 11.sp, color = Muted)
+                scanResult?.let { TicketScanReview(it) }
                 if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
                 if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
                 hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
