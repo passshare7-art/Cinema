@@ -368,7 +368,7 @@ class MainActivity : FragmentActivity() {
             onCalendar = { tab = "Calendar" }, onVault = { tab = "Gift Cards" },
             onSettings = { settingsOpen = true }, onChooseMonth = { monthPicker = true },
             onRefresh = { refresh(current) }, refreshing = busy || mutationBusy,
-            onReviews = { tab = "Reviews" }
+            onReviews = { tab = "Reviews" }, onSpending = { tab = "Spending" }
         )
     }
     val messages: @Composable () -> Unit = {
@@ -408,6 +408,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
+                    "Spending"->key(current.id) { SpendingTracker(films, period, onVisit = { details = it }) }
                     else->Insights(films,period,{period=it})
                 }}
             }

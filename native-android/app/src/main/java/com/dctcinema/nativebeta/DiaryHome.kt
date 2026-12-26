@@ -65,12 +65,12 @@ internal fun CinemaHeader(
     tab: String, amoled: Boolean, photo: String?,
     onCalendar: () -> Unit, onVault: () -> Unit, onSettings: () -> Unit,
     onChooseMonth: () -> Unit, onRefresh: () -> Unit, refreshing: Boolean,
-    onReviews: (() -> Unit)? = null
+    onReviews: (() -> Unit)? = null, onSpending: (() -> Unit)? = null
 ) {
     var menu by remember { mutableStateOf(false) }
     val home = tab == "Home"
     val hideSubtitle = (home && LocalCompactHomeHeader.current) ||
-        ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews") && LocalConfiguration.current.screenWidthDp <= 340)
+        ((tab == "Masterpiece" || tab == "Insights" || tab == "Reviews" || tab == "Spending") && LocalConfiguration.current.screenWidthDp <= 340)
     val control = Modifier.size(40.dp).clip(CircleShape)
         .background(dctGlass(amoled)).border(1.dp, edge, CircleShape)
     Row(
@@ -102,6 +102,7 @@ internal fun CinemaHeader(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(text = { Text("Cinema Calendar") }, onClick = { menu = false; onCalendar() })
                 if (onReviews != null) DropdownMenuItem(text = { Text("Personal Reviews") }, onClick = { menu = false; onReviews() })
+                if (onSpending != null) DropdownMenuItem(text = { Text("Spending Tracker") }, onClick = { menu = false; onSpending() })
                 if (home) {
                     DropdownMenuItem(text = { Text("Choose viewing month") }, onClick = { menu = false; onChooseMonth() })
                     DropdownMenuItem(text = { Text("Refresh diary") }, enabled = !refreshing, onClick = { menu = false; onRefresh() })

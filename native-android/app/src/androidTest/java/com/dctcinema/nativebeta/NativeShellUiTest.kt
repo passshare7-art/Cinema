@@ -274,6 +274,59 @@ class NativeShellUiTest {
         rule.onNodeWithText("No films match this view").assertIsDisplayed()
     }
 
+    @Test fun spendingTrackerReconcilesTicketTotalsAndOpensHistory() {
+        val december = YearMonth.of(2026, 12)
+        val current = Screening("501", "Synthetic December Ticket", "2026-12-14", "Synthetic Auditorium", "IMAX",
+            "", false, 135.50, 64.50, false, 3.5, "Action", "", "", "", "", "{}", "")
+        val november = current.copy(id = "502", title = "Synthetic November Ticket", date = "2026-11-12", paid = 90.0, saved = 10.0)
+        val previousYear = current.copy(id = "503", title = "Synthetic Earlier Ticket", date = "2025-12-02", paid = 50.0, saved = 0.0)
+        val legacy = current.copy(id = "504", title = "Imported release", legacy = true, paid = 5000.0)
+        var opened = ""
+        rule.setContent {
+            var tab by remember { mutableStateOf("Home") }
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().dctBackdrop(false), color = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = DctForeground) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false, onSpending = { tab = "Spending" })
+                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+                            if (tab == "Spending") SpendingTracker(listOf(current, november, previousYear, legacy), december,
+                                onVisit = { opened = it.id }, currentYear = 2026)
+                        }
+                        CinemaTabBar(tab, false) { tab = it }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithContentDescription("Open Cinema Hub").performClick()
+        rule.onNodeWithText("Spending Tracker").performClick()
+        val total = rule.onNodeWithTag("spending-total-paid")
+        total.assertTextEquals("₹135.5").assertIsDisplayed()
+        VisualEvidence.capture("spending-month", rule.onRoot().captureToImage())
+        val list = rule.onNodeWithTag("spending-tracker")
+        list.performScrollToNode(hasText("32.3%"))
+        rule.onNodeWithText("32.3%").assertIsDisplayed()
+        list.performScrollToNode(hasText("Yearly"))
+        rule.onNodeWithText("Yearly").performClick().assertIsSelected()
+        list.performScrollToNode(hasTestTag("spending-total-paid"))
+        total.assertTextEquals("₹225.5")
+        VisualEvidence.capture("spending-year", rule.onRoot().captureToImage())
+        list.performScrollToNode(hasText("24.8%"))
+        rule.onNodeWithText("24.8%").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("spending-year"))
+        rule.onNodeWithTag("spending-year").performClick()
+        rule.onNodeWithText("2025").performClick()
+        list.performScrollToNode(hasTestTag("spending-total-paid"))
+        total.assertTextEquals("₹50")
+        list.performScrollToNode(hasText("Synthetic Earlier Ticket"))
+        rule.onNodeWithText("Synthetic Earlier Ticket").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals("503", opened) }
+        list.performScrollToNode(hasTestTag("spending-search"))
+        rule.onNodeWithTag("spending-search").performTextInput("No such title")
+        list.performScrollToNode(hasText("No tickets match your search"))
+        rule.onNodeWithText("No tickets match your search").assertIsDisplayed()
+    }
+
     @Test fun settingsAppearanceAndAccountScreen() {
         val fake=Session("00000000-0000-0000-0000-000000000000","synthetic@example.invalid","","",0L)
         var chosen=false

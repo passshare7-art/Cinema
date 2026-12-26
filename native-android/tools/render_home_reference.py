@@ -232,6 +232,7 @@ def fixture(raw, apk):
     # Isolate the review template and its star markup from all event handlers.
     js += "\n".join(lines[1866:1873]) + "\n}\n"
     js += "\n".join(lines[1856:1866]) + "\n"
+    js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "null") + "\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -520,6 +521,38 @@ def main():
         card.evaluate("node => node.scrollIntoView({block: 'center'})")
         (args.directory / "web-review-library-reviewed.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic review library and reviewed filter at 320 x 640")
+        tab = context.new_page()
+        tab.set_content(page + """
+            const main=document.getElementById('main');
+            let dctBudgetScope='month',budgetYear='2026',uid='synthetic';
+            document.body.dataset.edView='budget';
+            document.body.classList.remove('dct-home-view');
+            document.querySelector('[data-ed-tab="home"]').removeAttribute('aria-current');
+            document.getElementById('ed-nav-pill').style.opacity='0';
+            movies=[
+                {id:501,title:'Synthetic December Ticket',date:'2026-12-14',cin:'Synthetic Auditorium',fmt:'IMAX',price:135.5,disc:64.5},
+                {id:502,title:'Synthetic November Ticket',date:'2026-11-12',cin:'Synthetic Auditorium',fmt:'IMAX',price:90,disc:10},
+                {id:503,title:'Synthetic Earlier Ticket',date:'2025-12-02',cin:'Synthetic Auditorium',fmt:'IMAX',price:50,disc:0},
+                {id:504,title:'Imported release',date:'2026-12-14',price:5000,disc:0,releaseEntry:true}
+            ];
+            function renderSpending(){
+                main.innerHTML=dctBudgetPage();
+                const icons={account_balance_wallet:'▣',settings:'⚙',expand_more:'⌄',receipt_long:'▤',savings:'₹',
+                    confirmation_number:'▣',percent:'%',track_changes:'◉',bar_chart:'▥',theaters:'▣',history:'◷',movie:'▣',auto_awesome:'✦'};
+                document.getElementById('month-label').textContent='December 2026';
+                document.querySelectorAll('#main .material-symbols-outlined, #ed-header .material-symbols-outlined')
+                    .forEach(e=>e.textContent=icons[e.textContent.trim()]||e.textContent);
+            }
+            renderSpending();
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        for mode, total, count in (("month", "₹135.5", 1), ("year", "₹225.5", 2)):
+            tab.evaluate("(mode) => {dctBudgetScope=mode; renderSpending()}", mode)
+            if (tab.locator(".dct-spend-hero > strong").text_content() != total or
+                tab.locator("#dct-spend-history .dct-spend-ticket").count() != count):
+                raise RuntimeError(f"Synthetic Spending Tracker totals did not render for {mode}")
+            (args.directory / f"web-spending-{mode}.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic spending tracker in both scopes at 320 x 640")
         browser.close()
 
 
