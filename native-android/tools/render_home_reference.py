@@ -230,6 +230,12 @@ def fixture(raw, apk):
     # Include only the inert form template, never its live search or submission handlers.
     editor_markup = "\n".join(lines[2010:2106]).removesuffix("`;")
     js += "const v=null, cin=[]; const screeningEditorMarkup=" + chr(96) + editor_markup + chr(96) + ";\n"
+    # Run only the pinned text parser, form field setters, format choice, receipt math and status.
+    # No OCR downloads, remote poster requests, storage, account or submission handlers.
+    js += "function applySyntheticTicket(root, text) {\nconst $ = s => root.querySelector(s), q = $;\n"
+    js += "\n".join(lines[2107:2109] + [lines[2110], lines[2120]] + lines[2359:2462]) + "\n"
+    js += "const parsed = extractTicketText(text);\n"
+    js += "\n".join(lines[2490:2499] + lines[2500:2504]) + "\ncalc();\n}\n"
     # Use the details builder up to the listener registration so the fixture cannot edit or delete.
     js += "\n".join(lines[1963:1969]) + "\n}\n"
     # Isolate the review template and its star markup from all event handlers.
@@ -430,18 +436,46 @@ def main():
             raise RuntimeError("Unexpected screening editor viewport")
         (args.directory / "web-screening-editor.png").write_bytes(png)
         print("Rendered synthetic screening editor at 320 x 640:", poster, scanner)
+        ticket = "\n".join([
+            "BookMyShow", "YOUR TICKET", "Movie: Synthetic Feature", "PVR Cedar House",
+            "Show Date: 16 Dec 2026", "Show Time: 7:30 PM", "Format: IMAX", "Seats: C12, C13",
+            "Booking ID: REF40925", "Original Ticket Price: INR 250.00", "Amount Paid: INR 175.00"
+        ])
+        original_editor = form.inner_html()
+        form.evaluate("""(root, text) => {
+            applySyntheticTicket(root, text);
+            root.querySelector('#dct-ticket-status span').textContent = '✦';
+            root.querySelector('#ti').scrollIntoView({block:'start'});
+        }""", ticket)
+        expected = {"ti": "Synthetic Feature", "ci": "PVR Cedar House", "dt": "2026-12-16",
+                    "dct-show-time": "19:30", "dct-seats": "C12, C13", "dct-booking-id": "REF40925",
+                    "dct-ticket-platform": "BookMyShow", "fm": "IMAX", "op": "250", "ds": "175"}
+        if any(form.locator("#" + key).input_value() != value for key, value in expected.items()):
+            raise RuntimeError("Website parser did not fill all ten synthetic screening fields")
         status = form.locator("#dct-ticket-status")
-        original_status = status.evaluate("""node => {
-            const original = node.innerHTML;
-            node.textContent = '✦ Detected 10 details from BookMyShow. Original ₹250 · Paid ₹175. Check the movie title and poster, then review and save.';
-            node.style.color = '#b9d9c7';
-            node.scrollIntoView({block: 'center'});
-            return original;
-        }""")
-        if not status.is_visible() or "Original ₹250 · Paid ₹175" not in status.inner_text():
-            raise RuntimeError("Synthetic scan status did not render in the website editor")
-        (args.directory / "web-screening-scan-review.png").write_bytes(tab.screenshot(animations="disabled"))
-        status.evaluate("(node, prior) => {node.innerHTML = prior; node.style.removeProperty('color');}", original_status)
+        if ("Detected 10 details from BookMyShow" not in status.inner_text()
+                or "Original ₹250 · Paid ₹175" not in status.inner_text()
+                or form.locator("#format-options .active").inner_text() != "IMAX"
+                or form.locator("#ticket-saved").inner_text() != "₹75"):
+            raise RuntimeError("Website scan review, projection or savings differs from the ticket")
+        for name, selectors in (("review", ["#ti", "#dct-ticket-status"]),
+                                ("receipt", ["#op", "#ds", "#ticket-saved"])):
+            if name == "receipt":
+                form.locator(".cm-ticket").evaluate("node => node.scrollIntoView({block: 'center'})")
+            for selector in selectors:
+                visible = form.locator(selector).evaluate("""node => {
+                    const r = node.getBoundingClientRect();
+                    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                    return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight &&
+                        r.left >= 0 && r.right <= innerWidth && node.contains(hit);
+                }""")
+                if not visible:
+                    raise RuntimeError(f"Website ticket field hidden or clipped: {selector}")
+            capture = tab.screenshot(animations="disabled")
+            if struct.unpack(">II", capture[16:24]) != (320, 640) or capture == png:
+                raise RuntimeError("Expected a distinct, full-size website scan capture")
+            (args.directory / f"web-screening-scan-{name}.png").write_bytes(capture)
+        form.evaluate("(root, original) => {root.innerHTML = original;}", original_editor)
         # Compare the same editor after selecting the synthetic test's projection format.
         format_options = form.locator(".cm-format-choice")
         if format_options.count() != 6:

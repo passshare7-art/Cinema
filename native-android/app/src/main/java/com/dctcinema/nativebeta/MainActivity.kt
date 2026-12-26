@@ -358,7 +358,7 @@ class MainActivity : FragmentActivity() {
     reviewTarget?.let{f->key(f.id){NativeReview(f,mutationBusy,mutationError,{if(!mutationBusy)reviewTarget=null},{r->mutate({Backend.saveReview(current,f,r)},{reviewTarget=null})})}}
     val deleting=deleteTarget
     if(deleting!=null) AlertDialog(onDismissRequest={if(!mutationBusy)deleteTarget=null},title={Text("Delete screening?")},text={Column{Text("Delete "+deleting.title+" from your diary? This uses the existing cloud deletion markers.");if(mutationError.isNotBlank())Text(mutationError,color=DctDestructive,fontSize=12.sp)}},confirmButton={TextButton(enabled=!mutationBusy&&!busy,onClick={mutate({Backend.delete(current,deleting)},{deleteTarget=null;films=films.filter{it.id!=deleting.id};status="Screening deleted."})}){Text(if(mutationBusy)"Deleting…" else "Delete",color=DctDestructive)}},dismissButton={TextButton(enabled=!mutationBusy,onClick={deleteTarget=null}){Text("Cancel")}})
-    if(editor) key(editTarget?.id?: "new"){
+    if(editor) key(current.id, editTarget?.id ?: "new"){
         MovieEditor(current,editTarget,period,mutationBusy,mutationError,scanOnOpen,{if(!mutationBusy){editor=false;editTarget=null;mutationError=""}},{draft,id->
             val previous=editTarget
             mutate({Backend.save(current,previous,id,draft)},{editor=false;editTarget=null;period=YearMonth.from(LocalDate.parse(draft.date));tab="Home";status="Saved to your account."})
@@ -520,18 +520,15 @@ private fun readableDate(date:String)=runCatching{LocalDate.parse(date).format(D
 internal fun compactMoney(v:Double)="₹"+NumberFormat.getNumberInstance(Locale("en","IN")).apply{maximumFractionDigits=2}.format(v)
 
 @Composable
-internal fun TicketScanReview(ticket: TicketFields) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(DctSuccess.copy(alpha = .08f))
-        .border(1.dp, DctSuccess.copy(alpha = .22f), shape).padding(12.dp).testTag("ticket-scan-review"),
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+private fun TicketScanReview(ticket: TicketFields) {
+    Column(Modifier.fillMaxWidth().testTag("ticket-scan-review"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text("Detected ${ticket.fieldsCount()} details from ${ticket.platform ?: "your ticket"}",
-            color = DctSuccess, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+            color = Color(0xFFB9D9C7), fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
         val original = ticket.original?.let { "Original ${compactMoney(it.toDouble())}" } ?: "Original price not detected"
         val paid = ticket.paid?.let { "Paid ${compactMoney(it.toDouble())}" } ?: "Paid amount not detected"
-        Text("$original · $paid", fontSize = 12.sp, lineHeight = 17.sp)
-        Text("Check the movie title and poster, then review every field before saving.", color = Muted,
-            fontSize = 11.sp, lineHeight = 15.sp)
+        Text("$original · $paid", fontSize = 11.sp, lineHeight = 15.sp)
+        Text("Check the movie title and poster, then review and save.", color = Color(0xFFB9D9C7),
+            fontSize = 10.sp, lineHeight = 14.sp)
     }
 }
 
@@ -1010,7 +1007,11 @@ internal data class MovieDraft(val title:String,val date:String,val cinema:Strin
 private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
 private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,scanOnOpen:Boolean,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
+@Composable internal fun MovieEditor(
+    session: Session, previous: Screening?, period: YearMonth, busy: Boolean, serverError: String,
+    scanOnOpen: Boolean, onClose: () -> Unit, onSave: (MovieDraft, Long) -> Unit,
+    searchMovies: suspend (Session, String) -> List<MovieHit> = Backend::search
+) {
     val scope=rememberCoroutineScope()
     val id=remember{previous?.id?.toLongOrNull()?:System.currentTimeMillis()}
     var title by remember{mutableStateOf(previous?.title.orEmpty())}
@@ -1042,51 +1043,87 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     var scanMessage by remember { mutableStateOf("") }
     var scanResult by remember { mutableStateOf<TicketFields?>(null) }
     var scanned by remember{mutableStateOf(false)}
-    val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-        if(uri!=null&&!busy&&!scanning){
-            scanning = true
-            scanResult = null
-            scanMessage = "Reading ticket on your device…"
-            scope.launch{
-                try{
-                    val t=NativeTicketScanner.read(context,uri)
-                    if(t.fieldsCount()==0){scanMessage="No reliable ticket fields found. Try a clearer file or enter the details manually."}
-                    else{
-                        scanned=true
-                        t.title?.let{if(!it.equals(title,true)){poster="";posterChanged=true;genre=""};title=it.take(80)}
-                        t.cinema?.let{cinema=it.take(80)}
-                        t.format?.let{format=it}
-                        t.date?.let{date=it}
-                        t.time?.let{time=it}
-                        t.seats?.let{seats=it.take(80)}
-                        t.bookingId?.let{booking=it.take(100)}
-                        t.platform?.let{platform=it}
-                        t.original?.let{originalText=it.toPlainString()}
-                        t.paid?.let{paidText=it.toPlainString()}
-                        scanMessage = ""
-                        scanResult = t
-                        val q=t.title
-                        if(q!=null){
-                            searching=true;hits=emptyList()
-                            try{val matches=Backend.search(session,q);if(title==q.take(80)){hits=matches;searchMessage=if(matches.isEmpty())"No poster matches." else "Choose the correct film and poster."}}
-                            catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. Try manually."}
-                            finally{searching=false}
-                        }
+    fun findMovies(query: String, fromScan: Boolean) {
+        searching = true
+        hits = emptyList()
+        searchMessage = ""
+        scope.launch {
+            try {
+                val result = searchMovies(session, query)
+                if (title.trim() == query) {
+                    hits = result
+                    searchMessage = when {
+                        result.isEmpty() && fromScan -> "No poster matches."
+                        result.isEmpty() -> "No movie matches. Enter details manually."
+                        fromScan -> "Choose the correct film and poster."
+                        else -> "Choose the correct film."
                     }
-                }catch(e:CancellationException){throw e}
-                catch(e:Exception){scanMessage="Could not scan this file. Try a clear image or a PDF under 20 MB."}
-                finally{scanning=false}
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (title.trim() == query) searchMessage = "Poster search unavailable. You can still enter details manually."
+            } finally {
+                searching = false
             }
         }
     }
-    LaunchedEffect(Unit){if(scanOnOpen)picker.launch(arrayOf("image/*","application/pdf"))}
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !busy && !scanning && !posterLoading && !searching) {
+            scanning = true
+            scanResult = null
+            error = ""
+            scanMessage = "Reading ticket on your device…"
+            scope.launch {
+                val ticket = try {
+                    NativeTicketScanner.read(context, uri)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    scanMessage = "Could not scan this file. Try a clear image or a PDF under 20 MB."
+                    return@launch
+                } finally {
+                    scanning = false
+                }
+                if (ticket.fieldsCount() == 0) {
+                    scanMessage = "No reliable ticket fields found. Try a clearer file or enter the details manually."
+                    return@launch
+                }
+                scanned = true
+                ticket.title?.let {
+                    if (!it.equals(title, true)) {
+                        poster = ""
+                        posterChanged = true
+                        posterMessage = ""
+                        genre = ""
+                    }
+                    title = it.take(80)
+                }
+                ticket.cinema?.let { cinema = it.take(80) }
+                ticket.format?.let { format = it }
+                ticket.date?.let { date = it }
+                ticket.time?.let { time = it }
+                ticket.seats?.let { seats = it.take(80) }
+                ticket.bookingId?.let { booking = it.take(100) }
+                ticket.platform?.let { platform = it }
+                ticket.original?.let { originalText = it.toPlainString() }
+                ticket.paid?.let { paidText = it.toPlainString() }
+                scanMessage = ""
+                scanResult = ticket
+                if (ticket.title != null) findMovies(title.trim(), fromScan = true)
+            }
+        }
+    }
+    fun pickTicket() = picker.launch(arrayOf("image/*", "application/pdf"))
+    LaunchedEffect(Unit) { if (scanOnOpen) pickTicket() }
     val o=originalText.toBigDecimalOrNull()
     val p=paidText.ifBlank{"0"}.toBigDecimalOrNull()
     val scroll = rememberScrollState()
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <= 380
     val inset = if (compact) 13.dp else 20.dp
     val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val controlsLocked = busy || scanning || posterLoading
+    val fieldsLocked = busy || scanning
+    val controlsLocked = fieldsLocked || posterLoading
     val saving by rememberUpdatedState(busy)
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onClose() },
@@ -1116,9 +1153,9 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 560.dp)
                 .verticalScroll(scroll).testTag("screening-editor-fields"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("MOVIE TITLE", fontSize = 10.sp, color = DctAmber, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
-                EditorField("Movie title", title, { title = it.take(80); hits = emptyList() }, busy)
+                EditorField("Movie title", title, { title = it.take(80); hits = emptyList(); searchMessage = "" }, fieldsLocked)
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 11.dp)) {
-                    EditorToolPanel(Modifier.weight(.9f).fillMaxHeight()) {
+                    EditorToolPanel(Modifier.weight(if (compact) .85f else .9f).fillMaxHeight()) {
                         Text("OFFICIAL ARTWORK", color = DctAmber, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
                         val posterLayout = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 100.dp).fillMaxWidth()
                             .aspectRatio(100f / 145f).clip(RoundedCornerShape(13.dp))
@@ -1132,43 +1169,43 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                             poster = ""; posterChanged = true; posterMessage = "Poster cleared."
                         }
                     }
-                    EditorToolPanel(Modifier.weight(1.1f).fillMaxHeight()) {
+                    EditorToolPanel(Modifier.weight(if (compact) 1.15f else 1.1f).fillMaxHeight()) {
                         ScreeningChoiceIcon(true, DctAmber)
                         Text("SCANNER", color = DctInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("Upload a ticket image or PDF to automatically fill your screening details.",
                             fontSize = 11.sp, lineHeight = 15.sp, color = Muted)
                         EditorToolButton(if (scanning) "Scanning…" else "Upload Ticket / Scan Now",
-                            !busy && !scanning && !searching, accent = Lilac) {
-                            picker.launch(arrayOf("image/*", "application/pdf"))
+                            !controlsLocked && !searching, accent = Lilac) {
+                            pickTicket()
                         }
-                        Text("Supports ticket screenshots, photos and PDFs", fontSize = 10.sp, lineHeight = 13.sp, color = Muted)
-                        EditorToolButton(if (searching) "Searching…" else "Find movie / poster", !busy && !searching && title.trim().length >= 2) {
-                            val q=title.trim();searching=true;searchMessage="";hits=emptyList()
-                            scope.launch{try{val result=Backend.search(session,q);if(title.trim()==q){hits=result;searchMessage=if(result.isEmpty())"No movie matches. Enter details manually." else "Choose the correct film."}}catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. You can still enter details manually."}finally{searching=false}}
+                        val ticket = scanResult
+                        if (ticket != null) TicketScanReview(ticket)
+                        else Text(scanMessage.ifBlank { "Supports ticket screenshots, photos and PDFs" },
+                            fontSize = 10.sp, lineHeight = 14.sp, color = Muted)
+                        EditorToolButton(if (searching) "Searching…" else "Find movie / poster", !controlsLocked && !searching && title.trim().length >= 2) {
+                            findMovies(title.trim(), fromScan = false)
                         }
                     }
                 }
-                if (scanMessage.isNotBlank()) Text(scanMessage, fontSize = 11.sp, color = Muted)
-                scanResult?.let { TicketScanReview(it) }
                 if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
                 if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
-                hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
+                hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!controlsLocked){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
                     if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
                     Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
                 }}
-                ProjectionFormatGrid(format, busy) { format = it }
-                EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},busy)
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!busy,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
-                EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},busy)
-                EditorField("Show time (HH:mm)",time,{time=it.take(5)},busy)
-                EditorField("Seat(s)",seats,{seats=it.take(80)},busy)
-                EditorField("Booking ID / Reference",booking,{booking=it.take(100)},busy)
-                EditorField("Ticket platform",platform,{platform=it.take(60)},busy)
+                ProjectionFormatGrid(format, fieldsLocked) { format = it }
+                EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},fieldsLocked)
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!fieldsLocked,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
+                EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},fieldsLocked)
+                EditorField("Show time (HH:mm)",time,{time=it.take(5)},fieldsLocked)
+                EditorField("Seat(s)",seats,{seats=it.take(80)},fieldsLocked)
+                EditorField("Booking ID / Reference",booking,{booking=it.take(100)},fieldsLocked)
+                EditorField("Ticket platform",platform,{platform=it.take(60)},fieldsLocked)
                 ScreeningReceipt(
-                    originalText, paidText, if (o != null && p != null) o.subtract(p) else null, busy,
+                    originalText, paidText, if (o != null && p != null) o.subtract(p) else null, fieldsLocked,
                     onOriginal = { originalText = it.take(14) }, onPaid = { paidText = it.take(14) }
                 )
-                ScreeningGenre(genre, busy) { genre = it }
+                ScreeningGenre(genre, fieldsLocked) { genre = it }
                 ScreeningRating(rating, busy) { rating = it }
                 ScreeningMasterpiece(masterpiece, busy) { masterpiece = it }
                 Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
