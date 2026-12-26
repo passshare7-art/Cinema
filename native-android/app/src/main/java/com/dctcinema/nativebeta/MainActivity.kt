@@ -989,7 +989,8 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                         Text("SCANNER", color = DctInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("Upload a ticket image or PDF to automatically fill your screening details.",
                             fontSize = 11.sp, lineHeight = 15.sp, color = Muted)
-                        EditorToolButton(if (scanning) "Scanning…" else "Upload Ticket / Scan Now", !busy && !scanning && !searching) {
+                        EditorToolButton(if (scanning) "Scanning…" else "Upload Ticket / Scan Now",
+                            !busy && !scanning && !searching, accent = Lilac) {
                             picker.launch(arrayOf("image/*", "application/pdf"))
                         }
                         Text("Supports ticket screenshots, photos and PDFs", fontSize = 10.sp, lineHeight = 13.sp, color = Muted)
@@ -1006,8 +1007,7 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                     if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
                     Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
                 }}
-                Text("PROJECTION FORMAT",fontSize=10.sp,color=Lilac)
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)){items((formatsList+format).distinct()){v->FilterChip(selected=v==format,enabled=!busy,onClick={format=v},label={Text(if(v=="Standard")"Digital"else v,fontSize=11.sp)})}}
+                ProjectionFormatGrid(format, busy) { format = it }
                 EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},busy)
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!busy,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
                 EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},busy)
@@ -1015,10 +1015,10 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
                 EditorField("Seat(s)",seats,{seats=it.take(80)},busy)
                 EditorField("Booking ID / Reference",booking,{booking=it.take(100)},busy)
                 EditorField("Ticket platform",platform,{platform=it.take(60)},busy)
-                Text("TICKET ECONOMICS",fontSize=10.sp,color=Lilac)
-                EditorField("Original ticket price (₹)",originalText,{originalText=it.take(14)},busy,true)
-                EditorField("Actual paid (₹)",paidText,{paidText=it.take(14)},busy,true)
-                if(o!=null&&p!=null)Text("Your savings: "+compactMoney(o.subtract(p).toDouble()),color=DctSuccess,fontWeight=FontWeight.Bold)
+                ScreeningReceipt(
+                    originalText, paidText, if (o != null && p != null) o.subtract(p) else null, busy,
+                    onOriginal = { originalText = it.take(14) }, onPaid = { paidText = it.take(14) }
+                )
                 Text("GENRE",fontSize=10.sp,color=Lilac)
                 LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((listOf("")+genresList+genre).distinct()){g->FilterChip(selected=g==genre,enabled=!busy,onClick={genre=g},label={Text(g.ifBlank{"Auto / unset"},fontSize=11.sp)})}}
                 Text("PERSONAL RATING · "+(rating?.let{String.format(Locale.US,"%.1f / 5.0",it)}?:"Not rated"),fontSize=10.sp,color=Lilac)
@@ -1056,6 +1056,97 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
 }
 
 @Composable
+private fun ProjectionFormatGrid(format: String, busy: Boolean, onFormat: (String) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Projection Format", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Choose the presentation you watched", fontSize = 11.sp, lineHeight = 15.sp, color = Muted)
+        Column(Modifier.fillMaxWidth().testTag("projection-formats").clip(shape).background(Night.copy(alpha = .45f))
+            .border(1.dp, DctInk.copy(alpha = .12f), shape).padding(5.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            (formatsList + format).distinct().chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    row.forEach { value ->
+                        val chosen = value == format
+                        val pill = CircleShape
+                        val start by androidx.compose.animation.animateColorAsState(
+                            if (chosen) Color(0xFFFBBF24) else DctInk.copy(alpha = .04f),
+                            animationSpec = androidx.compose.animation.core.tween(180), label = "format background"
+                        )
+                        val end by androidx.compose.animation.animateColorAsState(
+                            if (chosen) Color(0xFFD97706) else DctInk.copy(alpha = .04f),
+                            animationSpec = androidx.compose.animation.core.tween(180), label = "format shade"
+                        )
+                        Box(Modifier.weight(1f).heightIn(min = 40.dp).clip(pill)
+                            .background(Brush.horizontalGradient(listOf(start, end)))
+                            .border(1.dp, DctInk.copy(alpha = if (chosen) .40f else .18f), pill)
+                            .clickable(enabled = !busy, role = Role.RadioButton) { onFormat(value) }
+                            .semantics { selected = chosen }.padding(horizontal = 4.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(if (value == "Standard") "Digital" else value,
+                                fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (chosen) Color(0xFF321D00) else DctInk,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreeningReceipt(
+    original: String, paid: String, difference: BigDecimal?, busy: Boolean,
+    onOriginal: (String) -> Unit, onPaid: (String) -> Unit
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(Modifier.fillMaxWidth().testTag("screening-receipt").clip(shape)
+        .background(Brush.linearGradient(listOf(DctAmber.copy(alpha = .10f), DctInk.copy(alpha = .025f))))
+        .border(1.dp, DctAmber.copy(alpha = .24f), shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("SCREENING RECEIPT", fontSize = 9.sp, lineHeight = 12.sp, color = DctAmber,
+                letterSpacing = 1.35.sp, fontWeight = FontWeight.Bold)
+            Text("Ticket Economics", fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
+        }
+        BoxWithConstraints {
+            val compact = maxWidth < 224.dp
+            val fields: @Composable (Modifier, String, String, (String) -> Unit) -> Unit = { field, label, value, update ->
+                Column(field, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, color = DctInk)
+                    OutlinedTextField(value, update, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth()
+                        .semantics { contentDescription = label },
+                        prefix = { Text("₹", color = DctAmber) }, placeholder = { Text("0.00", color = Muted) },
+                        shape = RoundedCornerShape(14.dp), textStyle = MaterialTheme.typography.bodyMedium,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Night.copy(alpha = .38f),
+                            unfocusedContainerColor = Night.copy(alpha = .38f),
+                            focusedBorderColor = DctAmber, unfocusedBorderColor = DctInk.copy(alpha = .18f)
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                }
+            }
+            if (compact) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                fields(Modifier.fillMaxWidth(), "Original ticket price", original, onOriginal)
+                fields(Modifier.fillMaxWidth(), "Actual paid", paid, onPaid)
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                fields(Modifier.weight(1f), "Original ticket price", original, onOriginal)
+                fields(Modifier.weight(1f), "Actual paid", paid, onPaid)
+            }
+        }
+        HorizontalDivider(color = DctAmber.copy(alpha = .20f))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("YOUR SAVINGS", fontSize = 10.sp, color = Muted, letterSpacing = .9.sp, fontWeight = FontWeight.Bold)
+            Text(difference?.let { compactMoney(it.toDouble()) } ?: "—", fontSize = 16.sp,
+                fontWeight = FontWeight.Bold, color = if (difference != null && difference.signum() >= 0) DctSuccess else Muted)
+        }
+    }
+}
+
+@Composable
 private fun EditorToolPanel(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(20.dp)
     Column(modifier.clip(shape).background(DctInk.copy(alpha = .05f))
@@ -1064,14 +1155,14 @@ private fun EditorToolPanel(modifier: Modifier, content: @Composable ColumnScope
 }
 
 @Composable
-private fun EditorToolButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun EditorToolButton(label: String, enabled: Boolean, accent: Color = DctAmber, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape)
-        .background(DctAmber.copy(alpha = .09f)).border(1.dp, DctAmber.copy(alpha = .22f), shape)
+        .background(accent.copy(alpha = .14f)).border(1.dp, accent.copy(alpha = .36f), shape)
         .clickable(role = Role.Button, enabled = enabled, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center) {
         Text(label, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
-            color = if (enabled) DctAmber else Muted,
+            color = if (enabled) accent else Muted,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

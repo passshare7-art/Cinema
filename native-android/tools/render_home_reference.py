@@ -369,6 +369,32 @@ def main():
             raise RuntimeError("Unexpected screening editor viewport")
         (args.directory / "web-screening-editor.png").write_bytes(png)
         print("Rendered synthetic screening editor at 320 x 640:", poster, scanner)
+        # Compare the same editor after selecting the synthetic test's projection format.
+        format_options = form.locator(".cm-format-choice")
+        if format_options.count() != 6:
+            raise RuntimeError("Projection format grid is missing its six standard choices")
+        form.locator("#format-options").evaluate("""grid => {
+            grid.querySelector(".active").classList.remove("active");
+            grid.querySelector('[data-format="Dolby"]').classList.add("active");
+            grid.scrollIntoView({block: 'center'});
+        }""")
+        format_rows = format_options.evaluate_all("nodes => nodes.map(n => Math.round(n.getBoundingClientRect().y))")
+        if len(set(format_rows)) != 2 or any(format_rows.count(row) != 3 for row in set(format_rows)):
+            raise RuntimeError(f"Projection choices are not in two rows of three: {format_rows}")
+        (args.directory / "web-screening-formats.png").write_bytes(tab.screenshot(animations="disabled"))
+        form.locator("#op").fill("200.00")
+        form.locator("#ds").fill("135.50")
+        form.locator("#ticket-saved").evaluate("""node => {
+            const form = node.closest('form');
+            const original = Number(form.querySelector('#op').value);
+            const paid = Number(form.querySelector('#ds').value);
+            node.textContent = inr(Math.max(original - paid, 0));
+        }""")
+        form.locator(".cm-ticket").evaluate("node => node.scrollIntoView({block: 'center'})")
+        if form.locator("#ticket-saved").text_content() != "₹64.5":
+            raise RuntimeError("Unexpected savings in synthetic receipt")
+        (args.directory / "web-screening-receipt.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic screening formats and receipt at 320 x 640")
         browser.close()
 
 
