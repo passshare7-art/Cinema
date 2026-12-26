@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -31,7 +32,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -50,6 +53,40 @@ private data class CinemaMemory(
     val movieLabel: String get() = listOf(film.title, film.cinema).filter { it.isNotBlank() }.joinToString(" · ")
 }
 
+internal data class MemoryDraft(val title: String, val mood: String, val story: String, val highlight: String)
+
+internal sealed interface MemoryChange {
+    val id: String
+    data class Add(override val id: String, val draft: MemoryDraft) : MemoryChange
+    data class Edit(override val id: String, val draft: MemoryDraft) : MemoryChange
+    data class Remove(override val id: String) : MemoryChange
+}
+
+internal fun applyMemoryChange(film: Screening, change: MemoryChange, timestamp: String): JSONObject {
+    check(!film.legacy) { "Record is a release entry." }
+    val data = JSONObject(film.raw)
+    val original = data.optJSONArray("memories")
+    check(original != null || data.isNull("memories")) { "Record contains an unsupported memory format." }
+    val records = original ?: JSONArray()
+    val matches = (0 until records.length()).filter { records.optJSONObject(it)?.optString("id") == change.id }
+    check(matches.size == if (change is MemoryChange.Add) 0 else 1) { "Record changed elsewhere. Refresh before editing again." }
+    when (change) {
+        is MemoryChange.Add -> records.put(updatedMemory(JSONObject().put("id", change.id).put("createdAt", timestamp),
+            film, change.draft, timestamp))
+        is MemoryChange.Edit -> updatedMemory(records.getJSONObject(matches.single()), film, change.draft, timestamp)
+        is MemoryChange.Remove -> records.remove(matches.single())
+    }
+    if (records.length() == 0) data.remove("memories") else data.put("memories", records)
+    return data
+}
+
+private fun updatedMemory(record: JSONObject, film: Screening, draft: MemoryDraft, timestamp: String): JSONObject {
+    require(draft.story.isNotBlank() || draft.highlight.isNotBlank())
+    return record.put("title", draft.title.trim().take(80).ifBlank { film.title })
+        .put("mood", draft.mood).put("story", draft.story.trim().take(1600))
+        .put("highlight", draft.highlight.trim().take(220)).put("updatedAt", timestamp)
+}
+
 private fun memoriesFrom(films: List<Screening>): List<CinemaMemory> = films.flatMap { film ->
     val records = runCatching { JSONObject(film.raw).optJSONArray("memories") }.getOrNull()
         ?: return@flatMap emptyList()
@@ -65,13 +102,25 @@ private fun memoriesFrom(films: List<Screening>): List<CinemaMemory> = films.fla
 }.sortedByDescending { it.createdAt }
 
 @Composable
-internal fun CinemaMemories(films: List<Screening>) {
+internal fun CinemaMemories(
+    films: List<Screening>, busy: Boolean, error: String, clearError: () -> Unit,
+    onChange: (Screening, MemoryChange, () -> Unit) -> Unit
+) {
     val diary = remember(films) { films.filterNot { it.legacy } }
     val memories = remember(diary) { memoriesFrom(diary) }
     val months = remember(memories) { memories.mapNotNull { SpendingReport.period(it.createdAt.take(7), false) }.distinct().size }
     var query by remember { mutableStateOf("") }
     var mood by remember { mutableStateOf("All") }
     var selected by remember { mutableStateOf<CinemaMemory?>(null) }
+    var editing by remember { mutableStateOf<CinemaMemory?>(null) }
+    var editorOpen by remember { mutableStateOf(false) }
+    val eligible = remember(diary) { diary.filter { it.date.isNotBlank() && it.title.isNotBlank() }.sortedByDescending { it.date } }
+    fun openEditor(memory: CinemaMemory?) {
+        clearError()
+        selected = null
+        editing = memory
+        editorOpen = true
+    }
     val focus = LocalFocusManager.current
     val visible = remember(memories, query, mood) {
         val search = query.trim()
@@ -92,6 +141,10 @@ internal fun CinemaMemories(films: List<Screening>) {
                     fontWeight = FontWeight.ExtraBold, letterSpacing = (-.7).sp)
                 Text("Keep the moments that made a screening yours — the feeling, the scene, the people and everything you want to remember.",
                     color = memoryMuted, fontSize = 11.sp, lineHeight = 17.sp)
+                Button(onClick = { openEditor(null) }, enabled = !busy && eligible.isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(containerColor = memoryLilac, contentColor = Color(0xFF231A38))) {
+                    Text("Save a memory")
+                }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -151,7 +204,18 @@ internal fun CinemaMemories(films: List<Screening>) {
                     if (memory.story.isNotBlank()) Text(memory.story)
                     if (memory.highlight.isNotBlank() && memory.highlight != memory.story) Text(memory.highlight, color = memoryLilac)
                 }
-            }, confirmButton = { TextButton(onClick = { selected = null }) { Text("Close") } })
+            },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text("Close") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { openEditor(memory) }) { Text("Edit memory") } })
+    }
+    if (editorOpen) {
+        MemoryEditor(eligible, editing, busy, error, onClose = { editorOpen = false }) { film, change ->
+            onChange(film, change) {
+                editorOpen = false
+                query = ""
+                mood = "All"
+            }
+        }
     }
 }
 
@@ -199,4 +263,105 @@ private fun MemoryPanel(modifier: Modifier = Modifier, featured: Boolean = false
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(colors))
         .border(1.dp, memoryEdge, shape).padding(if (featured) 15.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MemoryEditor(
+    films: List<Screening>, existing: CinemaMemory?, busy: Boolean, error: String, onClose: () -> Unit,
+    submit: (Screening, MemoryChange) -> Unit
+) {
+    var film by remember { mutableStateOf(existing?.film ?: films.firstOrNull()) }
+    val memoryId = remember { existing?.id ?: UUID.randomUUID().toString() }
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var mood by remember { mutableStateOf(existing?.mood.orEmpty()) }
+    var story by remember { mutableStateOf(existing?.story.orEmpty()) }
+    var highlight by remember { mutableStateOf(existing?.highlight.orEmpty()) }
+    var selectingFilm by remember { mutableStateOf(false) }
+    var selectingMood by remember { mutableStateOf(false) }
+    var confirmingDelete by remember { mutableStateOf(false) }
+    var validation by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val saving by rememberUpdatedState(busy)
+    val amoled = MaterialTheme.colorScheme.background == Color.Black
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onClose() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true,
+            confirmValueChange = { !saving || it != SheetValue.Hidden }),
+        sheetMaxWidth = 520.dp, containerColor = if (amoled) Color(0xFF141414) else Color(0xFF1C2135),
+        contentColor = DctForeground
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text("YOUR PERSONAL CINEMA SCRAPBOOK", color = memoryLilac, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text(if (existing == null) "Save this moment" else "Edit your memory", fontSize = 21.sp, lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                .testTag("memory-editor-fields"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Screening", fontSize = 12.sp, color = memoryMuted)
+                if (existing == null) OutlinedButton(onClick = { focus.clearFocus(); selectingFilm = true }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().testTag("memory-screening")) {
+                    Text(film?.let { "${it.title} · ${it.date}" } ?: "Choose a screening",
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                } else Text("${existing.film.title} · ${existing.dateLabel}", fontSize = 13.sp)
+                OutlinedTextField(title, { title = it.take(80) }, enabled = !busy, singleLine = true,
+                    label = { Text("Memory title") }, modifier = Modifier.fillMaxWidth().testTag("memory-title"))
+                Box {
+                    OutlinedButton(onClick = { focus.clearFocus(); selectingMood = true }, enabled = !busy) {
+                        Text(mood.ifBlank { "Choose a feeling (optional)" })
+                    }
+                    DropdownMenu(expanded = selectingMood, onDismissRequest = { selectingMood = false }) {
+                        (listOf("") + memoryMoods.drop(1)).forEach { value ->
+                            DropdownMenuItem(text = { Text(value.ifBlank { "No feeling selected" }) },
+                                onClick = { mood = value; selectingMood = false })
+                        }
+                    }
+                }
+                OutlinedTextField(story, { story = it.take(1600); validation = false }, enabled = !busy, minLines = 2, maxLines = 5,
+                    label = { Text("The story behind this screening") }, modifier = Modifier.fillMaxWidth().testTag("memory-story"))
+                OutlinedTextField(highlight, { highlight = it.take(220); validation = false }, enabled = !busy, minLines = 1, maxLines = 3,
+                    label = { Text("Favourite moment") }, modifier = Modifier.fillMaxWidth().testTag("memory-highlight"))
+                if (existing != null) TextButton(onClick = { focus.clearFocus(); confirmingDelete = true },
+                    enabled = !busy, modifier = Modifier.testTag("memory-delete")) {
+                    Text("Delete this memory", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            if (validation) Text("Add a story or a favourite moment before saving.", color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp, lineHeight = 16.sp)
+            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 16.sp)
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                TextButton(enabled = !busy, onClick = onClose) { Text("Cancel") }
+                Button(enabled = !busy && film != null, onClick = {
+                    focus.clearFocus()
+                    val target = film ?: return@Button
+                    validation = story.isBlank() && highlight.isBlank()
+                    if (!validation) {
+                        val draft = MemoryDraft(title, mood, story, highlight)
+                        submit(target, if (existing == null) MemoryChange.Add(memoryId, draft) else MemoryChange.Edit(memoryId, draft))
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = memoryLilac, contentColor = Color(0xFF231A38))) {
+                    Text(if (busy) "Saving…" else if (existing == null) "Save memory" else "Save changes")
+                }
+            }
+        }
+    }
+    if (selectingFilm) AlertDialog(onDismissRequest = { selectingFilm = false }, title = { Text("Choose a screening") },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(films, key = { it.id }) { visit ->
+                    TextButton(onClick = { film = visit; selectingFilm = false }) {
+                        Text("${visit.title} · ${visit.date}")
+                    }
+                }
+            }
+        }, confirmButton = { TextButton(onClick = { selectingFilm = false }) { Text("Cancel") } })
+    if (confirmingDelete && existing != null) AlertDialog(onDismissRequest = { confirmingDelete = false },
+        title = { Text("Delete this memory?") }, text = { Text("The screening will stay in your diary.") },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                confirmingDelete = false
+                submit(existing.film, MemoryChange.Remove(existing.id))
+            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        }, dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } })
 }

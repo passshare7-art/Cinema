@@ -374,7 +374,7 @@ class NativeShellUiTest {
                     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                         CinemaHeader(tab, false, null, {}, {}, {}, {}, {}, false, onMemories = { tab = "Memories" })
                         Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
-                            if (tab == "Memories") CinemaMemories(listOf(november, december, imported))
+                            if (tab == "Memories") CinemaMemories(listOf(november, december, imported), false, "", {}) { _, _, _ -> }
                         }
                         CinemaTabBar(tab, false) { tab = it }
                     }
@@ -404,6 +404,73 @@ class NativeShellUiTest {
         search.performImeAction()
         scrapbook.performScrollToNode(hasText("No memories match this filter"))
         rule.onNodeWithText("No memories match this filter").assertIsDisplayed()
+    }
+
+    @Test fun memoriesEditsOneScreeningWithoutChangingOtherFields() {
+        val initial = Screening("601", "Synthetic November Screening", "2026-11-10", "Synthetic Cinema", "2D",
+            "", false, 100.0, 0.0, false, null, "", "", "", "", "", """
+                {"foreign":{"flag":true},"review":{"overall":4.5},"memories":[
+                {"id":"memory-a","title":"The first applause","story":"The audience applauded together.",
+                "highlight":"The last scene","mood":"Magical","createdAt":"2026-11-11T10:00:00Z","futureField":"keep"},
+                {"id":"memory-other","title":"Keep this memory","createdAt":"2026-11-08T10:00:00Z"}]}
+                """.trimIndent(), "")
+        var screening by mutableStateOf(initial)
+        var changes = 0
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                Surface(Modifier.fillMaxSize().safeDrawingPadding(), contentColor = DctForeground) {
+                    CinemaMemories(listOf(screening), false, "", {}) { film, change, done ->
+                        assertEquals(initial.id, film.id)
+                        val data = applyMemoryChange(film, change, "2026-12-26T11:00:00Z")
+                        screening = film.copy(raw = data.toString())
+                        changes++
+                        done()
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Save a memory").performClick()
+        rule.onNodeWithText("Save memory").performClick()
+        rule.onNodeWithText("Add a story or a favourite moment before saving.").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(0, changes) }
+        val story = rule.onNodeWithTag("memory-story")
+        story.performScrollTo().performTextReplacement("A second synthetic memory.")
+        rule.onNodeWithText("Save memory").performClick()
+        rule.runOnIdle {
+            val data = JSONObject(screening.raw)
+            assertEquals(3, data.getJSONArray("memories").length())
+            assertEquals("A second synthetic memory.", data.getJSONArray("memories").getJSONObject(2).getString("story"))
+            assertEquals(1, changes)
+            screening = initial
+        }
+        rule.onNodeWithTag("memory-featured").performClick()
+        rule.onNodeWithText("Edit memory").performClick()
+        rule.onNodeWithTag("memory-title").assertTextContains("The first applause")
+        VisualEvidence.capture("memories-editor", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        story.performScrollTo().performTextReplacement("Updated synthetic story.")
+        rule.onNodeWithText("Save changes").performClick()
+        rule.runOnIdle {
+            val data = JSONObject(screening.raw)
+            val memories = data.getJSONArray("memories")
+            val revised = memories.getJSONObject(0)
+            assertEquals("Updated synthetic story.", revised.getString("story"))
+            assertEquals("2026-11-11T10:00:00Z", revised.getString("createdAt"))
+            assertEquals("keep", revised.getString("futureField"))
+            assertEquals("memory-other", memories.getJSONObject(1).getString("id"))
+        }
+        rule.onNodeWithTag("memory-featured").performClick()
+        rule.onNodeWithText("Edit memory").performClick()
+        rule.onNodeWithTag("memory-delete").performScrollTo().performClick()
+        rule.onNodeWithText("Delete").performClick()
+        rule.runOnIdle {
+            val data = JSONObject(screening.raw)
+            val memories = data.getJSONArray("memories")
+            assertEquals(1, memories.length())
+            assertEquals("memory-other", memories.getJSONObject(0).getString("id"))
+            assertEquals(true, data.getJSONObject("foreign").getBoolean("flag"))
+            assertEquals(4.5, data.getJSONObject("review").getDouble("overall"), 0.0)
+            assertEquals(3, changes)
+        }
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

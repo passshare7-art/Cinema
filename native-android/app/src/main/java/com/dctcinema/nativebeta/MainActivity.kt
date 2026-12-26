@@ -166,7 +166,12 @@ internal object Backend {
         if(JSONArray(response).length()!=1)throw IllegalStateException("Record changed elsewhere. Refresh before editing again.")
     }
     suspend fun saveReview(s:Session,f:Screening,review:JSONObject){
-        val data=JSONObject(f.raw).put("review",review)
+        updateScreeningData(s, f, JSONObject(f.raw).put("review", review))
+    }
+    suspend fun saveMemory(s: Session, film: Screening, change: MemoryChange) {
+        updateScreeningData(s, film, applyMemoryChange(film, change, Instant.now().toString()))
+    }
+    private suspend fun updateScreeningData(s: Session, f: Screening, data: JSONObject) {
         val body=JSONObject().put("data",data).put("updated_at",Instant.now().toString())
         val response=call("/rest/v1/movies?id=eq."+f.id.toLong()+"&user_id=eq."+s.id+"&updated_at=eq."+enc(f.updatedAt),s.token,body,"PATCH","return=representation")
         if(JSONArray(response).length()!=1)throw IllegalStateException("Record changed elsewhere. Refresh before editing again.")
@@ -408,7 +413,11 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     }
-                    "Memories" -> key(current.id) { CinemaMemories(films) }
+                    "Memories" -> key(current.id) {
+                        CinemaMemories(films, busy || mutationBusy, mutationError, { mutationError = "" }) { film, change, done ->
+                            mutate({ Backend.saveMemory(current, film, change) }, done)
+                        }
+                    }
                     "Spending" -> {
                         val limits = remember(thisContext, current.id) {
                             SpendingLimits(thisContext.getSharedPreferences("dct_spending_limits", android.content.Context.MODE_PRIVATE), current.id)

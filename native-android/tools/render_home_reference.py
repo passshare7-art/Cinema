@@ -236,8 +236,8 @@ def fixture(raw, apk):
     js += "\n".join(lines[1866:1873]) + "\n}\n"
     js += "\n".join(lines[1856:1866]) + "\n"
     js += "\n".join(lines[1817:1854]).replace("localStorage.getItem(goalKey)", "syntheticSpendingGoal(goalKey)") + "\n"
-    # Read-only Memories markup and formatting. No editor or write handlers are loaded.
-    js += "\n".join(lines[4306:4323]) + "\n"
+    # Keep the Memories page and editor template, stopping before the editor's event handlers.
+    js += "\n".join(lines[4306:4333]) + "\n}\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -656,7 +656,14 @@ def main():
             raise RuntimeError("Synthetic memory mood filter did not render")
         entries.evaluate("node => node.scrollIntoView({block: 'center'})")
         (args.directory / "web-memories-filtered.png").write_bytes(tab.screenshot(animations="disabled"))
-        print("Rendered synthetic cinema memories and Magical filter")
+        tab.evaluate("dctMemoryEditor('601', 'memory-a')")
+        editor = tab.locator('.dct-memory-sheet')
+        if (editor.get_attribute('aria-label') != "Edit cinema memory" or
+            editor.locator('#dct-memory-title').input_value() != "The first applause" or
+            editor.locator('#dct-memory-story').input_value() != "The audience applauded together."):
+            raise RuntimeError("Synthetic memory editor did not render the existing entry")
+        (args.directory / "web-memories-editor.png").write_bytes(tab.screenshot(animations="disabled"))
+        print("Rendered synthetic cinema memories, Magical filter and memory editor")
         browser.close()
 
 
