@@ -214,6 +214,9 @@ def fixture(raw, apk):
     # Capture the choice sheet markup without invoking the site's editor or its actions.
     add_markup = lines[1999].split("md.innerHTML='", 1)[1].rsplit("';", 1)[0]
     js += "const addScreeningMarkup=" + json.dumps(add_markup) + ";\n"
+    # Include only the inert form template, never its live search or submission handlers.
+    editor_markup = "\n".join(lines[2010:2106]).removesuffix("`;")
+    js += "const v=null, cin=[]; const screeningEditorMarkup=" + chr(96) + editor_markup + chr(96) + ";\n"
     if "<script" in shell or "fetch(" in js or "localStorage" in js or "supabase" in js.lower():
         raise ValueError("Unexpected dependencies in Home fixture")
     start = """<!doctype html><html data-dct-appearance="glass"><head><meta charset="utf-8">
@@ -341,6 +344,31 @@ def main():
             raise RuntimeError("Unexpected Add screening viewport")
         (args.directory / "web-add-screening.png").write_bytes(png)
         print("Rendered synthetic Add screening at 320 x 640:", size)
+        tab = context.new_page()
+        tab.set_content(page + RENDER + """
+            const editor = document.createElement('div');
+            editor.className = 'mod movie-form-modal';
+            editor.innerHTML = screeningEditorMarkup;
+            editor.querySelector('#pv').innerHTML='<div style="display:grid;place-items:center;color:#fbbf54;background:#16131a">◉</div>';
+            const icons={movie:'▣',theaters:'▣',close:'×',photo_camera:'▣',document_scanner:'▧',upload_file:'↑',travel_explore:'⌕'};
+            editor.querySelectorAll('.material-symbols-outlined').forEach(e=>{e.textContent=icons[e.textContent.trim()]||''});
+            document.body.appendChild(editor);
+            </script></body></html>""")
+        tab.evaluate("document.fonts.ready")
+        tab.emulate_media(reduced_motion="reduce")
+        form = tab.locator('.movie-form-modal .cinema-sheet')
+        form.wait_for(state="visible")
+        poster = form.locator(".cm-poster-card").bounding_box()
+        scanner = form.locator(".cm-art-tools").bounding_box()
+        submit = form.locator(".cm-submit")
+        if (not poster or not scanner or abs(poster['y'] - scanner['y']) > 2 or
+            poster['width'] < 95 or scanner['width'] < 115 or "Log & Add Movie" not in submit.text_content()):
+            raise RuntimeError(f"Screening editor tools did not render as expected: {poster}, {scanner}")
+        png = tab.screenshot(animations="disabled")
+        if struct.unpack(">II", png[16:24]) != (320, 640):
+            raise RuntimeError("Unexpected screening editor viewport")
+        (args.directory / "web-screening-editor.png").write_bytes(png)
+        print("Rendered synthetic screening editor at 320 x 640:", poster, scanner)
         browser.close()
 
 

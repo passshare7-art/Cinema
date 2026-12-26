@@ -9,6 +9,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import java.time.YearMonth
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +74,46 @@ class NativeShellUiTest {
         rule.onNodeWithContentDescription("Close add screening").assertIsDisplayed().performClick()
         scan.assertDoesNotExist()
         rule.runOnIdle { assertEquals("close", choice) }
+    }
+
+    @Test fun screeningEditorValidatesNewTitleAndPreservesAnExistingDraft() {
+        val fake = Session("00000000-0000-0000-0000-000000000000", "synthetic@example.invalid", "", "", 0L)
+        val visit = Screening("501", "Synthetic Matinee", "2025-11-14", "Synthetic Auditorium", "IMAX",
+            "", true, 135.50, 64.50, false, 4.5, "Drama", "15:30", "A12", "TEST-501", "Synthetic Desk", "{}", "")
+        val edit = mutableStateOf(false)
+        var result: Pair<MovieDraft, Long>? = null
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                key(edit.value) {
+                    MovieEditor(fake, visit.takeIf { edit.value }, YearMonth.of(2025, 11),
+                        busy = false, serverError = "", scanOnOpen = false, onClose = {}, onSave = { draft, id -> result = draft to id })
+                }
+            }
+        }
+        rule.onNodeWithText("Add a screening").assertIsDisplayed()
+        rule.onNodeWithText("OFFICIAL ARTWORK").assertIsDisplayed()
+        rule.onNodeWithText("Upload Ticket / Scan Now").assertIsDisplayed()
+        rule.onNodeWithText("Find movie / poster").assertIsNotEnabled()
+        rule.waitForIdle()
+        VisualEvidence.capture("screening-editor", rule.onNode(isDialog(), useUnmergedTree = true).captureToImage())
+        rule.onNodeWithTag("save-screening").performClick()
+        rule.onNodeWithText("Enter the movie name.").assertIsDisplayed()
+        rule.runOnIdle { assertEquals(null, result); edit.value = true }
+        rule.onNodeWithText("Edit screening").assertIsDisplayed()
+        rule.onNodeWithTag("save-screening").performClick()
+        rule.runOnIdle {
+            val (draft, id) = checkNotNull(result)
+            assertEquals(501L, id)
+            assertEquals(visit.title, draft.title)
+            assertEquals(visit.date, draft.date)
+            assertEquals(visit.format, draft.format)
+            assertEquals("200.00", draft.original.toPlainString())
+            assertEquals("135.50", draft.paid.toPlainString())
+            assertEquals(visit.bookingId, draft.bookingId)
+            assertEquals(visit.rating, draft.rating)
+            assertEquals(true, draft.masterpiece)
+            assertEquals(false, draft.posterChanged)
+        }
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

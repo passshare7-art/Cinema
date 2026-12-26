@@ -865,7 +865,8 @@ internal data class MovieHit(val title:String,val year:String,val poster:String,
 internal data class MovieDraft(val title:String,val date:String,val cinema:String,val format:String,val poster:String,val posterChanged:Boolean,val genre:String,val rating:Double?,val masterpiece:Boolean,val original:BigDecimal,val paid:BigDecimal,val time:String,val seats:String,val bookingId:String,val platform:String)
 private val formatsList=listOf("Standard","IMAX","Premium","4DX","Dolby","Recliner")
 private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime","Drama","Fantasy","Horror","Romance","Sci-Fi","Thriller","Biopic","Other")
-@Composable private fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,scanOnOpen:Boolean,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable internal fun MovieEditor(session:Session,previous:Screening?,period:YearMonth,busy:Boolean,serverError:String,scanOnOpen:Boolean,onClose:()->Unit,onSave:(MovieDraft,Long)->Unit){
     val scope=rememberCoroutineScope()
     val id=remember{previous?.id?.toLongOrNull()?:System.currentTimeMillis()}
     var title by remember{mutableStateOf(previous?.title.orEmpty())}
@@ -933,63 +934,159 @@ private val genresList=listOf("Action","Adventure","Animation","Comedy","Crime",
     LaunchedEffect(Unit){if(scanOnOpen)picker.launch(arrayOf("image/*","application/pdf"))}
     val o=originalText.toBigDecimalOrNull()
     val p=paidText.ifBlank{"0"}.toBigDecimalOrNull()
-    val scroll=rememberScrollState()
-    AlertDialog(onDismissRequest={if(!busy)onClose()},title={Text(if(previous==null)"Add a screening" else "Edit screening")},text={
-        Column(Modifier.fillMaxWidth().heightIn(max=540.dp).verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(10.dp)){
-            OutlinedButton(enabled=!busy&&!scanning&&!searching,onClick={picker.launch(arrayOf("image/*","application/pdf"))},modifier=Modifier.fillMaxWidth()){Text(if(scanning)"Scanning…"else"Upload Ticket / Scan Now")}
-            if(scanMessage.isNotBlank())Text(scanMessage,fontSize=11.sp,color=Muted)
-            Text("MOVIE TITLE",fontSize=10.sp,color=Lilac)
-            EditorField("Movie title",title,{title=it.take(80);hits=emptyList()},busy)
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                if(poster.isNotBlank())NativePosterImage(poster,"Selected poster",Modifier.width(61.dp).height(91.dp).clip(RoundedCornerShape(8.dp)))
-                TextButton(enabled=!busy&&!searching&&title.trim().length>=2,onClick={
-                    val q=title.trim();searching=true;searchMessage="";hits=emptyList()
-                    scope.launch{try{val result=Backend.search(session,q);if(title.trim()==q){hits=result;searchMessage=if(result.isEmpty())"No movie matches. Enter details manually." else "Choose the correct film."}}catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. You can still enter details manually."}finally{searching=false}}
-                }){Text(if(searching)"Searching…"else"Find movie / poster")}
+    val scroll = rememberScrollState()
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp <= 380
+    val inset = if (compact) 13.dp else 20.dp
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val controlsLocked = busy || scanning || posterLoading
+    val saving by rememberUpdatedState(busy)
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onClose() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !saving || it != SheetValue.Hidden }),
+        sheetMaxWidth = 512.dp,
+        containerColor = Color(0xFF251C19),
+        contentColor = DctInk,
+        scrimColor = Night.copy(alpha = .60f),
+        shape = shape,
+        dragHandle = null
+    ) {
+        Column(Modifier.fillMaxWidth().border(1.dp, Color(0xFFF6CE83).copy(alpha = .22f), shape)
+            .padding(start = inset, top = 10.dp, end = inset)) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 4.dp)
+                .clip(CircleShape).background(DctInk.copy(alpha = .20f)))
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (previous == null) "Add a screening" else "Edit screening", Modifier.weight(1f),
+                    fontFamily = DctSerif, fontSize = 24.sp, lineHeight = 30.sp)
+                Box(Modifier.size(36.dp).clip(CircleShape).background(DctInk.copy(alpha = .10f))
+                    .clickable(enabled = !busy, role = Role.Button, onClick = onClose)
+                    .semantics { contentDescription = "Close screening editor" }, contentAlignment = Alignment.Center) {
+                    Text("×", fontSize = 22.sp, lineHeight = 26.sp)
+                }
             }
-            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={posterPicker.launch(arrayOf("image/*"))}){Text(if(posterLoading)"Loading…" else "Choose Poster")};if(poster.isNotBlank())TextButton(enabled=!busy&&!posterLoading&&!scanning,onClick={poster="";posterChanged=true}){Text("Remove poster")}}
-            if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
-            if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
-            hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
-                if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
-                Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
-            }}
-            Text("PROJECTION FORMAT",fontSize=10.sp,color=Lilac)
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)){items((formatsList+format).distinct()){v->FilterChip(selected=v==format,enabled=!busy,onClick={format=v},label={Text(if(v=="Standard")"Digital"else v,fontSize=11.sp)})}}
-            EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},busy)
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!busy,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
-            EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},busy)
-            EditorField("Show time (HH:mm)",time,{time=it.take(5)},busy)
-            EditorField("Seat(s)",seats,{seats=it.take(80)},busy)
-            EditorField("Booking ID / Reference",booking,{booking=it.take(100)},busy)
-            EditorField("Ticket platform",platform,{platform=it.take(60)},busy)
-            Text("TICKET ECONOMICS",fontSize=10.sp,color=Lilac)
-            EditorField("Original ticket price (₹)",originalText,{originalText=it.take(14)},busy,true)
-            EditorField("Actual paid (₹)",paidText,{paidText=it.take(14)},busy,true)
-            if(o!=null&&p!=null)Text("Your savings: "+compactMoney(o.subtract(p).toDouble()),color=DctSuccess,fontWeight=FontWeight.Bold)
-            Text("GENRE",fontSize=10.sp,color=Lilac)
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((listOf("")+genresList+genre).distinct()){g->FilterChip(selected=g==genre,enabled=!busy,onClick={genre=g},label={Text(g.ifBlank{"Auto / unset"},fontSize=11.sp)})}}
-            Text("PERSONAL RATING · "+(rating?.let{String.format(Locale.US,"%.1f / 5.0",it)}?:"Not rated"),fontSize=10.sp,color=Lilac)
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((0..10).toList()){n->FilterChip(selected=if(n==0)rating==null else rating==n/2.0,enabled=!busy,onClick={rating=if(n==0)null else n/2.0},label={Text(if(n==0)"None"else (n/2.0).toString(),fontSize=11.sp)})}}
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Masterpiece Vault",fontWeight=FontWeight.Bold);Text("Pin to your personal collection",fontSize=11.sp,color=Muted)};Switch(checked=masterpiece,onCheckedChange={masterpiece=it},enabled=!busy)}
-            if(error.isNotBlank()||serverError.isNotBlank())Text(error.ifBlank{serverError},color=DctDestructive,fontSize=12.sp)
-            Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
+            Spacer(Modifier.height(10.dp))
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 560.dp)
+                .verticalScroll(scroll).testTag("screening-editor-fields"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("MOVIE TITLE", fontSize = 10.sp, color = DctAmber, letterSpacing = 1.1.sp, fontWeight = FontWeight.Bold)
+                EditorField("Movie title", title, { title = it.take(80); hits = emptyList() }, busy)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 11.dp)) {
+                    EditorToolPanel(Modifier.weight(.9f).fillMaxHeight()) {
+                        Text("OFFICIAL ARTWORK", color = DctAmber, fontSize = 9.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold)
+                        val posterLayout = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 100.dp).fillMaxWidth()
+                            .aspectRatio(100f / 145f).clip(RoundedCornerShape(13.dp))
+                        if (poster.isNotBlank()) NativePosterImage(poster, "Selected poster", posterLayout)
+                        else Box(posterLayout.background(Night.copy(alpha = .65f)).border(1.dp, DctInk.copy(alpha = .15f), RoundedCornerShape(13.dp)),
+                            contentAlignment = Alignment.Center) { Text("◉", fontSize = 28.sp, color = DctAmber) }
+                        EditorToolButton(if (posterLoading) "Loading…" else "Choose Poster", !controlsLocked) {
+                            posterPicker.launch(arrayOf("image/*"))
+                        }
+                        if (poster.isNotBlank()) EditorToolButton("Remove Poster", !controlsLocked) {
+                            poster = ""; posterChanged = true; posterMessage = "Poster cleared."
+                        }
+                    }
+                    EditorToolPanel(Modifier.weight(1.1f).fillMaxHeight()) {
+                        ScreeningChoiceIcon(true, DctAmber)
+                        Text("SCANNER", color = DctInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Upload a ticket image or PDF to automatically fill your screening details.",
+                            fontSize = 11.sp, lineHeight = 15.sp, color = Muted)
+                        EditorToolButton(if (scanning) "Scanning…" else "Upload Ticket / Scan Now", !busy && !scanning && !searching) {
+                            picker.launch(arrayOf("image/*", "application/pdf"))
+                        }
+                        Text("Supports ticket screenshots, photos and PDFs", fontSize = 10.sp, lineHeight = 13.sp, color = Muted)
+                        EditorToolButton(if (searching) "Searching…" else "Find movie / poster", !busy && !searching && title.trim().length >= 2) {
+                            val q=title.trim();searching=true;searchMessage="";hits=emptyList()
+                            scope.launch{try{val result=Backend.search(session,q);if(title.trim()==q){hits=result;searchMessage=if(result.isEmpty())"No movie matches. Enter details manually." else "Choose the correct film."}}catch(e:CancellationException){throw e}catch(e:Exception){searchMessage="Poster search unavailable. You can still enter details manually."}finally{searching=false}}
+                        }
+                    }
+                }
+                if (scanMessage.isNotBlank()) Text(scanMessage, fontSize = 11.sp, color = Muted)
+                if(posterMessage.isNotBlank())Text(posterMessage,fontSize=11.sp,color=Muted)
+                if(searchMessage.isNotBlank())Text(searchMessage,fontSize=11.sp,color=Muted)
+                hits.forEach{hit->Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface).clickable(enabled=!busy){title=hit.title;poster=hit.poster;posterChanged=true;if(hit.genre.isNotBlank())genre=hit.genre;hits=emptyList();searchMessage=""}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
+                    if(hit.poster.isNotBlank())AsyncImage(model=hit.poster,contentDescription=null,modifier=Modifier.width(34.dp).height(51.dp),contentScale=ContentScale.Crop)
+                    Column(Modifier.padding(start=8.dp)){Text(hit.title,fontSize=13.sp);Text(hit.year,fontSize=11.sp,color=Muted)}
+                }}
+                Text("PROJECTION FORMAT",fontSize=10.sp,color=Lilac)
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(5.dp)){items((formatsList+format).distinct()){v->FilterChip(selected=v==format,enabled=!busy,onClick={format=v},label={Text(if(v=="Standard")"Digital"else v,fontSize=11.sp)})}}
+                EditorField("Cinema auditorium",cinema,{cinema=it.take(80)},busy)
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("PVR IMAX","Inox Luxe","Cinepolis VIP")){v->AssistChip(enabled=!busy,onClick={cinema=v},label={Text(v,fontSize=10.sp)})}}
+                EditorField("Date watched (YYYY-MM-DD)",date,{date=it.take(10)},busy)
+                EditorField("Show time (HH:mm)",time,{time=it.take(5)},busy)
+                EditorField("Seat(s)",seats,{seats=it.take(80)},busy)
+                EditorField("Booking ID / Reference",booking,{booking=it.take(100)},busy)
+                EditorField("Ticket platform",platform,{platform=it.take(60)},busy)
+                Text("TICKET ECONOMICS",fontSize=10.sp,color=Lilac)
+                EditorField("Original ticket price (₹)",originalText,{originalText=it.take(14)},busy,true)
+                EditorField("Actual paid (₹)",paidText,{paidText=it.take(14)},busy,true)
+                if(o!=null&&p!=null)Text("Your savings: "+compactMoney(o.subtract(p).toDouble()),color=DctSuccess,fontWeight=FontWeight.Bold)
+                Text("GENRE",fontSize=10.sp,color=Lilac)
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((listOf("")+genresList+genre).distinct()){g->FilterChip(selected=g==genre,enabled=!busy,onClick={genre=g},label={Text(g.ifBlank{"Auto / unset"},fontSize=11.sp)})}}
+                Text("PERSONAL RATING · "+(rating?.let{String.format(Locale.US,"%.1f / 5.0",it)}?:"Not rated"),fontSize=10.sp,color=Lilac)
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items((0..10).toList()){n->FilterChip(selected=if(n==0)rating==null else rating==n/2.0,enabled=!busy,onClick={rating=if(n==0)null else n/2.0},label={Text(if(n==0)"None"else (n/2.0).toString(),fontSize=11.sp)})}}
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text("Masterpiece Vault",fontWeight=FontWeight.Bold);Text("Pin to your personal collection",fontSize=11.sp,color=Muted)};Switch(checked=masterpiece,onCheckedChange={masterpiece=it},enabled=!busy)}
+                Text("Beta: changes are saved directly to your signed-in cloud account. No offline write queue.",fontSize=10.sp,color=Muted)
+            }
+            Spacer(Modifier.height(8.dp))
+            if (error.isNotBlank() || serverError.isNotBlank()) {
+                Text(error.ifBlank { serverError }, color = DctDestructive, fontSize = 12.sp,
+                    modifier = Modifier.padding(bottom = 8.dp))
+            }
+            Button(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("save-screening"),
+                enabled = !controlsLocked,
+                colors = ButtonDefaults.buttonColors(containerColor = DctInk, contentColor = Night),
+                onClick = {
+                    error=when{
+                        scanned&&paidText.isBlank()->"Enter actual amount paid (use 0 only if free)."
+                        title.isBlank()->"Enter the movie name."
+                        runCatching{LocalDate.parse(date)}.isFailure->"Enter a valid date (YYYY-MM-DD)."
+                        time.isNotBlank()&&!Regex("^(?:[01][0-9]|2[0-3]):[0-5][0-9]$").matches(time)->"Enter a valid 24-hour show time."
+                        o==null||o.signum()<0||o>BigDecimal("10000000")->"Enter a valid original ticket price."
+                        p==null||p.signum()<0||p>BigDecimal("10000000")->"Enter a valid actual amount paid."
+                        else->""
+                    }
+                    if(error.isBlank()&&o!=null&&p!=null)onSave(MovieDraft(title.trim(),date,cinema.trim(),format,poster,posterChanged,genre,rating,masterpiece,o.setScale(2,RoundingMode.HALF_UP),p.setScale(2,RoundingMode.HALF_UP),time,seats.trim(),booking.trim(),platform.trim()),id)
+                }
+            ) {
+                Text(if (busy) "Saving…" else if (previous == null) "Log & Add Movie" else "Save Changes")
+            }
+            Spacer(Modifier.height(12.dp))
         }
-    },confirmButton={TextButton(enabled=!busy&&!scanning&&!posterLoading,onClick={
-        error=when{
-            scanned&&paidText.isBlank()->"Enter actual amount paid (use 0 only if free)."
-            title.isBlank()->"Enter the movie name."
-            runCatching{LocalDate.parse(date)}.isFailure->"Enter a valid date (YYYY-MM-DD)."
-            time.isNotBlank()&&!Regex("^(?:[01][0-9]|2[0-3]):[0-5][0-9]$").matches(time)->"Enter a valid 24-hour show time."
-            o==null||o.signum()<0||o>BigDecimal("10000000")->"Enter a valid original ticket price."
-            p==null||p.signum()<0||p>BigDecimal("10000000")->"Enter a valid actual amount paid."
-            else->""
-        }
-        if(error.isBlank()&&o!=null&&p!=null)onSave(MovieDraft(title.trim(),date,cinema.trim(),format,poster,posterChanged,genre,rating,masterpiece,o.setScale(2,RoundingMode.HALF_UP),p.setScale(2,RoundingMode.HALF_UP),time,seats.trim(),booking.trim(),platform.trim()),id)
-    }){Text(if(busy)"Saving…"else if(previous==null)"Log & Add Movie"else"Save Changes")}},dismissButton={TextButton(enabled=!busy,onClick=onClose){Text("Cancel")}})
+    }
 }
-@Composable private fun EditorField(label:String,value:String,onChange:(String)->Unit,busy:Boolean,numeric:Boolean=false){
-    OutlinedTextField(value,onChange,label={Text(label)},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=if(numeric)KeyboardType.Decimal else KeyboardType.Text))
+
+@Composable
+private fun EditorToolPanel(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(modifier.clip(shape).background(DctInk.copy(alpha = .05f))
+        .border(1.dp, DctInk.copy(alpha = .12f), shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
+
+@Composable
+private fun EditorToolButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape)
+        .background(DctAmber.copy(alpha = .09f)).border(1.dp, DctAmber.copy(alpha = .22f), shape)
+        .clickable(role = Role.Button, enabled = enabled, onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center) {
+        Text(label, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+            color = if (enabled) DctAmber else Muted,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+@Composable
+private fun EditorField(label: String, value: String, onChange: (String) -> Unit, busy: Boolean, numeric: Boolean = false) {
+    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, enabled = !busy,
+        shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = DctInk.copy(alpha = .06f),
+            unfocusedContainerColor = DctInk.copy(alpha = .06f),
+            focusedBorderColor = DctAmber,
+            unfocusedBorderColor = DctInk.copy(alpha = .18f)
+        ),
+        keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
 
 @Composable internal fun CinemaEmblem(modifier:Modifier){
