@@ -103,8 +103,8 @@ import java.time.LocalDate
                         importPreview = null
                         onImported()
                         if (result.interrupted)
-                            "Import stopped after ${result.inserted} confirmed inserts. Refresh and preview again to verify remaining records."
-                        else "Imported ${result.inserted} new screenings; ${result.skipped} skipped during import."
+                            "Import stopped. Added: ${result.inserted}. Skipped: ${result.skipped}. Unconfirmed: ${result.unconfirmed}. Preview the file again before retrying."
+                        else "Imported ${result.inserted} new ${if (result.inserted == 1) "screening" else "screenings"}. ${result.skipped} skipped during import."
                     }
                 }) { Text("Import missing records") }
             },

@@ -919,8 +919,9 @@ class NativeShellUiTest {
             rule.waitUntil(timeoutMillis = 5000) { previewTitle.isDisplayed() }
             rule.runOnIdle { existing[204L] = "Synthetic concurrent cloud record" }
             rule.onNodeWithText("Import missing records").performClick()
-            val status = rule.onNodeWithText("Imported 1 new screenings; 2 skipped during import.")
-            rule.waitUntil(timeoutMillis = 5000) { rule.onAllNodesWithText("Imported 1 new screenings; 2 skipped during import.").fetchSemanticsNodes().isNotEmpty() }
+            val statusText = "Imported 1 new screening. 2 skipped during import."
+            val status = rule.onNodeWithText(statusText)
+            rule.waitUntil(timeoutMillis = 5000) { rule.onAllNodesWithText(statusText).fetchSemanticsNodes().isNotEmpty() }
             status.performScrollTo().assertIsDisplayed()
             rule.runOnIdle {
                 assertEquals(listOf(201L), inserts)
@@ -933,6 +934,39 @@ class NativeShellUiTest {
         } finally {
             file.delete()
         }
+    }
+
+    @Test fun backupImportRepreviewsAfterAnUnconfirmedWrite() = runBlocking {
+        val session = Session("00000000-0000-0000-0000-000000000803", "synthetic-retry@example.invalid", "", "", 0L)
+        val file = BackupFile((301L..303L).associateWith { id ->
+            JSONObject().put("id", id).put("title", "Synthetic visit $id").put("date", "2026-12-21").toString()
+        }, duplicates = 0, invalid = 0)
+        val stored = linkedSetOf<Long>()
+        val attempted = mutableListOf<Long>()
+        val importer = BackupImporter { active, path, body, prefer ->
+            assertEquals(session.id, active.id)
+            when {
+                path.startsWith("/rest/v1/movie_deletions") -> "[]"
+                body == null -> JSONArray(stored.map { JSONObject().put("id", it) }).toString()
+                else -> {
+                    assertEquals("resolution=ignore-duplicates,return=representation", prefer)
+                    val id = body.getLong("id")
+                    attempted += id
+                    check(stored.add(id))
+                    if (id == 302L) throw java.io.IOException("Synthetic acknowledgement lost")
+                    JSONArray().put(JSONObject().put("id", id)).toString()
+                }
+            }
+        }
+        val result = importer.apply(session, importer.preview(session, file))
+        assertEquals(BackupResult(1, 0, 2), result)
+        check(result.interrupted)
+        assertEquals(listOf(301L, 302L), attempted)
+        val refreshed = importer.preview(session, file)
+        assertEquals(2, refreshed.plan.existing)
+        assertEquals(listOf(303L), refreshed.plan.eligible)
+        assertEquals(BackupResult(1, 0), importer.apply(session, refreshed))
+        assertEquals(listOf(301L, 302L, 303L), attempted)
     }
 
     @Test fun settingsAppearanceAndAccountScreen() {

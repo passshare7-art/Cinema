@@ -23,7 +23,9 @@ internal object BackupRules{
 }
 internal data class BackupFile(val records:Map<Long,String>,val duplicates:Int,val invalid:Int)
 internal data class BackupPreview(val ownerId: String, val file: BackupFile, val plan: BackupPlan)
-internal data class BackupResult(val inserted:Int,val skipped:Int,val interrupted:Boolean)
+internal data class BackupResult(val inserted: Int, val skipped: Int, val unconfirmed: Int = 0) {
+    val interrupted: Boolean get() = unconfirmed > 0
+}
 internal object DiaryBackup{
     suspend fun read(context:Context,uri:Uri):BackupFile=withContext(Dispatchers.IO){
         val raw=context.contentResolver.openInputStream(uri)?.use{input->
@@ -81,7 +83,7 @@ internal class BackupImporter(
         // Only consider the exact IDs shown as eligible in the preview; never upsert existing data.
         val allowed=preview(s,preview.file).plan.eligible.toSet()
         var inserted=0;var skipped=0
-        for(id in preview.plan.eligible){
+        for ((index, id) in preview.plan.eligible.withIndex()) {
             currentCoroutineContext().ensureActive()
             if(id !in allowed){skipped++;continue}
             try{
@@ -94,9 +96,9 @@ internal class BackupImporter(
                 if(response.length()==1)inserted++ else if(response.length()==0)skipped++ else error("Unexpected insert response")
             }catch(e:CancellationException){throw e}catch(e:Exception){
                 // Network interruptions may happen after a successful write. Stop rather than retry blindly.
-                return BackupResult(inserted,skipped,true)
+                return BackupResult(inserted, skipped, preview.plan.eligible.size - index)
             }
         }
-        return BackupResult(inserted,skipped,false)
+        return BackupResult(inserted, skipped)
     }
 }
