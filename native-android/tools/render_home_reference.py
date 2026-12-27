@@ -581,7 +581,8 @@ def capture_diary_states(tab, directory):
     visit = tab.locator("#ed-visits article")
     breakdown = tab.locator(".ed-year-detail")
     tab.evaluate("window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
-    if visit.count() != 1 or "Synthetic December Film" not in visit.inner_text():
+    # The website displays these titles in uppercase. Compare the source text.
+    if visit.count() != 1 or visit.locator("h3").text_content() != "Synthetic December Film":
         raise RuntimeError("December visit did not render")
     capture("diary-visits", visit)
     breakdown.locator("summary").click()
@@ -602,7 +603,8 @@ def capture_diary_states(tab, directory):
     if clear.is_visible() or not tab.locator(".ed-carousel").is_visible():
         raise RuntimeError("Blank diary search hid normal content")
     search.fill("Synthetic November")
-    if visit.count() != 1 or "Synthetic November Film" not in visit.inner_text() or tab.locator(".ed-carousel").is_visible():
+    if (visit.count() != 1 or visit.locator("h3").text_content() != "Synthetic November Film" or
+            tab.locator(".ed-carousel").is_visible()):
         raise RuntimeError("Cross-month diary search did not render the expected visit")
     search.blur()
     capture("diary-search", visit)
