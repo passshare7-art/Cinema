@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +23,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.time.LocalDate
 
-@Composable internal fun NativeSettings(session:Session,amoled:Boolean,onAppearance:(Boolean)->Unit,profilePhoto:String?,onPhoto:(String?)->Unit,onImported:()->Unit,close:()->Unit,signOut:()->Unit,diary:List<Screening> = emptyList()){
+@Composable internal fun NativeSettings(session:Session,amoled:Boolean,onAppearance:(Boolean)->Unit,profilePhoto:String?,onPhoto:(String?)->Unit,onImported:()->Unit,close:()->Unit,signOut:()->Unit,diary:List<Screening> = emptyList(), backupImporter: BackupImporter = BackupImporter.Default){
     val scope=rememberCoroutineScope()
     val context=LocalContext.current
     var section by remember{mutableStateOf("Account")}
@@ -33,7 +34,7 @@ import java.time.LocalDate
     var message by remember{mutableStateOf("")}
     var apiKey by remember{mutableStateOf("")}
     var showRemove by remember{mutableStateOf(false)}
-    var importPreview by remember{mutableStateOf<BackupPreview?>(null)}
+    var importPreview by remember(session.id){mutableStateOf<BackupPreview?>(null)}
     val now=java.time.YearMonth.now(java.time.ZoneId.of("Asia/Kolkata"))
     var reportYearly by remember{mutableStateOf(false)}
     var reportMonth by remember{mutableStateOf(now.toString())}
@@ -56,7 +57,7 @@ import java.time.LocalDate
             status = "Profile picture saved on this device."
         }
     }
-    val importPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)work{val file=DiaryBackup.read(context,uri);importPreview=DiaryBackup.preview(session,file);"Backup checked against your cloud diary."}}
+    val importPicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)work{val file=DiaryBackup.read(context,uri);importPreview=backupImporter.preview(session,file);"Backup checked against your cloud diary."}}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)work{
             // A failed or stale screen load is not a trustworthy backup source.
@@ -78,13 +79,44 @@ import java.time.LocalDate
             "Spending report saved: "+report.count+" screenings."
         }
     }
-    importPreview?.let{preview->AlertDialog(onDismissRequest={if(!working)importPreview=null},title={Text("Import diary backup?")},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Account: "+session.email);Text("New screenings: "+preview.plan.eligible.size);Text("Already present (skip): "+preview.plan.existing);Text("Previously deleted (skip): "+preview.plan.deleted);Text("Duplicate or invalid entries (skip): "+(preview.file.duplicates+preview.file.invalid));Text("Only import your own backup. Existing screenings will not be overwritten; deleted IDs remain excluded.",fontSize=12.sp);if(working)LinearProgressIndicator(Modifier.fillMaxWidth())}},confirmButton={TextButton(enabled=!working&&preview.plan.eligible.isNotEmpty(),onClick={work{val result=DiaryBackup.apply(session,preview);importPreview=null;onImported();if(result.interrupted)"Import stopped after "+result.inserted+" confirmed inserts. Refresh and preview again to verify remaining records." else "Imported "+result.inserted+" new screenings; "+result.skipped+" skipped during import."}}){Text("Import missing records")}},dismissButton={TextButton(enabled=!working,onClick={importPreview=null}){Text("Cancel")}})}
+    importPreview?.let { preview ->
+        AlertDialog(
+            onDismissRequest = { if (!working) importPreview = null },
+            title = { Text("Import diary backup?") },
+            text = {
+                Column(Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Account: " + session.email)
+                    Text("New screenings: " + preview.plan.eligible.size)
+                    Text("Already present (skip): " + preview.plan.existing)
+                    Text("Previously deleted (skip): " + preview.plan.deleted)
+                    Text("Duplicate entries (skip): " + preview.file.duplicates)
+                    Text("Invalid entries (skip): " + preview.file.invalid)
+                    Text("Only import your own backup. Existing screenings stay unchanged and deleted entries stay deleted.", fontSize = 12.sp)
+                    if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !working && preview.plan.eligible.isNotEmpty(), onClick = {
+                    work {
+                        val result = backupImporter.apply(session, preview)
+                        importPreview = null
+                        onImported()
+                        if (result.interrupted)
+                            "Import stopped after ${result.inserted} confirmed inserts. Refresh and preview again to verify remaining records."
+                        else "Imported ${result.inserted} new screenings; ${result.skipped} skipped during import."
+                    }
+                }) { Text("Import missing records") }
+            },
+            dismissButton = { TextButton(enabled = !working, onClick = { importPreview = null }) { Text("Cancel") } }
+        )
+    }
     if(showRemove)AlertDialog(onDismissRequest={showRemove=false},title={Text("Use shared movie connection?")},text={Text("Remove your personal TMDB key from your account. This also affects the website.")},confirmButton={TextButton(onClick={showRemove=false;work{Backend.call("/rest/v1/tmdb_settings?user_id=eq."+session.id,session.token,method="DELETE",prefer="return=minimal");"App connection selected."}}){Text("Remove personal key")}},dismissButton={TextButton(onClick={showRemove=false}){Text("Cancel")}})
     androidx.compose.ui.window.Dialog(onDismissRequest={if(!working)close()},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
         CompositionLocalProvider(LocalContentColor provides DctForeground) {
         Column(Modifier.fillMaxSize().dctBackdrop(amoled).safeDrawingPadding().padding(horizontal=18.dp,vertical=20.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Settings",Modifier.weight(1f),fontFamily=DctSerif,fontSize=34.sp,lineHeight=38.sp);TextButton(enabled=!working,onClick=close){Text("×",fontSize=24.sp)}}
-            LazyRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("Account","Appearance","Movie services","Data","Legal & support")){item->FilterChip(selected=section==item,enabled=!working,onClick={section=item;status=""},label={Text(item,fontSize=11.sp)})}}
+            LazyRow(modifier = Modifier.testTag("settings-sections"), horizontalArrangement=Arrangement.spacedBy(4.dp)){items(listOf("Account","Appearance","Movie services","Data","Legal & support")){item->FilterChip(selected=section==item,enabled=!working,onClick={section=item;status=""},label={Text(item,fontSize=11.sp)})}}
             when(section){
                 "Account"->{
                     Column(Modifier.fillMaxWidth().padding(vertical=16.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)){

@@ -34,6 +34,7 @@ import java.io.File
 import java.time.YearMonth
 import java.time.LocalDate
 import org.json.JSONObject
+import org.json.JSONArray
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -821,6 +822,116 @@ class NativeShellUiTest {
             assertEquals("702", alerted)
             assertEquals(true, refreshed)
             assertEquals(true, managed)
+        }
+    }
+
+    @Test fun backupImportPreservesExistingAndDeletedRecords() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val session = Session("00000000-0000-0000-0000-000000000801", "synthetic-import@example.invalid", "", "", 0L)
+        val other = Session("00000000-0000-0000-0000-000000000802", "synthetic-other@example.invalid", "", "", 0L)
+        fun visit(id: Long, title: String, date: String = "2026-12-21") =
+            JSONObject().put("id", id).put("title", title).put("date", date)
+        val rows = JSONArray()
+            .put(visit(201, "Synthetic first copy"))
+            .put(visit(201, "Synthetic duplicate"))
+            .put(visit(202, "Synthetic stale existing"))
+            .put(visit(203, "Synthetic previously deleted"))
+            .put(visit(204, "Synthetic concurrently added"))
+            .put(visit(205, "Synthetic late tombstone"))
+            .put(visit(206, "Synthetic invalid date", "invalid"))
+        val file = File.createTempFile("synthetic-diary", ".json", context.cacheDir)
+        file.writeText(JSONObject().put("app", "dct-cinema").put("visits", rows).toString())
+        val existing = linkedMapOf(202L to "Synthetic newer cloud record")
+        val inserts = mutableListOf<Long>()
+        var requests = 0
+        var lateDeleteChecked = false
+        val importer = BackupImporter { active, path, body, prefer ->
+            assertEquals(session.id, active.id)
+            requests++
+            if (body == null) check(path.contains("user_id=eq.${session.id}"))
+            when {
+                path.startsWith("/rest/v1/movie_deletions") && path.contains("movie_id=eq.205") -> {
+                    lateDeleteChecked = true
+                    """[{"movie_id":205}]"""
+                }
+                path.startsWith("/rest/v1/movie_deletions") && path.contains("movie_id=eq.") -> "[]"
+                path.startsWith("/rest/v1/movie_deletions") -> """[{"movie_id":203}]"""
+                path.startsWith("/rest/v1/movies?select=id") ->
+                    JSONArray(existing.keys.map { JSONObject().put("id", it) }).toString()
+                path == "/rest/v1/movies?on_conflict=user_id,id" -> {
+                    val row = checkNotNull(body)
+                    val id = row.getLong("id")
+                    assertEquals("resolution=ignore-duplicates,return=representation", prefer)
+                    assertEquals(session.id, row.getString("user_id"))
+                    assertEquals(201L, id)
+                    assertEquals("Synthetic first copy", row.getJSONObject("data").getString("title"))
+                    check(existing.putIfAbsent(id, row.getJSONObject("data").getString("title")) == null)
+                    inserts += id
+                    JSONArray().put(JSONObject().put("id", id)).toString()
+                }
+                else -> error("Unexpected synthetic backup request")
+            }
+        }
+        val picker = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?
+                ) {
+                    val intent = contract.createIntent(context, input)
+                    assertEquals(Intent.ACTION_OPEN_DOCUMENT, intent.action)
+                    check(intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.contains("application/json") == true)
+                    dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(Uri.fromFile(file)))
+                }
+            }
+        }
+        var refreshed = false
+        try {
+            runBlocking {
+                val preview = importer.preview(session, DiaryBackup.read(context, Uri.fromFile(file)))
+                val before = requests
+                val rejection = runCatching { importer.apply(other, preview) }.exceptionOrNull()
+                check(rejection is IllegalArgumentException)
+                assertEquals(before, requests)
+            }
+            rule.setContent {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
+                    MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                        NativeSettings(session, false, {}, null, {}, { refreshed = true }, {}, {}, backupImporter = importer)
+                    }
+                }
+            }
+            rule.onNodeWithTag("settings-sections").performScrollToNode(hasText("Data"))
+            rule.onNodeWithText("Data").performClick()
+            val launch = rule.onNodeWithText("Import diary backup")
+            val previewTitle = rule.onNodeWithText("Import diary backup?")
+            launch.performScrollTo().performClick()
+            rule.waitUntil(timeoutMillis = 5000) { previewTitle.isDisplayed() }
+            listOf("New screenings: 3", "Already present (skip): 1", "Previously deleted (skip): 1",
+                "Duplicate entries (skip): 1", "Invalid entries (skip): 1").forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+            rule.onNodeWithText("Account: synthetic-import@example.invalid").assertIsDisplayed()
+            val dialog = rule.onAllNodes(isDialog(), useUnmergedTree = true)
+                .filter(hasAnyDescendant(hasText("Import diary backup?"))).onFirst()
+            VisualEvidence.capture("backup-import-preview", dialog.captureToImage())
+            rule.onNodeWithText("Cancel").performClick()
+            previewTitle.assertDoesNotExist()
+            rule.runOnIdle { check(inserts.isEmpty()) }
+            launch.performScrollTo().performClick()
+            rule.waitUntil(timeoutMillis = 5000) { previewTitle.isDisplayed() }
+            rule.runOnIdle { existing[204L] = "Synthetic concurrent cloud record" }
+            rule.onNodeWithText("Import missing records").performClick()
+            val status = rule.onNodeWithText("Imported 1 new screenings; 2 skipped during import.")
+            rule.waitUntil(timeoutMillis = 5000) { rule.onAllNodesWithText("Imported 1 new screenings; 2 skipped during import.").fetchSemanticsNodes().isNotEmpty() }
+            status.performScrollTo().assertIsDisplayed()
+            rule.runOnIdle {
+                assertEquals(listOf(201L), inserts)
+                assertEquals("Synthetic newer cloud record", existing[202L])
+                assertEquals("Synthetic concurrent cloud record", existing[204L])
+                assertNull(existing[203L])
+                assertNull(existing[205L])
+                check(lateDeleteChecked && refreshed)
+            }
+        } finally {
+            file.delete()
         }
     }
 
