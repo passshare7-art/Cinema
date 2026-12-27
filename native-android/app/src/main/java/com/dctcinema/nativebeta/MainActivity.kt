@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -430,6 +431,7 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun AuthScreen(busy:Boolean,status:String,submit:(String,String,String,String)->Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -439,6 +441,7 @@ class MainActivity : FragmentActivity() {
     val register=mode=="register"
     val recover=mode=="recover"
     val context=LocalContext.current
+    val focusManager = LocalFocusManager.current
     val production=context.packageName=="com.dctcinema"
     val bg=MaterialTheme.colorScheme.background
     val amoled=bg==Color.Black
@@ -448,7 +451,12 @@ class MainActivity : FragmentActivity() {
     val shape=RoundedCornerShape(28.dp)
     val scrollState = rememberScrollState()
     LaunchedEffect(mode) { scrollState.scrollTo(0) }
-    fun changeMode(value:String){mode=value;password="";showPassword=false}
+    fun changeMode(value: String) {
+        focusManager.clearFocus()
+        mode = value
+        password = ""
+        showPassword = false
+    }
     BoxWithConstraints(Modifier.fillMaxSize().dctBackdrop(amoled).safeDrawingPadding().imePadding()){
         val viewport=maxHeight
         val compact = viewport < 640.dp
@@ -467,19 +475,25 @@ class MainActivity : FragmentActivity() {
                     DctAuthField("Password",password,{password=it},!busy,KeyboardType.Password,if(register)"At least 8 characters" else "Your password",!showPassword,showPassword,{showPassword=!showPassword})
                 }
                 Spacer(Modifier.height(4.dp))
-                Button(onClick={val secret=password;password="";showPassword=false;submit(email.trim(),secret,mode,name.trim())},
+                Button(onClick={
+                    focusManager.clearFocus()
+                    val secret = password
+                    password = ""
+                    showPassword = false
+                    submit(email.trim(), secret, mode, name.trim())
+                },
                     enabled=!busy&&email.contains("@")&&(recover||if(register)password.length>=8&&name.isNotBlank() else password.isNotEmpty()),
                     colors=ButtonDefaults.buttonColors(containerColor=ink,contentColor=Color(0xFF17151C),disabledContainerColor=ink.copy(alpha=.54f),disabledContentColor=Color(0xFF17151C).copy(alpha=.8f)),
-                    shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth().height(48.dp).testTag("auth-submit")){
+                    shape=RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("auth-submit")){
                     Text(if(busy)"Connecting securely…" else if(register)"Create account" else if(recover)"Send reset link" else "Sign in",fontSize=14.sp,fontWeight=FontWeight.SemiBold)
                 }
                 if(status.isNotBlank())Text(status,color=quiet,fontSize=12.sp,lineHeight=17.sp)
                 if(mode=="signin"){
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                        TextButton(enabled=!busy,onClick={changeMode("register")},contentPadding=PaddingValues(0.dp)){Text("Create account",fontSize=13.sp,color=quiet)}
-                        TextButton(enabled=!busy,onClick={changeMode("recover")},contentPadding=PaddingValues(0.dp)){Text("Forgot password?",fontSize=13.sp,color=quiet)}
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(enabled=!busy,onClick={changeMode("register")},contentPadding=PaddingValues(0.dp)){Text("Create account",fontSize=14.sp,color=quiet)}
+                        TextButton(enabled=!busy,onClick={changeMode("recover")},contentPadding=PaddingValues(0.dp)){Text("Forgot password?",fontSize=14.sp,color=quiet)}
                     }
-                }else TextButton(enabled=!busy,onClick={changeMode("signin")},modifier=Modifier.align(Alignment.CenterHorizontally),contentPadding=PaddingValues(0.dp)){Text("Back to sign in",fontSize=14.sp,color=quiet)}
+                }else TextButton(enabled=!busy,onClick={changeMode("signin")},contentPadding=PaddingValues(0.dp)){Text("Back to sign in",fontSize=14.sp,color=quiet)}
             }
             Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
             Text("Your diary, tickets and gift cards are private to your account.",Modifier.widthIn(max=384.dp).testTag("auth-privacy"),fontSize=12.sp,lineHeight=17.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)

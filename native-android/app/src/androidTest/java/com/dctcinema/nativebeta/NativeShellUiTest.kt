@@ -21,6 +21,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -42,6 +44,44 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NativeShellUiTest {
     @get:Rule val rule=createComposeRule()
+
+    @Test fun signUpKeepsEmailAndClearsPasswordAndFocusWhenSwitchingModes() {
+        val submitted = mutableListOf<List<String>>()
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                AuthScreen(busy = false, status = "") { email, password, mode, name ->
+                    submitted += listOf(email, password, mode, name)
+                }
+            }
+        }
+        val email = rule.onNodeWithTag("auth-field-email")
+        val password = rule.onNodeWithTag("auth-field-password")
+        val submit = rule.onNodeWithTag("auth-submit")
+        email.performTextInput("tester@example.invalid")
+        password.performScrollTo().performTextInput("test-pass")
+        rule.onNodeWithText("Show").performScrollTo().performClick()
+        password.assertTextContains("test-pass")
+        rule.onNodeWithText("Create account").performScrollTo().performClick()
+
+        rule.onNodeWithTag("auth-title").assertTextEquals("Create your account")
+        email.assertTextContains("tester@example.invalid").assertIsNotFocused()
+        password.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        password.assertIsNotFocused()
+        rule.onNodeWithText("Show").assertExists()
+        submit.assertIsNotEnabled()
+        rule.onNodeWithTag("auth-field-your name").performScrollTo().performTextInput("Cinema Tester")
+        password.performScrollTo().performTextInput("short")
+        submit.assertIsNotEnabled()
+        password.performTextReplacement("test-pass")
+        submit.performScrollTo().assertIsEnabled().performClick()
+        password.assertIsNotFocused()
+        rule.runOnIdle {
+            assertEquals(listOf(listOf("tester@example.invalid", "test-pass", "register", "Cinema Tester")), submitted)
+        }
+        rule.onNodeWithText("Back to sign in").performScrollTo().performClick()
+        rule.onNodeWithTag("auth-title").assertTextEquals("Sign in")
+        email.assertTextContains("tester@example.invalid").assertIsNotFocused()
+    }
 
     @Test fun compactSignInShowsPrivacyFooterAndOpensRecovery() {
         val submitted = mutableListOf<Triple<String, String, String>>()

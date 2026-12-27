@@ -320,18 +320,36 @@ def capture_auth(tab, page, directory, source, account_css):
         </script></body></html>
     """)
     tab.evaluate("document.fonts.ready")
-    for mode, title, action in (("sign-in", "Sign in", "Sign in"), ("recovery", "Reset your password", "Send reset link")):
+    states = (
+        ("sign-in", "Sign in", "Sign in"),
+        ("sign-up", "Create your account", "Create account"),
+        ("recovery", "Reset your password", "Send reset link"),
+    )
+    for mode, title, action in states:
         form = tab.locator(".dct-auth-form")
         if (form.locator(".ed-auth-title").text_content() != title or
             form.locator("button[type=submit]").text_content() != action or
-            form.locator("#dct-pass").count() != int(mode == "sign-in")):
+            form.locator("#dct-pass").count() != int(mode != "recovery") or
+            form.locator("#dct-name").count() != int(mode == "sign-up")):
             raise RuntimeError(f"Wrong controls in website auth reference for {mode}")
         if not form.evaluate("""node => getComputedStyle(node).borderRadius === '28px' &&
             node.querySelector('#dct-email').getBoundingClientRect().height === 44 &&
             node.getBoundingClientRect().width > 250"""):
             raise RuntimeError(f"Website auth styles did not render for {mode}")
+        if mode == "sign-up":
+            form.evaluate("node => node.scrollIntoView({block: 'nearest'})")
+            if not form.evaluate("""node => {
+                const rect = node.getBoundingClientRect();
+                return rect.top >= 0 && rect.bottom <= window.innerHeight + 1 &&
+                    node.querySelector('#dct-name').required &&
+                    node.querySelector('#dct-pass').minLength === 8;
+            }"""):
+                raise RuntimeError("Website registration form did not fit")
         (directory / f"web-auth-{mode}.png").write_bytes(tab.screenshot(animations="disabled"))
         if mode == "sign-in":
+            form.get_by_role("button", name="Create account").click()
+        elif mode == "sign-up":
+            form.get_by_role("button", name="Back to sign in").click()
             form.get_by_role("button", name="Forgot password?").click()
 
 

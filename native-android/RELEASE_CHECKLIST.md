@@ -277,3 +277,7 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 ## Compact sign-in and recovery, 27 December 2026
 
 - The 320 × 640 sign-in capture showed the privacy footer cut off at the bottom. On short viewports the Android form now uses smaller vertical gaps, preserves scrolling, and returns to the top when switching modes. The Android test checks the footer fits and sends a synthetic address through the recovery callback. Browser comparisons use the pinned sign-in and recovery templates and their styles in an offline page. Physical-device keyboard and email delivery remain open.
+
+- [8a961ba](https://github.com/passshare7-art/Cinema/commit/8a961baa25bdc433d29d0b2682e5d1f51ff2d23e) passed [31 Android tests](https://github.com/passshare7-art/Cinema/actions/runs/52056228045). All 45 Android captures and 39 browser references decoded and were distinct. The sign-in privacy text and recovery controls were visible. [Signing and the clean Android 15 emulator upgrade](https://github.com/passshare7-art/Cinema/actions/runs/52056227993) passed.
+
+- Sign-in links can wrap on narrow displays, and the submit button can grow for larger text. Switching forms or submitting clears field focus. The back link aligns with the website form. A synthetic signup test checks that mode changes retain the email, clear the password and visibility, and validate the name and password before invoking the callback. The browser reference now renders the pinned signup form using the same offline harness. Physical-device keyboard and delivery checks remain open.
