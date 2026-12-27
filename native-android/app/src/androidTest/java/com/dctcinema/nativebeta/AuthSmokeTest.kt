@@ -3,6 +3,8 @@ package com.dctcinema.nativebeta
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -29,8 +31,15 @@ class AuthSmokeTest {
         rule.onNodeWithTag("auth-submit").assertIsDisplayed().assertIsNotEnabled()
         val footer = rule.onNodeWithTag("auth-privacy")
         footer.assertIsDisplayed()
-        check(footer.getUnclippedBoundsInRoot().bottom <= rule.onRoot().getUnclippedBoundsInRoot().bottom - 8.dp) {
-            "Registration content and the entire privacy footer must fit at the default test font scale."
+        val bottomInsetPx = rule.runOnIdle {
+            checkNotNull(ViewCompat.getRootWindowInsets(rule.activity.window.decorView))
+                .getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                .bottom
+        }
+        val safeBottom = rule.onRoot().getUnclippedBoundsInRoot().bottom -
+            with(rule.density) { bottomInsetPx.toDp() }
+        check(footer.getUnclippedBoundsInRoot().bottom <= safeBottom - 8.dp) {
+            "The full registration privacy footer must fit above the bottom system inset."
         }
         rule.waitForIdle()
         VisualEvidence.capture("auth-sign-up",rule.onRoot().captureToImage())

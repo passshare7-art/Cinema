@@ -461,16 +461,16 @@ class MainActivity : FragmentActivity() {
         val viewport=maxHeight
         val compact = viewport < 640.dp
         val compactRegistration = register && compact
-        val outerGap = if (compactRegistration) 12.dp else if (compact) 16.dp else 28.dp
+        val outerGap = if (compactRegistration) 8.dp else if (compact) 16.dp else 28.dp
         val cardGap = if (compactRegistration) 6.dp else 8.dp
         Column(Modifier.fillMaxWidth().verticalScroll(scrollState).heightIn(min=viewport).padding(horizontal=20.dp,vertical=outerGap),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-            CinemaEmblem(Modifier.size(if (compactRegistration) 56.dp else 64.dp))
-            Spacer(Modifier.height(if (compactRegistration) 12.dp else 20.dp))
+            CinemaEmblem(Modifier.size(if (compactRegistration) 48.dp else 64.dp))
+            Spacer(Modifier.height(if (compactRegistration) 8.dp else 20.dp))
             Text("DCT Cinema",fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=36.sp,lineHeight=40.sp,color=ink,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text("Every film. Every memory.",fontSize=14.sp,lineHeight=20.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(if (compactRegistration) 12.dp else if (compact) 16.dp else 32.dp))
-            Column(Modifier.widthIn(max=384.dp).fillMaxWidth().clip(shape).background(dctGlass(amoled,strong=true)).border(1.dp,edge,shape).padding(horizontal = 24.dp, vertical = if (compactRegistration) 18.dp else 24.dp),
+            Column(Modifier.widthIn(max=384.dp).fillMaxWidth().clip(shape).background(dctGlass(amoled,strong=true)).border(1.dp,edge,shape).padding(horizontal = 24.dp, vertical = if (compactRegistration) 14.dp else 24.dp),
                 verticalArrangement = Arrangement.spacedBy(cardGap)){
                 Text(if(register)"Create your account" else if(recover)"Reset your password" else "Sign in",Modifier.testTag("auth-title"),fontWeight=FontWeight.SemiBold,fontSize=18.sp,lineHeight=28.sp,color=ink)
                 if(register)DctAuthField("Your name",name,{name=it.take(80)},!busy,KeyboardType.Text,"Your name")
