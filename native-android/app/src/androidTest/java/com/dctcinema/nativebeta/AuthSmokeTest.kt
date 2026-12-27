@@ -2,6 +2,7 @@ package com.dctcinema.nativebeta
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -23,8 +24,14 @@ class AuthSmokeTest {
         rule.waitForIdle()
         VisualEvidence.capture("auth-sign-in",rule.onRoot().captureToImage())
         clickVisible("Create account")
-        rule.onNodeWithText("Create your account").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithTag("auth-field-your name").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Create your account").assertIsDisplayed()
+        rule.onNodeWithTag("auth-field-your name").assertIsDisplayed()
+        rule.onNodeWithTag("auth-submit").assertIsDisplayed().assertIsNotEnabled()
+        val footer = rule.onNodeWithTag("auth-privacy")
+        footer.assertIsDisplayed()
+        check(footer.getUnclippedBoundsInRoot().bottom <= rule.onRoot().getUnclippedBoundsInRoot().bottom - 8.dp) {
+            "Registration content and the entire privacy footer must fit at the default test font scale."
+        }
         rule.waitForIdle()
         VisualEvidence.capture("auth-sign-up",rule.onRoot().captureToImage())
         clickVisible("Back to sign in")
@@ -36,3 +43,4 @@ class AuthSmokeTest {
         rule.onNodeWithTag("auth-title").performScrollTo().assertIsDisplayed().assertTextEquals("Sign in")
     }
 }
+
