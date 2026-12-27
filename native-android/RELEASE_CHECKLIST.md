@@ -261,3 +261,9 @@ No production APK is published by native-beta.yml. Unit tests and compilation ar
 
 - [583fcfa](https://github.com/passshare7-art/Cinema/commit/583fcfaef13ad762be1dfa44b39120fc187b304a) passed [29 Android tests](https://github.com/passshare7-art/Cinema/actions/runs/52043677753). All 41 Android images and 33 browser references decoded and were distinct. The import dialog screenshot displays the account and all five counts. [Signing and a clean Android 15 emulator upgrade](https://github.com/passshare7-art/Cinema/actions/runs/52043677790) passed.
 - An interrupted import now reports confirmed adds, skips and the number of unconfirmed records. A synthetic test simulates a committed insert whose response is lost. It checks that later writes stop and that a fresh preview identifies the single missing record before retry. No live requests are made.
+
+- [abb2907](https://github.com/passshare7-art/Cinema/commit/abb290762357fd88ad94849988bb5e0cc9a3bcb4) passed [30 Android tests](https://github.com/passshare7-art/Cinema/actions/runs/52044551487). All 41 Android and 33 browser captures decoded and were distinct. [Signing and clean Android 15 emulator upgrade](https://github.com/passshare7-art/Cinema/actions/runs/52044551467) passed.
+
+## Home diary search and visits, 27 December 2026
+
+- Home now offers a keyboard Search action to dismiss the keyboard and show results. The clear control follows the pinned site's whitespace behavior and returns focus to the field. The synthetic Android test checks November search from December, the no-match state, clearing and restoration of the selected Yearly summary. Added offline browser captures using the pinned diary's actual search and month-selection handlers. Both platforms capture the expanded year breakdown and the search states. The browser comparison also captures the December visit and checks obscured content against the floating navigation.

@@ -321,6 +321,8 @@ class DiaryUiTest {
         rule.onNodeWithText("Full year breakdown · 2026").assertExists()
         rule.onNodeWithTag("year-breakdown").performClick()
         list.performScrollToNode(hasTestTag("breakdown-11"))
+        rule.onNodeWithTag("breakdown-11").assertIsDisplayed()
+        VisualEvidence.capture("diary-year-breakdown", rule.onRoot().captureToImage())
         rule.onNodeWithTag("breakdown-11").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("November, 1 visit").assertIsSelected()
         rule.onNodeWithContentDescription("Monthly summary").assertIsSelected()
@@ -359,17 +361,39 @@ class DiaryUiTest {
     @Test fun diarySearchAcrossMonths(){
         var chosen=""
         rule.setContent{
-            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){Surface(Modifier.fillMaxSize().dctBackdrop(false),color=Color.Transparent,contentColor=DctForeground){
-                Diary(films,december,december,{},{chosen=it.id},{},{})
-            }}
+            MaterialTheme(colorScheme=dctColorScheme(false),typography=DctTypography){
+                HomeSurface(false, {}) {
+                    Diary(films,december,december,{},{chosen=it.id},{},{}) {
+                        CinemaHeader("Home", false, null, {}, {}, {}, {}, {}, false)
+                    }
+                }
+            }
         }
-        rule.onNodeWithTag("diary-search").performTextInput("Synthetic November")
-        rule.waitUntil(10000){rule.onAllNodesWithText("Search results").fetchSemanticsNodes().isNotEmpty()}
-        rule.onAllNodesWithText("Search results").onFirst().assertExists()
-        // Scroll the list instead of assuming a particular emulator screen height.
-        rule.onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText("Search results"))).performScrollToNode(hasText("Synthetic November Film"))
+        val search = rule.onNodeWithTag("diary-search")
+        val list = rule.onNodeWithTag("home-diary")
+        val clear = rule.onNodeWithContentDescription("Clear search")
+        rule.onNodeWithContentDescription("Yearly summary").performClick()
+        search.performTextInput("  ")
+        clear.assertDoesNotExist()
+        search.performTextReplacement("Synthetic November")
+        search.performImeAction()
+        search.assertIsNotFocused()
+        rule.onNodeWithText("Search results").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Yearly summary").assertDoesNotExist()
+        rule.onNodeWithText("Synthetic December Film").assertDoesNotExist()
+        VisualEvidence.capture("diary-search", rule.onRoot().captureToImage())
         rule.onNodeWithText("Synthetic November Film").assertIsDisplayed().performClick()
         rule.runOnIdle{assertEquals("102",chosen)}
+        search.performTextReplacement("No synthetic match")
+        search.performImeAction()
+        rule.onNodeWithText("No matching screenings").assertIsDisplayed()
+        VisualEvidence.capture("diary-search-empty", rule.onRoot().captureToImage())
+        clear.performClick()
+        search.assertIsFocused()
+        search.performImeAction()
+        list.performScrollToNode(hasText("2026 · January – December"))
+        rule.onNodeWithContentDescription("Yearly summary").assertIsSelected()
+        rule.onNodeWithContentDescription("December, 1 visit").assertIsSelected()
     }
     @Test fun masterpieceGridOpensCorrectScreening() {
         var chosen = ""

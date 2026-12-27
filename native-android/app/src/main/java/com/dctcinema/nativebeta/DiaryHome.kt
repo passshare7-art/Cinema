@@ -16,6 +16,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +29,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -35,12 +39,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -293,6 +299,8 @@ internal fun HomeSurface(
 
 @Composable
 private fun DiarySearch(query: String, onQuery: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).homeGlass(99.dp).padding(horizontal = 15.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Canvas(Modifier.size(18.dp)) {
@@ -303,7 +311,10 @@ private fun DiarySearch(query: String, onQuery: (String) -> Unit) {
                 1.6.dp.toPx(), cap = StrokeCap.Round)
         }
         BasicTextField(query, onQuery, singleLine = true,
-            modifier = Modifier.weight(1f).testTag("diary-search").semantics { contentDescription = "Search your diary" },
+            modifier = Modifier.weight(1f).focusRequester(focusRequester).testTag("diary-search")
+                .semantics { contentDescription = "Search your diary" },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             textStyle = TextStyle(fontFamily = DctInter, color = ink, fontSize = 15.sp, lineHeight = 20.sp),
             cursorBrush = SolidColor(DctPrimary), decorationBox = { inner ->
                 Box {
@@ -311,7 +322,10 @@ private fun DiarySearch(query: String, onQuery: (String) -> Unit) {
                     inner()
                 }
             })
-        if (query.isNotEmpty()) Box(Modifier.size(32.dp).clickable(role = Role.Button) { onQuery("") }
+        if (query.isNotBlank()) Box(Modifier.size(32.dp).clickable(role = Role.Button) {
+            onQuery("")
+            focusRequester.requestFocus()
+        }
             .semantics { contentDescription = "Clear search" }, contentAlignment = Alignment.Center) {
             Text("×", fontSize = 20.sp, color = muted)
         }

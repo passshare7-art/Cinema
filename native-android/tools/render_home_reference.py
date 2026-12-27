@@ -564,6 +564,61 @@ def capture_tab_transition(tab, destination, origin, target):
     print(f"Rendered {origin} to {target} tab indicator at 100 ms, then settled:", sample)
 
 
+def capture_diary_states(tab, directory):
+    frames = set()
+
+    def capture(name, locator):
+        bounds = locator.bounding_box()
+        nav = tab.locator("#ed-nav-inner").bounding_box()
+        if not bounds or not nav or bounds["y"] < 0 or bounds["y"] + bounds["height"] > nav["y"]:
+            raise RuntimeError(f"Diary reference {name} is obscured: {bounds}")
+        frame = tab.screenshot(animations="disabled")
+        if frame in frames or struct.unpack(">II", frame[16:24]) != (320, 640):
+            raise RuntimeError(f"Diary reference {name} did not render")
+        frames.add(frame)
+        (directory / f"web-{name}.png").write_bytes(frame)
+
+    visit = tab.locator("#ed-visits article")
+    breakdown = tab.locator(".ed-year-detail")
+    tab.evaluate("window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
+    if visit.count() != 1 or "Synthetic December Film" not in visit.inner_text():
+        raise RuntimeError("December visit did not render")
+    capture("diary-visits", visit)
+    breakdown.locator("summary").click()
+    if breakdown.locator(":scope > button").count() != 12:
+        raise RuntimeError("Full year breakdown is missing month rows")
+    november = breakdown.locator('[data-ed-month="2026-11"]')
+    tab.evaluate("window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
+    if "November · 1 movies" not in november.inner_text() or "₹150" not in november.inner_text():
+        raise RuntimeError("Wrong synthetic November breakdown")
+    capture("diary-year-breakdown", november)
+    november.click()
+    tab.wait_for_function("document.querySelector('#ed-visits-title').textContent === 'November visits' && document.querySelector('.ed-month[aria-pressed=true]').dataset.edMonth === '2026-11'")
+    tab.locator(".ed-months [data-ed-month='2026-12']").click()
+    tab.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    search = tab.locator("#ed-search")
+    clear = tab.locator("#ed-clear-search")
+    search.fill("  ")
+    if clear.is_visible() or not tab.locator(".ed-carousel").is_visible():
+        raise RuntimeError("Blank diary search hid normal content")
+    search.fill("Synthetic November")
+    if visit.count() != 1 or "Synthetic November Film" not in visit.inner_text() or tab.locator(".ed-carousel").is_visible():
+        raise RuntimeError("Cross-month diary search did not render the expected visit")
+    search.blur()
+    capture("diary-search", visit)
+    search.fill("No synthetic match")
+    search.blur()
+    empty = tab.locator(".ed-empty")
+    if "No matching screenings" not in empty.inner_text() or visit.count() != 0:
+        raise RuntimeError("Diary search empty state failed to render")
+    empty.locator(".material-symbols-outlined").evaluate("icon => icon.textContent = '▣'")
+    capture("diary-search-empty", empty)
+    clear.click()
+    if search.input_value() or not search.evaluate("el => document.activeElement === el") or not tab.locator(".ed-carousel").is_visible():
+        raise RuntimeError("Clearing diary search did not restore the summary")
+    print("Rendered the pinned diary visits, year breakdown, search result and empty state")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
@@ -592,6 +647,11 @@ def main():
     with sync_playwright() as engine:
         browser = engine.chromium.launch(executable_path=chrome, headless=True)
         context = browser.new_context(offline=True, viewport={"width": 320, "height": 640}, device_scale_factor=1)
+        diary_tab = context.new_page()
+        diary_tab.set_content(page + RENDER + "</script></body></html>")
+        diary_tab.wait_for_function("document.title === 'DCT_REFERENCE_READY'")
+        capture_diary_states(diary_tab, args.directory)
+        diary_tab.close()
         for index, label in enumerate(("monthly", "yearly")):
             tab = context.new_page()
             tab.set_content(page + f"dctEditorialSummary={index};" + RENDER + "</script></body></html>")
