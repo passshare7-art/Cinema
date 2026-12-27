@@ -26,6 +26,7 @@ SOURCES = {
     "index.html": ("5f7febc3c770f9bb9ac166018b356b964c3a0930", DIGEST),
     "calendar.js": ("7e8abc340629bd52e778f22b62e5cf64be52ff5b", "9320f7fed9241228c506172e7e529114a7593ca55f597144f0b4f853c4ae9abc"),
     "calendar.css": ("07843ffa1f4e4fdf07056bdadd0449fcf2cdefaf", "c7ba924bd0997b4a33b3a678bb9c9222013b2abc782a1532a80f1733f27b811b"),
+    "liquid-accounts.css": ("e6a2e8b4fa7dd4c5ca4740c33332a4b7333665da", "82bbec053fc496dbc53f7c51f3b2bd14ce0c8e6a2f90e9ab27a4875abc990746"),
 }
 
 
@@ -291,6 +292,47 @@ def read_pinned_source(name):
             last_error = error
             print(f"Pinned {name} source is temporarily unavailable: {error}", flush=True)
     raise RuntimeError(f"Could not read verified website source {name}") from last_error
+
+
+def capture_auth(tab, page, directory, source, account_css):
+    # Use the website's form markup without its live account controller.
+    template = source.decode().splitlines()[4379].strip()
+    if not template.startswith("panel.innerHTML=") or 'class="dct-auth-form"' not in template:
+        raise ValueError("Unexpected website auth template")
+    account_style = "<style>" + account_css.decode() + "</style><style>"
+    head = page.split("</head>", 1)[0].replace("<style>", account_style, 1)
+    tab.set_content(head + """</head><body>
+        <div class="mod ed-auth-modal"><div class="sheet">
+            <div><h3>Settings</h3><button type="button" class="btn g">Close</button></div>
+            <div></div><div id="account-panel"></div>
+        </div></div>
+        <script nonce="c3ludGhldGlj">
+        function renderAuth(mode) {
+            const panel = document.querySelector('#account-panel');
+            const signup = mode === 'signup', reset = mode === 'reset';
+            """ + template + """
+            panel.querySelector('form').addEventListener('submit', event => event.preventDefault());
+            panel.querySelectorAll('[data-mode]').forEach(link => {
+                link.addEventListener('click', () => renderAuth(link.dataset.mode));
+            });
+        }
+        renderAuth('signin');
+        </script></body></html>
+    """)
+    tab.evaluate("document.fonts.ready")
+    for mode, title, action in (("sign-in", "Sign in", "Sign in"), ("recovery", "Reset your password", "Send reset link")):
+        form = tab.locator(".dct-auth-form")
+        if (form.locator(".ed-auth-title").text_content() != title or
+            form.locator("button[type=submit]").text_content() != action or
+            form.locator("#dct-pass").count() != int(mode == "sign-in")):
+            raise RuntimeError(f"Wrong controls in website auth reference for {mode}")
+        if not form.evaluate("""node => getComputedStyle(node).borderRadius === '28px' &&
+            node.querySelector('#dct-email').getBoundingClientRect().height === 44 &&
+            node.getBoundingClientRect().width > 250"""):
+            raise RuntimeError(f"Website auth styles did not render for {mode}")
+        (directory / f"web-auth-{mode}.png").write_bytes(tab.screenshot(animations="disabled"))
+        if mode == "sign-in":
+            form.get_by_role("button", name="Forgot password?").click()
 
 
 def capture_calendar(tab, page, directory, source, css):
@@ -1104,6 +1146,9 @@ def main():
             raise RuntimeError("Synthetic memory editor did not render the existing entry")
         (args.directory / "web-memories-editor.png").write_bytes(tab.screenshot(animations="disabled"))
         print("Rendered synthetic cinema memories, Magical filter and memory editor")
+        auth_tab = context.new_page()
+        capture_auth(auth_tab, page, args.directory, raw, read_pinned_source("liquid-accounts.css"))
+        auth_tab.close()
         browser.close()
 
 

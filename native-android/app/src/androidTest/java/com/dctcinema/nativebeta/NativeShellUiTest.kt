@@ -43,6 +43,33 @@ import org.junit.runner.RunWith
 class NativeShellUiTest {
     @get:Rule val rule=createComposeRule()
 
+    @Test fun compactSignInShowsPrivacyFooterAndOpensRecovery() {
+        val submitted = mutableListOf<Triple<String, String, String>>()
+        rule.setContent {
+            MaterialTheme(colorScheme = dctColorScheme(false), typography = DctTypography) {
+                AuthScreen(busy = false, status = "") { email, password, mode, _ ->
+                    submitted += Triple(email, password, mode)
+                }
+            }
+        }
+        val footer = rule.onNodeWithTag("auth-privacy")
+        footer.assertIsDisplayed()
+        val rootBottom = rule.onRoot().getUnclippedBoundsInRoot().bottom
+        check(footer.getUnclippedBoundsInRoot().bottom <= rootBottom - 12.dp) {
+            "The privacy footer must fit inside the sign-in viewport."
+        }
+        rule.onNodeWithText("Forgot password?").performScrollTo().performClick()
+        rule.onNodeWithText("Reset your password").assertIsDisplayed()
+        rule.onNodeWithTag("auth-field-password").assertDoesNotExist()
+        VisualEvidence.capture("auth-recovery", rule.onRoot().captureToImage())
+        rule.onNodeWithTag("auth-field-email").performTextInput("tester@example.invalid")
+        rule.onNodeWithTag("auth-field-email").assertTextContains("tester@example.invalid")
+        rule.onNodeWithTag("auth-submit").assertIsEnabled().performScrollTo().performClick()
+        rule.runOnIdle {
+            assertEquals(listOf(Triple("tester@example.invalid", "", "recover")), submitted)
+        }
+    }
+
     @Test fun fourSlotNavigationPreservesAllActions() {
         var choice=""
         rule.setContent {

@@ -430,7 +430,7 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-@Composable private fun AuthScreen(busy:Boolean,status:String,submit:(String,String,String,String)->Unit) {
+@Composable internal fun AuthScreen(busy:Boolean,status:String,submit:(String,String,String,String)->Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf("signin") }
@@ -446,16 +446,19 @@ class MainActivity : FragmentActivity() {
     val quiet=Color(0xFFA5A3B0)
     val edge=Color.White.copy(alpha=.12f)
     val shape=RoundedCornerShape(28.dp)
+    val scrollState = rememberScrollState()
+    LaunchedEffect(mode) { scrollState.scrollTo(0) }
     fun changeMode(value:String){mode=value;password="";showPassword=false}
     BoxWithConstraints(Modifier.fillMaxSize().dctBackdrop(amoled).safeDrawingPadding().imePadding()){
         val viewport=maxHeight
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min=viewport).padding(horizontal=20.dp,vertical=28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+        val compact = viewport < 640.dp
+        Column(Modifier.fillMaxWidth().verticalScroll(scrollState).heightIn(min=viewport).padding(horizontal=20.dp,vertical=if(compact)16.dp else 28.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
             CinemaEmblem(Modifier.size(64.dp))
             Spacer(Modifier.height(20.dp))
             Text("DCT Cinema",fontFamily=DctSerif,fontWeight=FontWeight.Normal,fontSize=36.sp,lineHeight=40.sp,color=ink,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             Text("Every film. Every memory.",fontSize=14.sp,lineHeight=20.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(if (compact) 16.dp else 32.dp))
             Column(Modifier.widthIn(max=384.dp).fillMaxWidth().clip(shape).background(dctGlass(amoled,strong=true)).border(1.dp,edge,shape).padding(24.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text(if(register)"Create your account" else if(recover)"Reset your password" else "Sign in",Modifier.testTag("auth-title"),fontWeight=FontWeight.SemiBold,fontSize=18.sp,lineHeight=28.sp,color=ink)
                 if(register)DctAuthField("Your name",name,{name=it.take(80)},!busy,KeyboardType.Text,"Your name")
@@ -478,8 +481,8 @@ class MainActivity : FragmentActivity() {
                     }
                 }else TextButton(enabled=!busy,onClick={changeMode("signin")},modifier=Modifier.align(Alignment.CenterHorizontally),contentPadding=PaddingValues(0.dp)){Text("Back to sign in",fontSize=14.sp,color=quiet)}
             }
-            Spacer(Modifier.height(24.dp))
-            Text("Your diary, tickets and gift cards are private to your account.",Modifier.widthIn(max=384.dp),fontSize=12.sp,lineHeight=17.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
+            Text("Your diary, tickets and gift cards are private to your account.",Modifier.widthIn(max=384.dp).testTag("auth-privacy"),fontSize=12.sp,lineHeight=17.sp,color=quiet,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             if(production&&mode=="signin"){
                 Spacer(Modifier.height(12.dp))
                 // Preserve upgrade warnings without cluttering the main form.
