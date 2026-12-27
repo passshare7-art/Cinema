@@ -63,21 +63,21 @@ var movies=[{id:101,title:'Synthetic December Film',date:'2026-12-12',masterpiec
 function today(){return '2026-12-21'}
 """
 RENDER = """
-function render(){
-  document.getElementById('main').innerHTML=dctEditorialHome();
-  dctEditorialBind();
-}
-render();
 const symbols={
   search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
   account_balance_wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-6v5h6"/>',
   settings:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   confirmation_number:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M14 5v14"/>'
 };
-for(const e of document.querySelectorAll('.material-symbols-outlined')){
-  const name=e.textContent.trim(), size=name==='search'?18:20;
-  if(symbols[name]) e.innerHTML='<svg style="display:block" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+symbols[name]+'</svg>';
+function render(){
+  document.getElementById('main').innerHTML=dctEditorialHome();
+  dctEditorialBind();
+  for(const e of document.querySelectorAll('.material-symbols-outlined')){
+    const name=e.textContent.trim(), size=name==='search'?18:20;
+    if(symbols[name]) e.innerHTML='<svg style="display:block" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+symbols[name]+'</svg>';
+  }
 }
+render();
 document.fonts.ready.then(()=>{
   const m=document.querySelector('.ed-months'),c=document.querySelector('.ed-carousel');
   m.scrollLeft=m.scrollWidth;
@@ -604,7 +604,7 @@ def capture_diary_states(tab, directory):
         raise RuntimeError("Blank diary search hid normal content")
     search.fill("Synthetic November")
     if (visit.count() != 1 or visit.locator("h3").text_content() != "Synthetic November Film" or
-            tab.locator(".ed-carousel").is_visible()):
+            tab.locator(".ed-carousel").is_visible() or tab.locator(".ed-search svg").count() != 1):
         raise RuntimeError("Cross-month diary search did not render the expected visit")
     search.blur()
     capture("diary-search", visit)

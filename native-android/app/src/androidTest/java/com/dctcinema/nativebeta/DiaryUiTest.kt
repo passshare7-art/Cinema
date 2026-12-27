@@ -320,8 +320,15 @@ class DiaryUiTest {
         list.performScrollToNode(hasTestTag("year-breakdown"))
         rule.onNodeWithText("Full year breakdown · 2026").assertExists()
         rule.onNodeWithTag("year-breakdown").performClick()
-        list.performScrollToNode(hasTestTag("breakdown-11"))
-        rule.onNodeWithTag("breakdown-11").assertIsDisplayed()
+        list.performScrollToNode(hasTestTag("breakdown-12"))
+        list.performTouchInput { swipeUp(startY = height * .72f, endY = height * .35f) }
+        rule.waitForIdle()
+        val navigationTop = rule.onNodeWithTag("bottom-navigation").fetchSemanticsNode().boundsInRoot.top
+        for (month in 11..12) {
+            val row = rule.onNodeWithTag("breakdown-$month").assertIsDisplayed()
+            assertTrue("The breakdown row for month $month must be above navigation",
+                row.fetchSemanticsNode().boundsInRoot.bottom <= navigationTop)
+        }
         VisualEvidence.capture("diary-year-breakdown", rule.onRoot().captureToImage())
         rule.onNodeWithTag("breakdown-11").assertIsDisplayed().performClick()
         rule.onNodeWithContentDescription("November, 1 visit").assertIsSelected()
