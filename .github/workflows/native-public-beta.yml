@@ -1,0 +1,204 @@
+name: Publish DCT Cinema Android open beta 0.2
+on:
+  push:
+    branches: [native-android-beta]
+    paths: ['.github/workflows/native-public-beta.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dct-android-native-v0.2-beta
+  cancel-in-progress: false
+env:
+  FILE: DCT-Cinema-0.2-beta.apk
+  TAG: native-v0.2-beta
+  APP_ID: com.dctcinema.beta
+jobs:
+  build:
+    # One approved code snapshot. Future app pushes do not publish releases.
+    if: github.repository == 'passshare7-art/Cinema' && github.event.before == '97658e4efa8233d7a20e7568c726df62f27638c6'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 97658e4efa8233d7a20e7568c726df62f27638c6
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Select the separate public beta ID for this build only
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("native-android/app/build.gradle")
+          source = path.read_text()
+          old = "applicationId productionCandidate ? 'com.dctcinema' : 'com.dctcinema.nativebeta'"
+          assert source.count(old) == 1
+          source = source.replace(old, "applicationId 'com.dctcinema.beta'")
+          source = source.replace("'DCT Cinema Beta'", "'DCT Cinema Open Beta'")
+          path.write_text(source)
+          PY
+      - name: Run release unit tests and build
+        run: |
+          set -euo pipefail
+          for delay in 0 30 90; do
+            sleep "$delay"
+            if gradle -p native-android testReleaseUnitTest assembleRelease 2>&1 | tee build.log; then exit 0; fi
+            grep -Eq 'Received status code (429|502|503|504)|Connection timed out' build.log || exit 1
+          done
+          exit 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: unsigned-open-beta
+          path: native-android/app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+  sign-and-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: unsigned-open-beta
+          path: unsigned
+      - name: Install Android 35 beta launch emulator
+        run: |
+          set -euo pipefail
+          SDK_ROOT="$(printenv ANDROID_HOME || printenv ANDROID_SDK_ROOT || echo /usr/local/lib/android/sdk)"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          test -e /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-dct-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          "$SDKMANAGER" --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          # Pin AVD paths across SDK commands and GitHub Actions steps.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/dct-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/dct-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo no | "$(dirname "$SDKMANAGER")/avdmanager" create avd --force --name dct_beta --path "$ANDROID_AVD_HOME/dct_beta.avd" --package "system-images;android-35;google_apis;x86_64"
+          test -f "$ANDROID_AVD_HOME/dct_beta.avd/config.ini"
+          # Some SDK builds write the registration ini into ANDROID_USER_HOME/avd.
+          # Create a consistent explicit registration for the chosen AVD directory.
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/dct_beta.avd" > "$ANDROID_AVD_HOME/dct_beta.ini"
+          "$SDK_ROOT/emulator/emulator" -list-avds | grep -Fx 'dct_beta' || { echo "::error::AVD registration missing"; exit 1; }
+          "$SDK_ROOT/emulator/emulator" -accel-check
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+      - name: Validate release manifest and alignment
+        run: |
+          set -euo pipefail
+          SDK_BIN="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)")"
+          echo "SDK_BIN=$SDK_BIN" >> "$GITHUB_ENV"
+          "$SDK_BIN/zipalign" -f -P 16 4 unsigned/app-release-unsigned.apk aligned.apk
+          "$SDK_BIN/aapt" dump badging aligned.apk > manifest.txt
+          grep -F "package: name='$APP_ID' versionCode='2' versionName='0.2-beta'" manifest.txt
+          grep -F "sdkVersion:'26'" manifest.txt
+          grep -F "application-label:'DCT Cinema Open Beta'" manifest.txt
+          if grep -E 'application-debuggable|android.permission.(READ_SMS|READ_CONTACTS|RECORD_AUDIO|ACCESS_FINE_LOCATION|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE)' manifest.txt; then exit 1; fi
+          if zipinfo -1 aligned.apk | grep -Ei '\.(jks|keystore|p12|pem|env)$' > private-files.txt; then exit 1; fi
+          mkdir release
+      - name: Sign on isolated runner
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYDIR="$(mktemp -d)"
+          trap 'rm -rf "$KEYDIR"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYDIR/signing.jks"
+          "$SDK_BIN/apksigner" sign --ks "$KEYDIR/signing.jks" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --v4-signing-enabled false --out "release/$FILE" aligned.apk
+      - name: Check the release identity against the v10 signer
+        run: |
+          set -euo pipefail
+          "$SDK_BIN/apksigner" verify --verbose --print-certs "release/$FILE" > signer.txt
+          python3 - <<'PY'
+          import re, pathlib
+          certs = re.findall(r"(?im)^\s*(?:Signer #\d+|V[1234](?:\.\d+)? Signer(?: #\d+)?:?)\s+certificate SHA-256 digest:\s*([0-9a-fA-F:]+)\s*$", pathlib.Path("signer.txt").read_text())
+          assert {c.lower().replace(':','') for c in certs} == {'d5c93349899ec635aadbefca2521c4550f4841a9daf8f5565410521bd1e15540'}
+          print("Release signing certificate verified.")
+          PY
+          "$SDK_BIN/zipalign" -c -P 16 4 "release/$FILE"
+          cd release
+          sha256sum "$FILE" | tee SHA256SUMS.txt
+          stat --format="%s bytes" "$FILE"
+      - name: Verify clean Android 15 install and foreground launch
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/emulator/emulator" -avd dct_beta -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          sleep 8
+          timeout 180 adb wait-for-device
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 4; done'
+          adb shell input keyevent 82
+          timeout 120 adb install --no-incremental "release/$FILE"
+          adb logcat -c
+          timeout 45 adb shell am start -W -n "$APP_ID/com.dctcinema.nativebeta.MainActivity" | tee start.log
+          grep -F 'Status: ok' start.log
+          sleep 10
+          adb shell pidof "$APP_ID"
+          adb shell dumpsys activity activities > activities.txt
+          grep -E '(topResumedActivity|mResumedActivity).*com\.dctcinema\.beta/com\.dctcinema\.nativebeta\.MainActivity' activities.txt
+          adb logcat -d -b crash > crashes.txt
+          if grep -F "Process: $APP_ID," crashes.txt; then exit 1; fi
+          adb emu kill || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-open-beta
+          path: |
+            release/DCT-Cinema-0.2-beta.apk
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: sign-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-open-beta
+          path: release
+      - name: Publish a versioned prerelease and verify the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/beta-notes.md" <<'NOTES'
+          Android 8.0 or newer. Download DCT-Cinema-0.2-beta.apk to test the native cinema diary.
+          This beta installs separately from DCT Cinema and the development build.
+          It connects to the same account service. Use a separate test account and sample entries.
+          Changes to a signed-in diary sync to that account. Avoid real gift cards, PINs and sensitive tickets.
+          Report issues from the app's support screen. Never include passwords or personal ticket details.
+          NOTES
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$FILE" SHA256SUMS.txt --target "$GITHUB_SHA" --title "DCT Cinema 0.2 Beta for Android" --notes-file "$RUNNER_TEMP/beta-notes.md" --prerelease --latest=false
+          fi
+          test "$(gh release view "$TAG" --json isPrerelease --jq '.isPrerelease')" = true
+          test "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = false
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq '.object.sha')" = "$GITHUB_SHA"
+          mkdir verified
+          for name in "$FILE" SHA256SUMS.txt; do
+            curl --retry 4 --retry-all-errors -fsSL "https://github.com/$GH_REPO/releases/download/$TAG/$name" -o "verified/$name"
+            cmp "$name" "verified/$name"
+          done
+          cd verified
+          sha256sum --check SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          stat --format="%s bytes" "$FILE"
+          echo "Verified public prerelease https://github.com/$GH_REPO/releases/download/$TAG/$FILE"
