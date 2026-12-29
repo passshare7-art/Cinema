@@ -65,7 +65,7 @@ class ReleaseReminderWorker(context:Context,params:WorkerParameters):Worker(cont
             putExtra("dct_native_alert_owner",o);putExtra("dct_native_alert_id",id);putExtra("dct_native_alert_date",date);putExtra("dct_native_alert_title",title)
         }
         val intent=PendingIntent.getActivity(c,0,destination,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification=NotificationCompat.Builder(c,"dct_releases").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title+" releases tomorrow").setContentText("India theatrical release · "+date).setContentIntent(intent).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
+        val notification=NotificationCompat.Builder(c,"dct_releases").setSmallIcon(R.drawable.ic_cinema).setContentTitle(title+" releases tomorrow").setContentText("India theatrical release · "+date).setContentIntent(intent).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
         if(CalendarAlerts.valid(c,o,id,fire))manager.notify("dct-release:"+o+":"+id,1,notification)
         CalendarAlerts.delivered(c,o,id,fire)
         return Result.success()

@@ -313,7 +313,7 @@ class MainActivity : FragmentActivity() {
         }
     }
     if(current==null){
-        if(restoring){Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),verticalArrangement=Arrangement.Center){Text("DCT CINEMA",fontWeight=FontWeight.Bold,color=Lilac);Spacer(Modifier.height(16.dp));LinearProgressIndicator(Modifier.fillMaxWidth());Text("Restoring your account…",color=Muted)};return}
+        if(restoring){Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),verticalArrangement=Arrangement.Center){CinemaEmblem(Modifier.size(56.dp));Spacer(Modifier.height(12.dp));Text("DCT CINEMA",fontWeight=FontWeight.Bold,color=DctAmber);Spacer(Modifier.height(16.dp));LinearProgressIndicator(Modifier.fillMaxWidth());Text("Restoring your account…",color=Muted)};return}
         AuthScreen(busy,status){email,password,mode,name ->
             if(!busy){
                 busy=true;status=""
@@ -1509,24 +1509,13 @@ private fun EditorField(label: String, value: String, onChange: (String) -> Unit
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Decimal else KeyboardType.Text))
 }
 
-@Composable internal fun CinemaEmblem(modifier:Modifier){
-    // Native drawing of the website's 64-unit filmstrip mark and gradient outline.
-    val gradient=Brush.linearGradient(0f to Color(0xFFA78BFA),.55f to Color(0xFF60A5FA),1f to Color(0xFFF472B6))
-    BoxWithConstraints(modifier,contentAlignment=Alignment.Center){
-        Canvas(Modifier.fillMaxSize()){
-            val u=size.width/64f
-            val v=size.height/64f
-            val corner=androidx.compose.ui.geometry.CornerRadius(16*u,16*v)
-            val top=androidx.compose.ui.geometry.Offset(2*u,2*v)
-            val bounds=androidx.compose.ui.geometry.Size(60*u,60*v)
-            drawRoundRect(Color(0xFF14141F),topLeft=top,size=bounds,cornerRadius=corner)
-            drawRoundRect(gradient,topLeft=top,size=bounds,cornerRadius=corner,style=Stroke(2*u))
-            for(y in listOf(10f,22f,34f,46f))for(x in listOf(7f,52f)){
-                drawRoundRect(Color.White.copy(alpha=.22f),topLeft=androidx.compose.ui.geometry.Offset(x*u,y*v),size=androidx.compose.ui.geometry.Size(5*u,7*v),cornerRadius=androidx.compose.ui.geometry.CornerRadius(1.5f*u,1.5f*v))
-            }
-        }
-        Text("DT",style=androidx.compose.ui.text.TextStyle(brush=gradient,fontFamily=DctInter,fontSize=(maxWidth.value*24f/64f).sp,fontWeight=FontWeight.ExtraBold,letterSpacing=(-maxWidth.value/64f).sp))
-    }
+@Composable internal fun CinemaEmblem(modifier: Modifier) {
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(R.drawable.dct_emblem),
+        contentDescription = null,
+        modifier = modifier.clip(RoundedCornerShape(24)),
+        contentScale = ContentScale.Fit
+    )
 }
 @Composable internal fun CinemaSettingsIcon(color:Color,modifier:Modifier){
     Canvas(modifier){

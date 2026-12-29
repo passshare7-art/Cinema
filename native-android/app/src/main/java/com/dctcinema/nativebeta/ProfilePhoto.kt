@@ -280,7 +280,7 @@ internal fun ProfilePictureEditor(
                         Box(Modifier.size(88.dp).clip(preview).background(Color(0xFF171722)).border(1.dp, edge, preview),
                             contentAlignment = Alignment.Center) {
                             val selected = choice
-                            if (selected == null) Text("DT", color = Color(0xFFAEB9FF), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                            if (selected == null) CinemaEmblem(Modifier.fillMaxSize())
                             else NativePosterImage(selected.image, "Selected picture", Modifier.fillMaxSize())
                         }
                         Text(choice?.label ?: "DCT Cinema", color = DctForeground, fontSize = 14.sp, fontWeight = FontWeight.Bold,
@@ -413,6 +413,6 @@ private fun LazyListScope.avatarRows(
 @Composable internal fun ProfileAvatar(photo:String?,modifier:Modifier){
     Box(modifier.clip(CircleShape).background(Color(0xFF39304E)),contentAlignment=Alignment.Center){
         if(photo!=null)NativePosterImage(photo,"Profile picture",Modifier.fillMaxSize())
-        else Text("DT",color=Color(0xFFC8B8FF),fontWeight=FontWeight.ExtraBold,fontSize=12.sp)
+        else CinemaEmblem(Modifier.fillMaxSize())
     }
 }
