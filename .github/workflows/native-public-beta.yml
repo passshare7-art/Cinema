@@ -1,4 +1,4 @@
-name: Publish DCT Cinema Android open beta 0.2
+name: Publish DCT Cinema Android open beta 0.2.1
 on:
   push:
     branches: [native-android-beta]
@@ -6,23 +6,23 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: dct-android-native-v0.2-beta
+  group: dct-android-native-v0.2.1-beta
   cancel-in-progress: false
 env:
-  FILE: DCT-Cinema-0.2-beta.apk
-  TAG: native-v0.2-beta
+  FILE: DCT-Cinema-0.2.1-beta.apk
+  TAG: native-v0.2.1-beta
   APP_ID: com.dctcinema.beta
 jobs:
   build:
     # One approved code snapshot. Future app pushes do not publish releases.
-    if: github.repository == 'passshare7-art/Cinema' && github.event.before == '97658e4efa8233d7a20e7568c726df62f27638c6'
+    if: github.repository == 'passshare7-art/Cinema' && github.event.before == 'd2a1a6da6185ba57cc23d1a7aef55da1ef28719e'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 97658e4efa8233d7a20e7568c726df62f27638c6
+          ref: d2a1a6da6185ba57cc23d1a7aef55da1ef28719e
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
@@ -31,24 +31,12 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-read-only: true
-      - name: Select the separate public beta ID for this build only
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("native-android/app/build.gradle")
-          source = path.read_text()
-          old = "applicationId productionCandidate ? 'com.dctcinema' : 'com.dctcinema.nativebeta'"
-          assert source.count(old) == 1
-          source = source.replace(old, "applicationId 'com.dctcinema.beta'")
-          source = source.replace("'DCT Cinema Beta'", "'DCT Cinema Open Beta'")
-          path.write_text(source)
-          PY
       - name: Run release unit tests and build
         run: |
           set -euo pipefail
           for delay in 0 30 90; do
             sleep "$delay"
-            if gradle -p native-android testReleaseUnitTest assembleRelease 2>&1 | tee build.log; then exit 0; fi
+            if gradle -p native-android -PnativeOpenBeta=true testReleaseUnitTest assembleRelease 2>&1 | tee build.log; then exit 0; fi
             grep -Eq 'Received status code (429|502|503|504)|Connection timed out' build.log || exit 1
           done
           exit 1
@@ -100,7 +88,7 @@ jobs:
           echo "SDK_BIN=$SDK_BIN" >> "$GITHUB_ENV"
           "$SDK_BIN/zipalign" -f -P 16 4 unsigned/app-release-unsigned.apk aligned.apk
           "$SDK_BIN/aapt" dump badging aligned.apk > manifest.txt
-          grep -F "package: name='$APP_ID' versionCode='2' versionName='0.2-beta'" manifest.txt
+          grep -F "package: name='$APP_ID' versionCode='3' versionName='0.2.1-beta'" manifest.txt
           grep -F "sdkVersion:'26'" manifest.txt
           grep -F "application-label:'DCT Cinema Open Beta'" manifest.txt
           if grep -E 'application-debuggable|android.permission.(READ_SMS|READ_CONTACTS|RECORD_AUDIO|ACCESS_FINE_LOCATION|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE)' manifest.txt; then exit 1; fi
@@ -133,7 +121,7 @@ jobs:
           cd release
           sha256sum "$FILE" | tee SHA256SUMS.txt
           stat --format="%s bytes" "$FILE"
-      - name: Verify clean Android 15 install and foreground launch
+      - name: Check Android 15 upgrade from open beta 0.2 and launch
         run: |
           set -euo pipefail
           "$ANDROID_HOME/emulator/emulator" -avd dct_beta -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
@@ -141,7 +129,17 @@ jobs:
           timeout 180 adb wait-for-device
           timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == "1" ]]; do sleep 4; done'
           adb shell input keyevent 82
-          timeout 120 adb install --no-incremental "release/$FILE"
+          curl --retry 4 --retry-all-errors -fsSL "https://github.com/passshare7-art/Cinema/releases/download/native-v0.2-beta/DCT-Cinema-0.2-beta.apk" -o previous.apk
+          echo '055a40dcdf0573b646edf5fc4b0fcba740c98f83e8e30ac81392272f3bb29dfa  previous.apk' | sha256sum -c -
+          timeout 120 adb install --no-incremental previous.apk
+          old_uid="$(adb shell pm list packages -U "$APP_ID" | tr -d '\r' | grep -F "package:$APP_ID uid:")"
+          test -n "$old_uid"
+          timeout 120 adb install --no-incremental -r "release/$FILE"
+          adb shell dumpsys package "$APP_ID" > upgraded-package.txt
+          grep -E 'versionCode=3([^0-9]|$)' upgraded-package.txt
+          new_uid="$(adb shell pm list packages -U "$APP_ID" | tr -d '\r' | grep -F "package:$APP_ID uid:")"
+          test "$old_uid" = "$new_uid"
+          echo 'Upgrade from beta 0.2 passed with the same Android UID.'
           adb logcat -c
           timeout 45 adb shell am start -W -n "$APP_ID/com.dctcinema.nativebeta.MainActivity" | tee start.log
           grep -F 'Status: ok' start.log
@@ -156,7 +154,7 @@ jobs:
         with:
           name: verified-open-beta
           path: |
-            release/DCT-Cinema-0.2-beta.apk
+            release/DCT-Cinema-0.2.1-beta.apk
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
@@ -180,14 +178,15 @@ jobs:
           cd release
           sha256sum --check SHA256SUMS.txt
           cat > "$RUNNER_TEMP/beta-notes.md" <<'NOTES'
-          Android 8.0 or newer. Download DCT-Cinema-0.2-beta.apk to test the native cinema diary.
+          Android 8.0 or newer. Download DCT-Cinema-0.2.1-beta.apk to test the native cinema diary.
+          The new gold filmstrip logo appears on the launcher, sign-in screen and default profile. Install over 0.2 without uninstalling. Your custom photo still takes priority.
           This beta installs separately from DCT Cinema and the development build.
           It connects to the same account service. Use a separate test account and sample entries.
           Changes to a signed-in diary sync to that account. Avoid real gift cards, PINs and sensitive tickets.
           Report issues from the app's support screen. Never include passwords or personal ticket details.
           NOTES
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" "$FILE" SHA256SUMS.txt --target "$GITHUB_SHA" --title "DCT Cinema 0.2 Beta for Android" --notes-file "$RUNNER_TEMP/beta-notes.md" --prerelease --latest=false
+            gh release create "$TAG" "$FILE" SHA256SUMS.txt --target "$GITHUB_SHA" --title "DCT Cinema 0.2.1 Beta for Android" --notes-file "$RUNNER_TEMP/beta-notes.md" --prerelease --latest=false
           fi
           test "$(gh release view "$TAG" --json isPrerelease --jq '.isPrerelease')" = true
           test "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = false
