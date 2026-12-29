@@ -1,19 +1,9 @@
-name: Build and Release DCT Cinema APK
+name: Build Legacy DCT Cinema APK (manual only)
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'index.html'
-      - 'android/**'
-      - 'app/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -66,18 +56,3 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish GitHub release for in-app updater
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v10
-          name: DCT Cinema 1.9
-          body: |
-            DCT Cinema version 1.9 (Android version code 10).
-            Optional biometric gift card vault unlocking using Android Keystore on compatible Android 11+ devices.
-            Existing vault passwords and recovery codes remain valid.
-            Install over your existing app; do not uninstall first.
-          files: app/build/outputs/apk/release/app-release.apk
-          draft: false
-          prerelease: false
-          make_latest: true
